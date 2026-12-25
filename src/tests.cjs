@@ -715,7 +715,7 @@ for(let i=0;i<stops.length;i++){
  if(i===0){
     const shown=staticBatches.filter(b=>inFrame(b,I)).reduce((sum,b)=>sum+b.data.length/18,0);
     console.log('Static triangles visible at start:',shown);
-    assert.ok(shown<120000)
+    assert.ok(shown<130000)
  }
 }
 console.log("PASS: no-WebGL fallback, all 20 scenes, portrait buffers, visibility");

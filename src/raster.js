@@ -86,8 +86,8 @@ function rasterizer(){
      const nx=(Y-y)*(r-z)-(Z-z)*(q-y),ny=(Z-z)*(p-x)-(X-x)*(r-z),nz=(X-x)*(q-y)-(Y-y)*(p-x);
      const face=nx*(bx-x)+ny*(by-y)+nz*(bz-z);
      const l=(face<0?-1:1)*(nx*sx+ny*sy+nz*sz)/sqrt(nx*nx+ny*ny+nz*nz+1e-15);
-     const k=l<-.03?.66:.94+.065*l;
-     const red=min(255,abs(a[j+3])*250*k+5),green=min(255,abs(a[j+4])*247*k+10),blue=min(255,(a[j+5]>1.9?a[j+5]-2:abs(a[j+5]))*241*k+(l<-.03?26:12));
+     const crown=a[j+4]>1.9,glass=a[j+3]>1.9,k=glass?1:crown?((a[j+4]+a[j+10]+a[j+16])/3>2.5?.97:.68):l<-.03?.66:.94+.065*l;
+     const red=min(255,(glass?a[j+3]-2:abs(a[j+3]))*250*k+5),green=min(255,(crown?.47+.44*a[j+3]:abs(a[j+4]))*247*k+10),blue=min(255,(a[j+5]>1.9?a[j+5]-2:abs(a[j+5]))*241*k+(l<-.03&&!crown&&!glass?26:12));
      const color=0xff000000|red|(green<<8)|(blue<<16);
      if(min(d,e,f)<.17)cut(a,j,color);
      else drawTriangle(x0/d,y0/d,1/d,x1/e,y1/e,1/e,x2/f,y2/f,1/f,color)

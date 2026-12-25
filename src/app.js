@@ -166,32 +166,33 @@ function soundscape(){
  }
  if(memory===0&&time-chimesAt>38)chime()
 }
+// Wind-torn clouds: one ragged outline with small islands trailing behind it.
+const cloudShapes=[0,1,2,3,4].map(i=>{
+ const ring=(cx,cy,rx,ry,q,n)=>Array.from({length:n},(_,j)=>{
+  const a=j*TAU/n,k=1+.26*sin(2*a+q)+.17*sin(3*a+q*2.3)+.12*sin(5*a-q*1.7)+.08*sin(9*a+q*3.1)+.05*sin(17*a+q*5)+.03*sin(29*a-q*2);
+  const u=rx*k*cos(a),v=ry*k*sin(a);
+  return [cx+u-v*.85,cy+v+u*.05]
+ });
+ const q=1.7+i*2.31;
+ return [ring(0,0,.78,.2,q,84),ring(.98+.1*sin(q),-.09,.17,.045,q+1,34),ring(-.93,.11+.03*sin(q*2),.21,.05,q+2.4,38),ring(.36,.33,.12,.032,q+4,26),ring(1.26,.05,.06,.02,q+5,16)]
+});
 function drawSky(){
  const w=sky.width,h=sky.height;pen.clearRect(0,0,w,h);
- // Quiet banks of colour. Keep a single thin outline, including on turns.
- const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.78);
- for(let i=0;i<5;i++){
-   const r=span*[.59,.36,.46,.29,.55][i];
+ // Flat banks of colour with a single thin outline, including on turns.
+ const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.9);
+ for(const [i,rings] of cloudShapes.entries()){
+   const r=span*[.74,.45,.6,.36,.66][i];
    const speed=.006+.0019*(i%3);
    const phase=i*.617+time*speed+homeAngle*.049;
-   const travel=w+2.35*r;
-   const x=(phase-floor(phase))*travel-r*1.16;
-   const y=h*[.071,.303,.146,.233,.415][i]+r*.018*sin(.17*time+i);
-   pen.save();pen.translate(x,y);pen.rotate(-.069+.028*sin(i*12));
-   pen.scale(i%2?-r:r,r);
-   pen.fillStyle=['#94e1d3','#9de5d6','#82d5ca','#b7e9d8','#91ddd0'][i];
-   pen.lineWidth=penWidth/r;pen.lineJoin='round';pen.strokeStyle='#32666b97';
-   pen.beginPath();pen.moveTo(-1,.032);
-   pen.lineTo(-.92,.004);pen.lineTo(-.75,-.011);
-   pen.quadraticCurveTo(-.69,-.092,-.53,-.078);
-   pen.lineTo(-.417,-.082);pen.lineTo(-.36,-.127);
-   pen.quadraticCurveTo(-.14,-.24-.037*sin(8*i),.038,-.144);
-   pen.lineTo(.114,-.145);pen.lineTo(.214,-.09);
-   pen.quadraticCurveTo(.41,-.128,.539,-.036);pen.lineTo(.63,-.038);
-   pen.lineTo(.71,-.012);pen.lineTo(.91,.018);pen.lineTo(1,.047);
-   pen.lineTo(.46,.054);pen.lineTo(.29,.078);pen.lineTo(-.11,.068);
-   pen.lineTo(-.36,.089);pen.lineTo(-.62,.063);pen.closePath();
-   pen.fill();pen.stroke();pen.restore()
+   const travel=w+3*r;
+   const x=(phase-floor(phase))*travel-r*1.5;
+   const y=h*[.09,.36,.17,.27,.46][i]+r*.018*sin(.17*time+i),s=i%2?-r:r;
+   pen.fillStyle=['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i];
+   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle='#32666b8c';
+   for(const ring of rings){
+    pen.beginPath();for(const [j,[u,v]] of ring.entries())pen[j?'lineTo':'moveTo'](x+u*s,y+v*r);
+    pen.closePath();pen.fill();pen.stroke()
+   }
  }
  for(let j=0;j<6;j++){
    const x=w*(.27+(time*.007+j*.021)%1.2-.18),y=h*(.18+sin(j*.9)*.037+.02*sin(.31*time+j));let s=min(1,w/900)*(.69+.04*j);

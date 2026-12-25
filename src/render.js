@@ -38,7 +38,8 @@ uniform highp sampler2DShadow shadowMap,walkerMap;
 uniform vec3 shadowFrame,walkerFrame;
 uniform vec3 lz,eye,player;
 uniform float walk,t;
-out vec4 c;
+layout(location=0) out vec4 c;
+layout(location=1) out vec4 facet;
 // Value noise in world space stays still during camera turns. Fade fine
 // aggregate outside reading distance to avoid shimmer on small screens.
 float grit(vec3 p){
@@ -61,7 +62,9 @@ void main(){
  float f=dot(world-player,ray)/dot(ray,ray);
  float nearAxis=length(world-player-ray*f);
  if(paint.g>=0. && walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
- vec3 uv=lightP*.5+.5;
+ // Painted crowns stay flat. Only a shadow from well above them counts.
+ bool crown=paint.g>1.9,glass=paint.r>1.9;
+ vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
  float nl=dot(n,lz);
  float shade=texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
  // Reproject the little figure's live silhouette in the cached city light.
@@ -74,9 +77,24 @@ void main(){
    }
  }
  float ambient=clamp(.62+.38*dot(n,u),.1,1.);
- float key=smoothstep(-.085,.018,nl);
- float sun=key*mix(1.,smoothstep(.055,.95,shade),smoothstep(.015,.17,nl));
+ // Walls that barely face the sun fall into flat shade. This also keeps the
+ // coarse steps of the shadow map off them.
+ float key=smoothstep(.05,.115,nl);
+ float sun=crown?smoothstep(.055,.95,shade):key*smoothstep(.055,.95,shade);
  vec3 albedo=abs(paint);
+ if(glass){albedo.r-=2.;sun=1.;}
+ if(crown){
+   // Two octaves of leaf-sized noise cut the edge between light and shade.
+   // Small flecks repeat it inside each patch and dissolve with distance.
+   float lit=paint.g-2.,near=1.-smoothstep(13.,34.,d);
+   float big=renderPatch(world*2.9),small=renderPatch(world*7.7);
+   lit+=near*(.42*(big-.5)+.26*(small-.5));
+   float fleck=renderPatch(world*vec3(5.3,6.1,5.7)+17.);
+   lit+=near*.5*(smoothstep(.2,.17,fleck)*step(lit,.5)-smoothstep(.8,.83,fleck)*step(.5,lit));
+   float soft=clamp(fwidth(lit)*.8,.008,.2);
+   albedo.g=.47+.44*paint.r;
+   albedo*=mix(vec3(.62,.71,.8),vec3(1),smoothstep(.5-soft,.5+soft,lit));
+ }
  bool plaster=paint.b>1.9;
  if(plaster){
    albedo.b-=2.;
@@ -92,11 +110,11 @@ void main(){
    }
  }
  bool leaves=albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
- float localLight=leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
+ float localLight=crown||glass?1.:leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
  vec3 lit=albedo*vec3(1.027,1.024,.976)*localLight+vec3(.013,.018,.013);
  vec3 dim=albedo*vec3(.632,.675,.733)+vec3(.034,.039,.047)*ambient;
  vec3 v=mix(dim,lit,sun);
- if(leaves)v=mix(v,vec3(.24,.64,.51),.24);
+ if(leaves)v=mix(v,vec3(.24,.64,.51),crown?.1:.24);
  if(!plaster && paint.b>paint.r*1.55 && paint.g>.67 && length(world)<40.085){
    float q=sin(world.x*4.+sin(world.z*9.+t)*.8+t*1.6)+cos(world.z*13.-world.y*7.-t*2.);
    v+=.12*smoothstep(1.56,1.83,q)*(1.-smoothstep(12.,30.,d));
@@ -120,6 +138,8 @@ void main(){
  // RGBA8, with zero-alpha clear. The top 27 steps within the opaque
  // range can carry pressure without changing the resolved MSAA coverage.
  c=vec4(v,(228.+27.*load)/255.);
+ // Folds of hard surfaces are drawn from this second image. Leaves opt out.
+ facet=crown||glass?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
 }`;
 const screenVS=`#version 300 es
 out vec2 uv;
@@ -131,6 +151,7 @@ const screenFS=`#version 300 es
 precision highp float;
 uniform highp sampler2D imageTex;
 uniform highp sampler2D zTex;
+uniform sampler2D foldTex;
 uniform float walk,pixel,clipping;
 in vec2 uv;
 out vec4 fc;
@@ -153,7 +174,7 @@ void main(){
  float d=depthAt(uv);
  // Opposed depth taps cancel the slope of a wall or road. Bound individual
  // differences so a distant background cannot stamp a fat band on a thin rail.
- float width=clamp(pixel*.86,1.,2.07);
+ float width=clamp(pixel*1.08,1.,2.6);
  vec2 dx=vec2(dp.x,0)*width,dy=vec2(0,dp.y)*width;
  float tol=max(.024,d*.011);
  vec4 z=vec4(depthAt(uv-dx),depthAt(uv+dx),depthAt(uv-dy),depthAt(uv+dy));
@@ -179,8 +200,13 @@ void main(){
  float pale=max(max(-delta.x,-delta.y),max(-delta.z,-delta.w));
  // Colour and coverage keep tiny coplanar joints from flashing on
  // glancing light. Only a fully resolved silhouette gets the darkest line.
- contour*=.58+.42*smoothstep(.014,.116,max(dark,pale));
- float seam=.74*smoothstep(.065,.27,dark)+.24*smoothstep(.128,.44,pale);
+ contour*=.78+.22*smoothstep(.014,.116,max(dark,pale));
+ float seam=.86*smoothstep(.055,.21,dark)+.24*smoothstep(.128,.44,pale);
+ // Corners of walls, sills and cornices. Half-length differences reach .71
+ // at a right angle, while the sides of round posts and domes stay below .5.
+ vec3 fx=texture(foldTex,uv-dx).rgb-texture(foldTex,uv+dx).rgb,fy=texture(foldTex,uv-dy).rgb-texture(foldTex,uv+dy).rgb;
+ float fold=smoothstep(.5,.66,max(length(fx),length(fy)))*mix(.3,.84*(1.-smoothstep(9.,34.,d)),walk);
+ seam=max(seam,fold)*texture(foldTex,uv).a;
  float sky=1.-min(min(nearby.x,nearby.y),min(nearby.z,nearby.w));
  if(sky>.0||cover<.999)contour=max(sky,1.-cover);
  // As the pen runs dry the softer shoulders vanish before the core.
@@ -206,13 +232,13 @@ function program(a,b){
 }
 const scene=gl&&program(vert,frag),shadow=gl&&program(vert,'#version 300 es\nprecision highp float;void main(){}'),post=gl&&program(screenVS,screenFS);
 const tex=gl?.TEXTURE_2D,fb=gl?.FRAMEBUFFER;
-function target(width,height,depth,compare=false){
+function target(width,height,depth,compare=false,slot=0){
  const t=gl.createTexture();gl.bindTexture(tex,t);
  gl.texImage2D(tex,0,depth?gl.DEPTH_COMPONENT24:gl.RGBA8,width,height,0,depth?gl.DEPTH_COMPONENT:gl.RGBA,depth?gl.UNSIGNED_INT:gl.UNSIGNED_BYTE,null);
  for(let key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(tex,key,depth&&!compare?gl.NEAREST:gl.LINEAR);
  for(let key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(tex,key,gl.CLAMP_TO_EDGE);
  if(compare)gl.texParameteri(tex,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
- gl.framebufferTexture2D(fb,depth?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0,tex,t,0);return t
+ gl.framebufferTexture2D(fb,depth?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0+slot,tex,t,0);return t
 }
 const res=phone?1024:2048,sunFbo=gl?.createFramebuffer();
 const walkerRes=phone?160:224,walkerFbo=gl?.createFramebuffer();
@@ -224,8 +250,8 @@ if(gl){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
 }
 const mainFbo=gl?.createFramebuffer();
-let imageTex,zTex,W,H,pixel;
-let multiFbo=null,multiColor=null,multiDepth=null,samples=0;
+let imageTex,zTex,foldTex,W,H,pixel;
+let multiFbo=null,multiColor=null,multiFold=null,multiDepth=null,samples=0;
 function chooseSamples(){
  if(!gl)return 0;
  const list=format=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)||[]);
@@ -234,8 +260,8 @@ function chooseSamples(){
 }
 function releaseMulti(){
  if(!multiFbo)return;
- gl.deleteRenderbuffer(multiColor);gl.deleteRenderbuffer(multiDepth);
- gl.deleteFramebuffer(multiFbo);multiColor=multiDepth=multiFbo=null
+ for(const b of [multiColor,multiFold,multiDepth])gl.deleteRenderbuffer(b);
+ gl.deleteFramebuffer(multiFbo);multiColor=multiFold=multiDepth=multiFbo=null
 }
 function allocateMulti(){
  if(!samples)return;
@@ -248,7 +274,8 @@ function allocateMulti(){
    gl.framebufferRenderbuffer(fb,attachment,gl.RENDERBUFFER,buffer);
    return buffer
  }
- multiColor=storage(gl.RGBA8,gl.COLOR_ATTACHMENT0);
+ multiColor=storage(gl.RGBA8,gl.COLOR_ATTACHMENT0);multiFold=storage(gl.RGBA8,gl.COLOR_ATTACHMENT1);
+ gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
  multiDepth=storage(gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT);
  gl.bindRenderbuffer(gl.RENDERBUFFER,null);
  if(gl.checkFramebufferStatus(fb)!==gl.FRAMEBUFFER_COMPLETE){
@@ -271,8 +298,9 @@ function resize(){
  if(soft){soft.size();return}
  releaseMulti();
  gl.bindFramebuffer(fb,mainFbo);
- if(imageTex){gl.deleteTexture(imageTex);gl.deleteTexture(zTex)}
- imageTex=target(W,H,false);zTex=target(W,H,true);
+ if(imageTex)for(const t of [imageTex,zTex,foldTex])gl.deleteTexture(t);
+ imageTex=target(W,H,false);foldTex=target(W,H,false,false,1);zTex=target(W,H,true);
+ gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
  allocateMulti();
  gl.bindFramebuffer(fb,null)
 }
@@ -344,10 +372,13 @@ function render(time){
  if(multiFbo){
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,multiFbo);
    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mainFbo);
+   gl.readBuffer(gl.COLOR_ATTACHMENT0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);
    gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
-   gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT])
+   gl.readBuffer(gl.COLOR_ATTACHMENT1);gl.drawBuffers([gl.NONE,gl.COLOR_ATTACHMENT1]);
+   gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+   gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.DEPTH_ATTACHMENT])
  }
  gl.bindFramebuffer(fb,null);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);
- bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);
+ bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);bindTexture(post,'foldTex',2,foldTex);
  gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.pixel,pixel);gl.drawArrays(gl.TRIANGLES,0,3)
 }

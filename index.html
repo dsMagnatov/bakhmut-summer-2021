@@ -401,6 +401,8 @@ function solid(x,z,w,d,h,turn=0){
 const cache={};
 function rgb(c){if(typeof c!=='string')return c;if(!cache[c])cache[c]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255);return cache[c]}
 function tint(c,k){return rgb(c).map(x=>x*k)}
+// Red above two marks milk glass, which is painted evenly without shade.
+const milkGlass=[2.97,.96,.9];
 function vertex(p,c){const a=base===I?p:transform(base,p);buffer.push(a[0],a[1],a[2],c[0],c[1],c[2])}
 function tri(a,b,c,col){const k=rgb(col);vertex(a,k);vertex(b,k);vertex(c,k)}
 function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
@@ -617,8 +619,8 @@ function rasterizer(){
      const nx=(Y-y)*(r-z)-(Z-z)*(q-y),ny=(Z-z)*(p-x)-(X-x)*(r-z),nz=(X-x)*(q-y)-(Y-y)*(p-x);
      const face=nx*(bx-x)+ny*(by-y)+nz*(bz-z);
      const l=(face<0?-1:1)*(nx*sx+ny*sy+nz*sz)/sqrt(nx*nx+ny*ny+nz*nz+1e-15);
-     const k=l<-.03?.66:.94+.065*l;
-     const red=min(255,abs(a[j+3])*250*k+5),green=min(255,abs(a[j+4])*247*k+10),blue=min(255,(a[j+5]>1.9?a[j+5]-2:abs(a[j+5]))*241*k+(l<-.03?26:12));
+     const crown=a[j+4]>1.9,glass=a[j+3]>1.9,k=glass?1:crown?((a[j+4]+a[j+10]+a[j+16])/3>2.5?.97:.68):l<-.03?.66:.94+.065*l;
+     const red=min(255,(glass?a[j+3]-2:abs(a[j+3]))*250*k+5),green=min(255,(crown?.47+.44*a[j+3]:abs(a[j+4]))*247*k+10),blue=min(255,(a[j+5]>1.9?a[j+5]-2:abs(a[j+5]))*241*k+(l<-.03&&!crown&&!glass?26:12));
      const color=0xff000000|red|(green<<8)|(blue<<16);
      if(min(d,e,f)<.17)cut(a,j,color);
      else drawTriangle(x0/d,y0/d,1/d,x1/e,y1/e,1/e,x2/f,y2/f,1/f,color)
@@ -708,7 +710,8 @@ uniform highp sampler2DShadow shadowMap,walkerMap;
 uniform vec3 shadowFrame,walkerFrame;
 uniform vec3 lz,eye,player;
 uniform float walk,t;
-out vec4 c;
+layout(location=0) out vec4 c;
+layout(location=1) out vec4 facet;
 // Value noise in world space stays still during camera turns. Fade fine
 // aggregate outside reading distance to avoid shimmer on small screens.
 float grit(vec3 p){
@@ -731,7 +734,9 @@ void main(){
  float f=dot(world-player,ray)/dot(ray,ray);
  float nearAxis=length(world-player-ray*f);
  if(paint.g>=0. && walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
- vec3 uv=lightP*.5+.5;
+ // Painted crowns stay flat. Only a shadow from well above them counts.
+ bool crown=paint.g>1.9,glass=paint.r>1.9;
+ vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
  float nl=dot(n,lz);
  float shade=texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
  // Reproject the little figure's live silhouette in the cached city light.
@@ -744,9 +749,24 @@ void main(){
    }
  }
  float ambient=clamp(.62+.38*dot(n,u),.1,1.);
- float key=smoothstep(-.085,.018,nl);
- float sun=key*mix(1.,smoothstep(.055,.95,shade),smoothstep(.015,.17,nl));
+ // Walls that barely face the sun fall into flat shade. This also keeps the
+ // coarse steps of the shadow map off them.
+ float key=smoothstep(.05,.115,nl);
+ float sun=crown?smoothstep(.055,.95,shade):key*smoothstep(.055,.95,shade);
  vec3 albedo=abs(paint);
+ if(glass){albedo.r-=2.;sun=1.;}
+ if(crown){
+   // Two octaves of leaf-sized noise cut the edge between light and shade.
+   // Small flecks repeat it inside each patch and dissolve with distance.
+   float lit=paint.g-2.,near=1.-smoothstep(13.,34.,d);
+   float big=renderPatch(world*2.9),small=renderPatch(world*7.7);
+   lit+=near*(.42*(big-.5)+.26*(small-.5));
+   float fleck=renderPatch(world*vec3(5.3,6.1,5.7)+17.);
+   lit+=near*.5*(smoothstep(.2,.17,fleck)*step(lit,.5)-smoothstep(.8,.83,fleck)*step(.5,lit));
+   float soft=clamp(fwidth(lit)*.8,.008,.2);
+   albedo.g=.47+.44*paint.r;
+   albedo*=mix(vec3(.62,.71,.8),vec3(1),smoothstep(.5-soft,.5+soft,lit));
+ }
  bool plaster=paint.b>1.9;
  if(plaster){
    albedo.b-=2.;
@@ -762,11 +782,11 @@ void main(){
    }
  }
  bool leaves=albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
- float localLight=leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
+ float localLight=crown||glass?1.:leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
  vec3 lit=albedo*vec3(1.027,1.024,.976)*localLight+vec3(.013,.018,.013);
  vec3 dim=albedo*vec3(.632,.675,.733)+vec3(.034,.039,.047)*ambient;
  vec3 v=mix(dim,lit,sun);
- if(leaves)v=mix(v,vec3(.24,.64,.51),.24);
+ if(leaves)v=mix(v,vec3(.24,.64,.51),crown?.1:.24);
  if(!plaster && paint.b>paint.r*1.55 && paint.g>.67 && length(world)<40.085){
    float q=sin(world.x*4.+sin(world.z*9.+t)*.8+t*1.6)+cos(world.z*13.-world.y*7.-t*2.);
    v+=.12*smoothstep(1.56,1.83,q)*(1.-smoothstep(12.,30.,d));
@@ -790,6 +810,8 @@ void main(){
  // RGBA8, with zero-alpha clear. The top 27 steps within the opaque
  // range can carry pressure without changing the resolved MSAA coverage.
  c=vec4(v,(228.+27.*load)/255.);
+ // Folds of hard surfaces are drawn from this second image. Leaves opt out.
+ facet=crown||glass?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
 }`;
 const screenVS=`#version 300 es
 out vec2 uv;
@@ -801,6 +823,7 @@ const screenFS=`#version 300 es
 precision highp float;
 uniform highp sampler2D imageTex;
 uniform highp sampler2D zTex;
+uniform sampler2D foldTex;
 uniform float walk,pixel,clipping;
 in vec2 uv;
 out vec4 fc;
@@ -823,7 +846,7 @@ void main(){
  float d=depthAt(uv);
  // Opposed depth taps cancel the slope of a wall or road. Bound individual
  // differences so a distant background cannot stamp a fat band on a thin rail.
- float width=clamp(pixel*.86,1.,2.07);
+ float width=clamp(pixel*1.08,1.,2.6);
  vec2 dx=vec2(dp.x,0)*width,dy=vec2(0,dp.y)*width;
  float tol=max(.024,d*.011);
  vec4 z=vec4(depthAt(uv-dx),depthAt(uv+dx),depthAt(uv-dy),depthAt(uv+dy));
@@ -849,8 +872,13 @@ void main(){
  float pale=max(max(-delta.x,-delta.y),max(-delta.z,-delta.w));
  // Colour and coverage keep tiny coplanar joints from flashing on
  // glancing light. Only a fully resolved silhouette gets the darkest line.
- contour*=.58+.42*smoothstep(.014,.116,max(dark,pale));
- float seam=.74*smoothstep(.065,.27,dark)+.24*smoothstep(.128,.44,pale);
+ contour*=.78+.22*smoothstep(.014,.116,max(dark,pale));
+ float seam=.86*smoothstep(.055,.21,dark)+.24*smoothstep(.128,.44,pale);
+ // Corners of walls, sills and cornices. Half-length differences reach .71
+ // at a right angle, while the sides of round posts and domes stay below .5.
+ vec3 fx=texture(foldTex,uv-dx).rgb-texture(foldTex,uv+dx).rgb,fy=texture(foldTex,uv-dy).rgb-texture(foldTex,uv+dy).rgb;
+ float fold=smoothstep(.5,.66,max(length(fx),length(fy)))*mix(.3,.84*(1.-smoothstep(9.,34.,d)),walk);
+ seam=max(seam,fold)*texture(foldTex,uv).a;
  float sky=1.-min(min(nearby.x,nearby.y),min(nearby.z,nearby.w));
  if(sky>.0||cover<.999)contour=max(sky,1.-cover);
  // As the pen runs dry the softer shoulders vanish before the core.
@@ -876,13 +904,13 @@ function program(a,b){
 }
 const scene=gl&&program(vert,frag),shadow=gl&&program(vert,'#version 300 es\nprecision highp float;void main(){}'),post=gl&&program(screenVS,screenFS);
 const tex=gl?.TEXTURE_2D,fb=gl?.FRAMEBUFFER;
-function target(width,height,depth,compare=false){
+function target(width,height,depth,compare=false,slot=0){
  const t=gl.createTexture();gl.bindTexture(tex,t);
  gl.texImage2D(tex,0,depth?gl.DEPTH_COMPONENT24:gl.RGBA8,width,height,0,depth?gl.DEPTH_COMPONENT:gl.RGBA,depth?gl.UNSIGNED_INT:gl.UNSIGNED_BYTE,null);
  for(let key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(tex,key,depth&&!compare?gl.NEAREST:gl.LINEAR);
  for(let key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(tex,key,gl.CLAMP_TO_EDGE);
  if(compare)gl.texParameteri(tex,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
- gl.framebufferTexture2D(fb,depth?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0,tex,t,0);return t
+ gl.framebufferTexture2D(fb,depth?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0+slot,tex,t,0);return t
 }
 const res=phone?1024:2048,sunFbo=gl?.createFramebuffer();
 const walkerRes=phone?160:224,walkerFbo=gl?.createFramebuffer();
@@ -894,8 +922,8 @@ if(gl){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
 }
 const mainFbo=gl?.createFramebuffer();
-let imageTex,zTex,W,H,pixel;
-let multiFbo=null,multiColor=null,multiDepth=null,samples=0;
+let imageTex,zTex,foldTex,W,H,pixel;
+let multiFbo=null,multiColor=null,multiFold=null,multiDepth=null,samples=0;
 function chooseSamples(){
  if(!gl)return 0;
  const list=format=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)||[]);
@@ -904,8 +932,8 @@ function chooseSamples(){
 }
 function releaseMulti(){
  if(!multiFbo)return;
- gl.deleteRenderbuffer(multiColor);gl.deleteRenderbuffer(multiDepth);
- gl.deleteFramebuffer(multiFbo);multiColor=multiDepth=multiFbo=null
+ for(const b of [multiColor,multiFold,multiDepth])gl.deleteRenderbuffer(b);
+ gl.deleteFramebuffer(multiFbo);multiColor=multiFold=multiDepth=multiFbo=null
 }
 function allocateMulti(){
  if(!samples)return;
@@ -918,7 +946,8 @@ function allocateMulti(){
    gl.framebufferRenderbuffer(fb,attachment,gl.RENDERBUFFER,buffer);
    return buffer
  }
- multiColor=storage(gl.RGBA8,gl.COLOR_ATTACHMENT0);
+ multiColor=storage(gl.RGBA8,gl.COLOR_ATTACHMENT0);multiFold=storage(gl.RGBA8,gl.COLOR_ATTACHMENT1);
+ gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
  multiDepth=storage(gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT);
  gl.bindRenderbuffer(gl.RENDERBUFFER,null);
  if(gl.checkFramebufferStatus(fb)!==gl.FRAMEBUFFER_COMPLETE){
@@ -941,8 +970,9 @@ function resize(){
  if(soft){soft.size();return}
  releaseMulti();
  gl.bindFramebuffer(fb,mainFbo);
- if(imageTex){gl.deleteTexture(imageTex);gl.deleteTexture(zTex)}
- imageTex=target(W,H,false);zTex=target(W,H,true);
+ if(imageTex)for(const t of [imageTex,zTex,foldTex])gl.deleteTexture(t);
+ imageTex=target(W,H,false);foldTex=target(W,H,false,false,1);zTex=target(W,H,true);
+ gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
  allocateMulti();
  gl.bindFramebuffer(fb,null)
 }
@@ -1014,11 +1044,14 @@ function render(time){
  if(multiFbo){
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,multiFbo);
    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mainFbo);
+   gl.readBuffer(gl.COLOR_ATTACHMENT0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);
    gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
-   gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT])
+   gl.readBuffer(gl.COLOR_ATTACHMENT1);gl.drawBuffers([gl.NONE,gl.COLOR_ATTACHMENT1]);
+   gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+   gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.DEPTH_ATTACHMENT])
  }
  gl.bindFramebuffer(fb,null);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);
- bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);
+ bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);bindTexture(post,'foldTex',2,foldTex);
  gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.pixel,pixel);gl.drawArrays(gl.TRIANGLES,0,3)
 }
 
@@ -1194,7 +1227,7 @@ function lantern(x,z){
   for(let s of [-1,0,1]){
     if(s)rod([0,2.5,0],[s*.38,2.92,0],.047,iron);
     cyl(s*.38,s?2.95:3.22,0,.118,.11,iron,6);
-    orb(s*.38,s?3.18:3.49,0,.205,.23,.205,white)
+    orb(s*.38,s?3.18:3.49,0,.205,.23,.205,milkGlass,10,7)
   }
  });solid(x,z,.17,.17,3.2)
 }
@@ -1208,7 +1241,7 @@ function bench(x,z,a){
 function roses(x,z){
  place(x,z,()=>{
   cyl(0,.18,0,1.05,.24,walkway,12);
-  orb(0,.36,0,1.02,.42,.98,'498a4f',9,4,.17);
+  shrub(0,.36,0,1.02,.42,.98,'4d9a63');
   for(let i=0;i<22;i++){
    const a=i*2.4,r=sqrt(rand())*.83;
    orb(r*cos(a),.8-r*r*.36,r*sin(a),.137,.135,.135,pick(['e03037','f7907b','fb5352','bb3245']),5,3);
@@ -1791,7 +1824,7 @@ function frontGarden(w,z,x0){
   const a=s>0?x0+1.5:-w/2+.2,b=s>0?w/2-.2:x0-1.5,L=b-a;
   if(L<.7)continue;
   const m=(a+b)/2,g=u=>-(u*u+(z+.6)**2)/(2*R);
-  for(let i=0;i<L/.62;i++){const u=a+.31+i*.62;if(u<b)orb(u,g(u)+.16,z+.42,.42,rand(.24,.42),.36,pick(['6a9d5e','5a9067','7dab5c']),7,4,.1)}
+  for(let i=0;i<L/.62;i++){const u=a+.31+i*.62;if(u<b)shrub(u,g(u)+.16,z+.42,.42,rand(.24,.42),.36,pick(['5f9f62','56986a','74ab62']))}
   detail(()=>{
    for(let i=0;i<L*5;i++){
     const u=rand(a,b),q=z+rand(.5,.98);
@@ -1982,44 +2015,55 @@ function house(x,z,turn=0){
  },turn));
  solid(x,z,w,3.68,4.16,turn)
 }
-// Crowns are clusters of soft clumps shaded in three flat tones, with leaf
-// marks and a broken outline instead of loose polygons.
-function clump(x,y,z,r,ry,c,n=9,m=6){
- const phase=rand(0,6),pt=(i,j)=>{
-  const a=i*PI/m-PI/2,b=(j+.5*(i%2))*TAU/n,k=1+.075*sin(b*3+phase+i*1.7);
-  return [x+r*k*cos(a)*cos(b),y+ry*k*sin(a),z+r*k*cos(a)*sin(b)]
+// Leaves store how lit they are in the green channel, above two. The painter
+// restores green from the other two and cuts the crown into a light and a dark
+// patch with a leafy border, so the facets of the mesh never show.
+function leaf(c,lit){const [r,,b]=rgb(c);return [r,2+clamp(lit),b]}
+// A lumpy ball. Scalloped sprigs stand on edge around it and break the
+// silhouette, whichever side it is seen from.
+function clump(x,y,z,r,ry,c,n=10,m=6,rz=r){
+ const phase=rand(0,6),swell=(b,v)=>1+.085*sin(b*3+phase+v*4)+.05*sin(b*5-phase*2+v*7);
+ const glow=(b,v)=>leaf(c,.62+.62*v+.13*sin(b*2+phase));
+ const pt=(i,j)=>{
+  const a=i*PI/m-PI/2,b=(j+.5*(i%2))*TAU/n,k=swell(b,sin(a));
+  return [[x+r*k*cos(a)*cos(b),y+ry*k*sin(a),z+rz*k*cos(a)*sin(b)],glow(b,sin(a))]
  };
- const tone=i=>tint(c,i<m*.34?.8:i<m*.67?.96:1.1);
+ const skin=(...p)=>{for(const [q,g] of p)vertex(q,g)};
  for(let i=0;i<m;i++)for(let j=0;j<n;j++){
   const k=i%2?1:0;
-  if(i>0)tri(pt(i,j),pt(i,j+1),pt(i+1,j+k),tone(i));
-  if(i<m-1)tri(pt(i,j+1),pt(i+1,j+1+k),pt(i+1,j+k),tone(i))
+  if(i>0)skin(pt(i,j),pt(i,j+1),pt(i+1,j+k));
+  if(i<m-1)skin(pt(i,j+1),pt(i+1,j+1+k),pt(i+1,j+k))
  }
- detail(()=>{
-  for(let i=0;i<13;i++){
-   const b=i*2.4+phase,v=rand(-.55,.9),q=sqrt(1-v*v),s=.13+.07*rand();
-   const o=[x+r*1.05*q*cos(b),y+ry*1.05*v,z+r*1.05*q*sin(b)],e=[-sin(b),0,cos(b)],f=[-v*cos(b),q,-v*sin(b)];
-   const g=tint(c,v>.2?pick([1.24,.86]):pick([.7,1.1]));
-   quad(add(o,e,-s),add(add(o,f,s*.45),e,-s*.1),add(o,e,s),add(add(o,f,-s*.45),e,.1*s),g)
+ const sprig=i=>{
+  const v=sin(i*1.93+phase)*.88,b=i*2.4+phase,q=sqrt(1-v*v),k=swell(b,v)*.93;
+  const o=[x+r*k*q*cos(b),y+ry*k*v,z+rz*k*q*sin(b)],out=[q*cos(b),v,q*sin(b)],up=[-v*cos(b),q,-v*sin(b)];
+  const s=min(r,ry*1.3,rz)*rand(.24,.34),g=glow(b,v);
+  let last=null;
+  for(let j=0;j<=6;j++){
+   const a=(j/6-.5)*2.9,e=s*(j%2?1:.8),p=add(add(o,out,cos(a)*e),up,sin(a)*e);
+   if(last)skin([o,g],[last,g],[p,g]);last=p
   }
- })
+ };
+ for(let i=0;i<7;i++)sprig(i);
+ detail(()=>{for(let i=7;i<22;i++)sprig(i)})
 }
+function shrub(x,y,z,rx,ry,rz,c){clump(x,y,z,rx,ry,c,8,4,rz)}
 function tree(x,z,h,type=0){
  if(waterAt(x,z,.62))return;
  const k=h/4;
  keyed(x,z,()=>place(x,z,()=>{
   cyl(0,.26*h,0,.13*k+.03,h*.62,'7a5a45',7,.075*k+.02);cyl(0,.5,0,.145*k+.035,1.1,'f2ecdc',7,.13*k+.03);
   if(type===1){
-   const c=pick(['4c9170','559b72','43876b']);
-   clump(0,h*.42,0,.62*k,h*.24,c,8,5);clump(.05*k,h*.66,.04,.55*k,h*.23,tint(c,1.05),8,5);clump(-.03,h*.87,0,.36*k,h*.18,tint(c,1.1),7,5)
+   const c=pick(['4b9468','559f6c','448a62']);
+   clump(0,h*.42,0,.62*k,h*.24,c);clump(.05*k,h*.66,.04,.55*k,h*.23,tint(c,1.05));clump(-.03,h*.87,0,.36*k,h*.18,tint(c,1.1),9,6)
   }else if(type===2){
    const c=pick(['a9bf62','bccb6e','98b768']);
-   clump(0,h*.74,0,.86*k,h*.24,c);clump(.5*k,h*.6,.2*k,.56*k,h*.16,tint(c,.95),8,5);clump(-.46*k,h*.62,-.24*k,.58*k,h*.17,tint(c,1.04),8,5)
+   clump(0,h*.74,0,.86*k,h*.24,c);clump(.5*k,h*.6,.2*k,.56*k,h*.16,tint(c,.95));clump(-.46*k,h*.62,-.24*k,.58*k,h*.17,tint(c,1.04))
   }else{
-   const c=pick(['63a878','74b07a','569c7c','82b573']);
+   const c=pick(['57a26b','66ab6c','4d9a67','76ad66']);
    for(let j=0;j<3;j++){const a=j*2.1+.4;rod([0,h*.36,0],[.72*k*cos(a),h*.6,.72*k*sin(a)],.055*k,'7a5a45',5,.035*k)}
    clump(0,h*.82,0,.98*k,h*.22,tint(c,1.05));
-   for(let j=0;j<4;j++){const a=j*PI/2+rand(0,.7);clump(.78*k*cos(a),h*rand(.58,.68),.78*k*sin(a),rand(.62,.8)*k,h*rand(.15,.19),tint(c,rand(.92,1.05)),8,5)}
+   for(let j=0;j<4;j++){const a=j*PI/2+rand(0,.7);clump(.78*k*cos(a),h*rand(.58,.68),.78*k*sin(a),rand(.62,.8)*k,h*rand(.15,.19),tint(c,rand(.92,1.05)))}
   }
  }));
  if(h>2.2)solid(x,z,.3,.3,h)
@@ -3920,7 +3964,7 @@ function porch(w,z,flats){
  const paint=pick(['f2ede0','6cafa2','4a8784']);
  for(let s of [-1,1]){
   let a=w*.5-.79,u=s*(.89+a*.5),drop=-(u*u+(z+.54)**2)/(2*R);
-  orb(u,drop+.01,z+.42,a*.62,.13,.68,pick(['7fac65','8ab563','689858']),8,3,.08);
+  shrub(u,drop+.01,z+.42,a*.62,.13,.68,pick(['74ab62','7fb266','5f9f62']));
   for(let j=0;j<9;j++){
    let v=u+(j-4)*a*.108,q=z+rand(.26,.9),h=-(v*v+q*q)/(2*R);
    tuft(v,h+.047,q,rand(.25,.49));
@@ -3928,7 +3972,7 @@ function porch(w,z,flats){
   }
   if(!flats)pickets(u,drop-.044,z+1.07,a+.28,paint);
   else{
-    orb(u,drop+.256,z+.34,a*.39,.402,.446,'418865',7,4,.23);
+    shrub(u,drop+.256,z+.34,a*.39,.402,.446,'448f68');
     box(u,drop+.09,z+.99,a+.34,.193,.098,'47a795')
   }
  }
@@ -4364,7 +4408,7 @@ function wayfinding(){
  // Place each plate parallel to its own curb. Mount the two corner plates
  // directly in the blank masonry between the windows and cornices.
  for(const [id,i,s] of [[0,174,1],[1,55,1],[1,158,-1],[2,52,-1],[3,32,1],[4,60,1],
-   [6,5,-1],[7,6,-1],[8,19,1],[9,27,1],[10,40,1],[13,22,-1],[18,45,1],
+   [6,17,-1],[7,6,-1],[8,19,1],[9,27,1],[10,40,1],[13,22,-1],[18,45,1],
    [21,6,-1],[24,56,1],[39,5,-1]]){
   const b=curb(id,i,s,.67),{x,z,yaw}=b,label=roads[id][0].toUpperCase(),w=max(1.49,label.length*.205+.32);
   place(x,z,()=>{
@@ -5087,7 +5131,7 @@ function plantedStreets(){
      if(i%12!==7&&id!==0)addTree(x,z,i%16===3?0:1);
      if(i%12===7&&roadsideClear(x,z,.79)&&clearView(x,z)){
        place(x,z,()=>{
-         orb(0,.31,0,.67,.49,.62,pick(['579264','6aa866','558872']),7,4,.17);
+         shrub(0,.31,0,.67,.49,.62,pick(['56986a','66ab6c','4d9066']));
          for(let j=-2;j<=2;j++)poppy(.21*j,.42,.29,.22+rand(0,.19),j%2?paper:tomato)
        })
      }
@@ -7013,32 +7057,33 @@ function soundscape(){
  }
  if(memory===0&&time-chimesAt>38)chime()
 }
+// Wind-torn clouds: one ragged outline with small islands trailing behind it.
+const cloudShapes=[0,1,2,3,4].map(i=>{
+ const ring=(cx,cy,rx,ry,q,n)=>Array.from({length:n},(_,j)=>{
+  const a=j*TAU/n,k=1+.26*sin(2*a+q)+.17*sin(3*a+q*2.3)+.12*sin(5*a-q*1.7)+.08*sin(9*a+q*3.1)+.05*sin(17*a+q*5)+.03*sin(29*a-q*2);
+  const u=rx*k*cos(a),v=ry*k*sin(a);
+  return [cx+u-v*.85,cy+v+u*.05]
+ });
+ const q=1.7+i*2.31;
+ return [ring(0,0,.78,.2,q,84),ring(.98+.1*sin(q),-.09,.17,.045,q+1,34),ring(-.93,.11+.03*sin(q*2),.21,.05,q+2.4,38),ring(.36,.33,.12,.032,q+4,26),ring(1.26,.05,.06,.02,q+5,16)]
+});
 function drawSky(){
  const w=sky.width,h=sky.height;pen.clearRect(0,0,w,h);
- // Quiet banks of colour. Keep a single thin outline, including on turns.
- const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.78);
- for(let i=0;i<5;i++){
-   const r=span*[.59,.36,.46,.29,.55][i];
+ // Flat banks of colour with a single thin outline, including on turns.
+ const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.9);
+ for(const [i,rings] of cloudShapes.entries()){
+   const r=span*[.74,.45,.6,.36,.66][i];
    const speed=.006+.0019*(i%3);
    const phase=i*.617+time*speed+homeAngle*.049;
-   const travel=w+2.35*r;
-   const x=(phase-floor(phase))*travel-r*1.16;
-   const y=h*[.071,.303,.146,.233,.415][i]+r*.018*sin(.17*time+i);
-   pen.save();pen.translate(x,y);pen.rotate(-.069+.028*sin(i*12));
-   pen.scale(i%2?-r:r,r);
-   pen.fillStyle=['#94e1d3','#9de5d6','#82d5ca','#b7e9d8','#91ddd0'][i];
-   pen.lineWidth=penWidth/r;pen.lineJoin='round';pen.strokeStyle='#32666b97';
-   pen.beginPath();pen.moveTo(-1,.032);
-   pen.lineTo(-.92,.004);pen.lineTo(-.75,-.011);
-   pen.quadraticCurveTo(-.69,-.092,-.53,-.078);
-   pen.lineTo(-.417,-.082);pen.lineTo(-.36,-.127);
-   pen.quadraticCurveTo(-.14,-.24-.037*sin(8*i),.038,-.144);
-   pen.lineTo(.114,-.145);pen.lineTo(.214,-.09);
-   pen.quadraticCurveTo(.41,-.128,.539,-.036);pen.lineTo(.63,-.038);
-   pen.lineTo(.71,-.012);pen.lineTo(.91,.018);pen.lineTo(1,.047);
-   pen.lineTo(.46,.054);pen.lineTo(.29,.078);pen.lineTo(-.11,.068);
-   pen.lineTo(-.36,.089);pen.lineTo(-.62,.063);pen.closePath();
-   pen.fill();pen.stroke();pen.restore()
+   const travel=w+3*r;
+   const x=(phase-floor(phase))*travel-r*1.5;
+   const y=h*[.09,.36,.17,.27,.46][i]+r*.018*sin(.17*time+i),s=i%2?-r:r;
+   pen.fillStyle=['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i];
+   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle='#32666b8c';
+   for(const ring of rings){
+    pen.beginPath();for(const [j,[u,v]] of ring.entries())pen[j?'lineTo':'moveTo'](x+u*s,y+v*r);
+    pen.closePath();pen.fill();pen.stroke()
+   }
  }
  for(let j=0;j<6;j++){
    const x=w*(.27+(time*.007+j*.021)%1.2-.18),y=h*(.18+sin(j*.9)*.037+.02*sin(.31*time+j));let s=min(1,w/900)*(.69+.04*j);

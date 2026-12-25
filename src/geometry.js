@@ -56,6 +56,8 @@ function solid(x,z,w,d,h,turn=0){
 const cache={};
 function rgb(c){if(typeof c!=='string')return c;if(!cache[c])cache[c]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255);return cache[c]}
 function tint(c,k){return rgb(c).map(x=>x*k)}
+// Red above two marks milk glass, which is painted evenly without shade.
+const milkGlass=[2.97,.96,.9];
 function vertex(p,c){const a=base===I?p:transform(base,p);buffer.push(a[0],a[1],a[2],c[0],c[1],c[2])}
 function tri(a,b,c,col){const k=rgb(col);vertex(a,k);vertex(b,k);vertex(c,k)}
 function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}

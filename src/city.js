@@ -170,7 +170,7 @@ function lantern(x,z){
   for(let s of [-1,0,1]){
     if(s)rod([0,2.5,0],[s*.38,2.92,0],.047,iron);
     cyl(s*.38,s?2.95:3.22,0,.118,.11,iron,6);
-    orb(s*.38,s?3.18:3.49,0,.205,.23,.205,white)
+    orb(s*.38,s?3.18:3.49,0,.205,.23,.205,milkGlass,10,7)
   }
  });solid(x,z,.17,.17,3.2)
 }
@@ -184,7 +184,7 @@ function bench(x,z,a){
 function roses(x,z){
  place(x,z,()=>{
   cyl(0,.18,0,1.05,.24,walkway,12);
-  orb(0,.36,0,1.02,.42,.98,'498a4f',9,4,.17);
+  shrub(0,.36,0,1.02,.42,.98,'4d9a63');
   for(let i=0;i<22;i++){
    const a=i*2.4,r=sqrt(rand())*.83;
    orb(r*cos(a),.8-r*r*.36,r*sin(a),.137,.135,.135,pick(['e03037','f7907b','fb5352','bb3245']),5,3);

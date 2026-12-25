@@ -338,7 +338,7 @@ function plantedStreets(){
      if(i%12!==7&&id!==0)addTree(x,z,i%16===3?0:1);
      if(i%12===7&&roadsideClear(x,z,.79)&&clearView(x,z)){
        place(x,z,()=>{
-         orb(0,.31,0,.67,.49,.62,pick(['579264','6aa866','558872']),7,4,.17);
+         shrub(0,.31,0,.67,.49,.62,pick(['56986a','66ab6c','4d9066']));
          for(let j=-2;j<=2;j++)poppy(.21*j,.42,.29,.22+rand(0,.19),j%2?paper:tomato)
        })
      }

@@ -35,7 +35,7 @@ function porch(w,z,flats){
  const paint=pick(['f2ede0','6cafa2','4a8784']);
  for(let s of [-1,1]){
   let a=w*.5-.79,u=s*(.89+a*.5),drop=-(u*u+(z+.54)**2)/(2*R);
-  orb(u,drop+.01,z+.42,a*.62,.13,.68,pick(['7fac65','8ab563','689858']),8,3,.08);
+  shrub(u,drop+.01,z+.42,a*.62,.13,.68,pick(['74ab62','7fb266','5f9f62']));
   for(let j=0;j<9;j++){
    let v=u+(j-4)*a*.108,q=z+rand(.26,.9),h=-(v*v+q*q)/(2*R);
    tuft(v,h+.047,q,rand(.25,.49));
@@ -43,7 +43,7 @@ function porch(w,z,flats){
   }
   if(!flats)pickets(u,drop-.044,z+1.07,a+.28,paint);
   else{
-    orb(u,drop+.256,z+.34,a*.39,.402,.446,'418865',7,4,.23);
+    shrub(u,drop+.256,z+.34,a*.39,.402,.446,'448f68');
     box(u,drop+.09,z+.99,a+.34,.193,.098,'47a795')
   }
  }

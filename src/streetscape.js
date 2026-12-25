@@ -56,7 +56,7 @@ function wayfinding(){
  // Place each plate parallel to its own curb. Mount the two corner plates
  // directly in the blank masonry between the windows and cornices.
  for(const [id,i,s] of [[0,174,1],[1,55,1],[1,158,-1],[2,52,-1],[3,32,1],[4,60,1],
-   [6,5,-1],[7,6,-1],[8,19,1],[9,27,1],[10,40,1],[13,22,-1],[18,45,1],
+   [6,17,-1],[7,6,-1],[8,19,1],[9,27,1],[10,40,1],[13,22,-1],[18,45,1],
    [21,6,-1],[24,56,1],[39,5,-1]]){
   const b=curb(id,i,s,.67),{x,z,yaw}=b,label=roads[id][0].toUpperCase(),w=max(1.49,label.length*.205+.32);
   place(x,z,()=>{

@@ -398,7 +398,7 @@ function frontGarden(w,z,x0){
   const a=s>0?x0+1.5:-w/2+.2,b=s>0?w/2-.2:x0-1.5,L=b-a;
   if(L<.7)continue;
   const m=(a+b)/2,g=u=>-(u*u+(z+.6)**2)/(2*R);
-  for(let i=0;i<L/.62;i++){const u=a+.31+i*.62;if(u<b)orb(u,g(u)+.16,z+.42,.42,rand(.24,.42),.36,pick(['6a9d5e','5a9067','7dab5c']),7,4,.1)}
+  for(let i=0;i<L/.62;i++){const u=a+.31+i*.62;if(u<b)shrub(u,g(u)+.16,z+.42,.42,rand(.24,.42),.36,pick(['5f9f62','56986a','74ab62']))}
   detail(()=>{
    for(let i=0;i<L*5;i++){
     const u=rand(a,b),q=z+rand(.5,.98);
@@ -589,44 +589,55 @@ function house(x,z,turn=0){
  },turn));
  solid(x,z,w,3.68,4.16,turn)
 }
-// Crowns are clusters of soft clumps shaded in three flat tones, with leaf
-// marks and a broken outline instead of loose polygons.
-function clump(x,y,z,r,ry,c,n=9,m=6){
- const phase=rand(0,6),pt=(i,j)=>{
-  const a=i*PI/m-PI/2,b=(j+.5*(i%2))*TAU/n,k=1+.075*sin(b*3+phase+i*1.7);
-  return [x+r*k*cos(a)*cos(b),y+ry*k*sin(a),z+r*k*cos(a)*sin(b)]
+// Leaves store how lit they are in the green channel, above two. The painter
+// restores green from the other two and cuts the crown into a light and a dark
+// patch with a leafy border, so the facets of the mesh never show.
+function leaf(c,lit){const [r,,b]=rgb(c);return [r,2+clamp(lit),b]}
+// A lumpy ball. Scalloped sprigs stand on edge around it and break the
+// silhouette, whichever side it is seen from.
+function clump(x,y,z,r,ry,c,n=10,m=6,rz=r){
+ const phase=rand(0,6),swell=(b,v)=>1+.085*sin(b*3+phase+v*4)+.05*sin(b*5-phase*2+v*7);
+ const glow=(b,v)=>leaf(c,.62+.62*v+.13*sin(b*2+phase));
+ const pt=(i,j)=>{
+  const a=i*PI/m-PI/2,b=(j+.5*(i%2))*TAU/n,k=swell(b,sin(a));
+  return [[x+r*k*cos(a)*cos(b),y+ry*k*sin(a),z+rz*k*cos(a)*sin(b)],glow(b,sin(a))]
  };
- const tone=i=>tint(c,i<m*.34?.8:i<m*.67?.96:1.1);
+ const skin=(...p)=>{for(const [q,g] of p)vertex(q,g)};
  for(let i=0;i<m;i++)for(let j=0;j<n;j++){
   const k=i%2?1:0;
-  if(i>0)tri(pt(i,j),pt(i,j+1),pt(i+1,j+k),tone(i));
-  if(i<m-1)tri(pt(i,j+1),pt(i+1,j+1+k),pt(i+1,j+k),tone(i))
+  if(i>0)skin(pt(i,j),pt(i,j+1),pt(i+1,j+k));
+  if(i<m-1)skin(pt(i,j+1),pt(i+1,j+1+k),pt(i+1,j+k))
  }
- detail(()=>{
-  for(let i=0;i<13;i++){
-   const b=i*2.4+phase,v=rand(-.55,.9),q=sqrt(1-v*v),s=.13+.07*rand();
-   const o=[x+r*1.05*q*cos(b),y+ry*1.05*v,z+r*1.05*q*sin(b)],e=[-sin(b),0,cos(b)],f=[-v*cos(b),q,-v*sin(b)];
-   const g=tint(c,v>.2?pick([1.24,.86]):pick([.7,1.1]));
-   quad(add(o,e,-s),add(add(o,f,s*.45),e,-s*.1),add(o,e,s),add(add(o,f,-s*.45),e,.1*s),g)
+ const sprig=i=>{
+  const v=sin(i*1.93+phase)*.88,b=i*2.4+phase,q=sqrt(1-v*v),k=swell(b,v)*.93;
+  const o=[x+r*k*q*cos(b),y+ry*k*v,z+rz*k*q*sin(b)],out=[q*cos(b),v,q*sin(b)],up=[-v*cos(b),q,-v*sin(b)];
+  const s=min(r,ry*1.3,rz)*rand(.24,.34),g=glow(b,v);
+  let last=null;
+  for(let j=0;j<=6;j++){
+   const a=(j/6-.5)*2.9,e=s*(j%2?1:.8),p=add(add(o,out,cos(a)*e),up,sin(a)*e);
+   if(last)skin([o,g],[last,g],[p,g]);last=p
   }
- })
+ };
+ for(let i=0;i<7;i++)sprig(i);
+ detail(()=>{for(let i=7;i<22;i++)sprig(i)})
 }
+function shrub(x,y,z,rx,ry,rz,c){clump(x,y,z,rx,ry,c,8,4,rz)}
 function tree(x,z,h,type=0){
  if(waterAt(x,z,.62))return;
  const k=h/4;
  keyed(x,z,()=>place(x,z,()=>{
   cyl(0,.26*h,0,.13*k+.03,h*.62,'7a5a45',7,.075*k+.02);cyl(0,.5,0,.145*k+.035,1.1,'f2ecdc',7,.13*k+.03);
   if(type===1){
-   const c=pick(['4c9170','559b72','43876b']);
-   clump(0,h*.42,0,.62*k,h*.24,c,8,5);clump(.05*k,h*.66,.04,.55*k,h*.23,tint(c,1.05),8,5);clump(-.03,h*.87,0,.36*k,h*.18,tint(c,1.1),7,5)
+   const c=pick(['4b9468','559f6c','448a62']);
+   clump(0,h*.42,0,.62*k,h*.24,c);clump(.05*k,h*.66,.04,.55*k,h*.23,tint(c,1.05));clump(-.03,h*.87,0,.36*k,h*.18,tint(c,1.1),9,6)
   }else if(type===2){
    const c=pick(['a9bf62','bccb6e','98b768']);
-   clump(0,h*.74,0,.86*k,h*.24,c);clump(.5*k,h*.6,.2*k,.56*k,h*.16,tint(c,.95),8,5);clump(-.46*k,h*.62,-.24*k,.58*k,h*.17,tint(c,1.04),8,5)
+   clump(0,h*.74,0,.86*k,h*.24,c);clump(.5*k,h*.6,.2*k,.56*k,h*.16,tint(c,.95));clump(-.46*k,h*.62,-.24*k,.58*k,h*.17,tint(c,1.04))
   }else{
-   const c=pick(['63a878','74b07a','569c7c','82b573']);
+   const c=pick(['57a26b','66ab6c','4d9a67','76ad66']);
    for(let j=0;j<3;j++){const a=j*2.1+.4;rod([0,h*.36,0],[.72*k*cos(a),h*.6,.72*k*sin(a)],.055*k,'7a5a45',5,.035*k)}
    clump(0,h*.82,0,.98*k,h*.22,tint(c,1.05));
-   for(let j=0;j<4;j++){const a=j*PI/2+rand(0,.7);clump(.78*k*cos(a),h*rand(.58,.68),.78*k*sin(a),rand(.62,.8)*k,h*rand(.15,.19),tint(c,rand(.92,1.05)),8,5)}
+   for(let j=0;j<4;j++){const a=j*PI/2+rand(0,.7);clump(.78*k*cos(a),h*rand(.58,.68),.78*k*sin(a),rand(.62,.8)*k,h*rand(.15,.19),tint(c,rand(.92,1.05)))}
   }
  }));
  if(h>2.2)solid(x,z,.3,.3,h)
