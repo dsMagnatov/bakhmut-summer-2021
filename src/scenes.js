@@ -13,7 +13,7 @@ function kerchief(c,trim,knot=true){
  const p=(i,k)=>{const [y,r,z]=rows[i],o=open(y),a=o+(TAU-2*o)*k/n;return [r*sin(a),y,z-r*1.08*cos(a)]};
  for(let i=1;i<rows.length;i++)for(let k=0;k<n;k++)quad(p(i-1,k),p(i-1,k+1),p(i,k+1),p(i,k),i>4?tint(c,1.05):c);
  for(let i=1;i<5;i++)for(const k of [0,n])rod(p(i-1,k),p(i,k),.008,trim,4,.008,false);
- detail(()=>{for(let i=1;i<6;i++)for(let k=1;k<n;k+=2){const a=p(i,k+(i%2)),u=[a[0]*1.03,a[1],(a[2]-.014)*1.03+.014];orb(...u,.0075,.0075,.0075,trim,5,3)}});
+ detail(()=>{for(let i=1;i<6;i++)for(let k=1;k<n;k+=2){const a=p(i,k+(i%2)),u=[a[0]*1.004,a[1],(a[2]-.014)*1.004+.014];orb(...u,.0068,.0068,.0068,trim,6,4)}});
  if(knot){orb(0,-.018,-.075,.026,.021,.022,c,6,4);for(const s of [-1,1])tri([0,-.018,-.08],[s*.075,-.075,-.088],[s*.02,-.09,-.088],trim)}
 }
 function chalkLine(points,w,c,shut=false){
@@ -129,10 +129,15 @@ const scenes=(()=>{
  // Speaking hands: the closer to the end of a word, the wider the gesture.
  const chat=(c,h,s=1,k=1)=>{const a=c.p.saying*k;return {[s]:[s*(.27-.02*a),h-.13+.42*a+.05*a*sin(5.1*c.t),-.08-.27*a-.04*a*cos(3.7*c.t)]}};
  const seated=p=>(seatHeight-p.floor)/p.scale+.133;
+ // A turn begins and ends gently, and the feet step along.
+ function swivel(p,yaw,dt,haste=4.2){
+  const d=angle(yaw-p.yaw);p.swing=(p.swing||0)+(haste*haste*d-2*haste*(p.swing||0))*min(dt,.05);p.yaw+=p.swing*min(dt,.05);return d
+ }
  function move(p,x,z,speed,dt,near=.05){
   // Walk in the plane of the scene, turn first, slow down at the goal.
   const dx=x-p.xz[0],dz=z-p.xz[1],d=Math.hypot(dx,dz),go=d>near?min(speed,d/max(dt,.001)):0;
-  if(go){const turn=angle(facing(dx,dz)-p.yaw);p.yaw+=turn*calm(dt*9);const k=go*dt*clamp(1.25-abs(turn));p.xz[0]+=dx/d*k;p.xz[1]+=dz/d*k;p.phase+=TAU*k/(p.scale*(p.stride||1.3))}
+  if(!go&&speed)p.swing=0;
+  if(go){const turn=swivel(p,facing(dx,dz),dt,5.4);const k=go*dt*clamp(1.25-abs(turn));p.xz[0]+=dx/d*k;p.xz[1]+=dz/d*k;p.phase+=TAU*k/(p.scale*(p.stride||1.3))}
   p.weight+=((go?1:0)-p.weight)*calm(dt*10);settle(p);return d<=near
  }
  function settle(p){p.n=normal(...p.xz);ahead(p,p.yaw);p.floor=walker.support(p.n)}
@@ -357,7 +362,7 @@ const scenes=(()=>{
    if(!t){walk(...home,speed,dt,.05);p.bow*=1-calm(dt*6);return}
    if(p.stage===0){const dx=t.xz[0]-p.xz[0],dz=t.xz[1]-p.xz[1],d=Math.hypot(dx,dz)||1;if(t.state==='run'){p.task=null;return}if(walk(t.xz[0]-dx/d*.42,t.xz[1]-dz/d*.42,speed,dt,.07)||d<.47)p.stage=1}
    else if(p.stage===1||p.stage===3){
-    move(p,...p.xz,0,dt);const at=p.stage===1?t.xz:[x,z];p.yaw+=angle(facing(at[0]-p.xz[0],at[1]-p.xz[1])-p.yaw)*calm(dt*9);p.bow+=(1.04-p.bow)*calm(dt*4.6);
+    move(p,...p.xz,0,dt);const at=p.stage===1?t.xz:[x,z];swivel(p,facing(at[0]-p.xz[0],at[1]-p.xz[1]),dt,5.4);p.bow+=(1.04-p.bow)*calm(dt*4.6);
     if(p.bow>.96){if(p.stage===1){t.held=true;p.stage=2}else{t.held=false;t.state='box';t.t=roll(2.5,7);t.xz=[x+(t.i%3-1)*.15,z+(t.i>2?.09:-.08)];p.task=null}}
    }else{p.bow+=(0-p.bow)*calm(dt*6);const dx=p.xz[0]-x,dz=p.xz[1]-z,d=Math.hypot(dx,dz)||1;if(p.bow<.4&&move(p,x+dx/d*.76,z+dz/d*.76,speed,dt,.05))p.stage=3}
   };
@@ -375,7 +380,7 @@ const scenes=(()=>{
    p.clock+=dt;const phase=p.clock%15,near=mode&&away(p.n)<1.35&&dot(sub(player.n,p.n),p.forward)>0,want=phase<9&&!near?1:0;
    p.run+=(want-p.run)*calm(dt*4);const v=2.15*p.run;p.a+=v*dt/r;p.phase+=TAU*v*dt/(p.scale*p.stride);p.weight=p.run;
    p.xz=[x+r*cos(p.a),z+r*sin(p.a)];const along=facing(-sin(p.a),cos(p.a)),back=facing(sin(p.a),-cos(p.a));
-   p.yaw+=angle((p.run>.4?along:back)-p.yaw)*calm(dt*8);settle(p);
+   swivel(p,p.run>.4?along:back,dt,5.4);settle(p);
    const b=p.a-.62-.12*p.run+.05*sin(3*p.t),q=[x+r*cos(b),z+r*sin(b)],yaw=facing(-sin(b),cos(b))+.12*sin(8*p.t)*p.run;g.n=normal(...q);
    const hiss=1-p.run,m=combined(on(...q,yaw,.02*abs(sin(9*p.t))*p.run),local(0,0,0,0,0,.09*sin(9*p.t)*p.run));g.m=m;
    g.neck=combined(m,local(0,.4,-.13,.12+.5*hiss+.12*sin(7*p.t)-.25*p.run+.3*g.saying));
@@ -421,7 +426,7 @@ const scenes=(()=>{
    props:bind=>{box(0,0,0,.17,.11,.08,ink);box(0,.066,.0,.07,.035,.06,iron);rod([0,0,-.04],[0,0,-.13],.045,'2b3338',10,.05);turned(0,0,-.13,-1,[[.05,0],[.04,.004,'7fb8c9'],[0,.002,'3d6675']],10);bind('camera');for(let i=0;i<8;i++){const a=i*PI/4;tri([.05*cos(a-.3),.05*sin(a-.3),0],[.05*cos(a+.3),.05*sin(a+.3),0],[.26*cos(a),.26*sin(a),0],[2.95,.98,.9])}bind('flash')},
    act:c=>{const {p}=c,b=p.low,a=p.saying,aim=1-a,h=1.01-.38*b,cam0=local(.02,h+.52-.2*a,-.3-.06*a,.05*b);c.part('camera',cam0);const lit=aim>.6&&(c.t%4.3)<.12;c.part('flash',lit?combined(cam0,local(0,.08,-.05)):frame(mul(X,.001),mul(Y,.001),mul(Z,.001)));
     return {hip:.975-.39*b,back:.1*b,pitch:-.1-.12*b,look:.06*b,glance:0,grip:{1:transform(cam0,[.085,-.03,.02]),[-1]:a>.1?chat(c,h,-1)[-1]:transform(cam0,[-.075,-.05,-.03])}}}});
-  scene({id:'wedding',cast:[bride,groom,ph],n:()=>normal(x,z+.2),r:5,step:dt=>{ph.low+=((sin(.55*ph.t)>.15?1:0)-ph.low)*calm(dt*3);const side=.75*sin(.23*ph.t);move(ph,x+side,z+1.35,.6,dt,.08);if(ph.weight<.3)ph.yaw+=angle(facing(x-ph.xz[0],z-.6-ph.xz[1])-ph.yaw)*calm(dt*5)},scripts:[
+  scene({id:'wedding',cast:[bride,groom,ph],n:()=>normal(x,z+.2),r:5,step:dt=>{ph.low+=((sin(.55*ph.t)>.15?1:0)-ph.low)*calm(dt*3);const side=.75*sin(.23*ph.t);move(ph,x+side,z+1.35,.6,dt,.08);if(ph.weight<.3){ph.swing=ph.turning||0;swivel(ph,facing(x-ph.xz[0],z-.6-ph.xz[1]),dt,3.6);ph.turning=ph.swing}else ph.turning=0},scripts:[
    [[2,'Ще один кадр! Женю, дихай.'],[1,'Я дихаю з восьмої ранку.'],[2,'Юлю, глянь на нього так, ніби він помив посуд.'],[0,'Я так не вмію, я такого не бачила.'],[2,'О! Справжня усмішка! Тримайте!'],[1,'Сорок хвилин тримаємо. У мене щоки на лікарняному.'],[0,'Терпи. Онукам покажемо.']],
    [[0,'А дощ буде?'],[2,'На щастя буде!'],[1,'А без щастя, просто сухо, можна?'],[2,'Сонце стоїть ідеально. Нікуди не йдіть.'],[0,'Сонце чи ми?'],[2,'Усі!']]]})
  }
@@ -479,6 +484,6 @@ const scenes=(()=>{
  function build(){
   oldFriends();makePigeons();makeBikes();makeChalk();makeBabusi();makeAnglers();makeMiner();makeTravellers();makeKittens();makeGoose();makeDomino();makeGarage();makeWedding();makeDiver()
  }
- const kit={bell,chat,seated,move,settle,scene,herd,own,tiny,on,calm,roll,facing,someone,away};
+ const kit={bell,chat,seated,move,swivel,settle,scene,herd,own,tiny,on,calm,roll,facing,someone,away};
  return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit}
 })();

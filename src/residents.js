@@ -262,18 +262,24 @@ const residents=(()=>{
    const grip={},feet=[];
    // A scene may bring its own stance: hips, feet, back, head and hands.
    const own=p.act?p.act({p,j,t,g,phase,step,breath,part}):null,back=own&&own.back||0;
-   let hip=own&&own.hip!==undefined?own.hip:p.seat?(seatHeight-p.floor)/k+.098:.975-(.039+.023*cos(2*phase-.61))*g;
-   const stride=p.stride||1.38;
+   // A walk is upright, highest over the standing leg. A run is the other way
+   // round: the body sinks over the foot and flies between two steps.
+   const stride=p.stride||1.38,run=p.quick||0;
+   let hip=own&&own.hip!==undefined?own.hip:p.seat?(seatHeight-p.floor)/k+.098:.976-((.032+.026*cos(2*phase-.5))*min(1.1,(stride/1.38)**2)*(1-run)+(.028-.034*cos(2*phase-2.4))*run)*g;
    for(const s of sides){
-     const f=(phase/TAU+(s<0?.5:0))%1,contact=.557,u=clamp((f-contact)/(1-contact));
-     const roll=.126*(1-smooth(f/.13))-.36*bell(f,.4,.619,.142)+.126*smooth((f-.901)/.099);
+     const f=(phase/TAU+(s<0?.5:0))%1,contact=.557-.17*run,u=clamp((f-contact)/(1-contact));
+     const roll=.126*(1-smooth(f/.13))-(.36+.5*run)*bell(f,contact-.157,contact+.062+.2*run,.142)+.126*smooth((f-.901)/.099);
      const pivot=p.path?max(0,s*sin(2*TAU*p.pivot)):0;
-     const y=.092+.066*pivot+g*(.104*sin(PI*u)+max(.092*sin(roll),-.204*sin(roll)));
+     const y=.092+.066*pivot+g*((.104+.17*run)*sin(PI*u)+max(.092*sin(roll),-.204*sin(roll)));
      const z=p.seat?-.518+s*.045:(f-.5*contact-smooth(u))*stride*g+s*.068*(1-g);
      const foot=[s*(p.seat?.149:.132)-s*.032*g,y,z];
      const x=s*.1+sway,hz=back-s*.012*step;
      if(own&&own.feet){const q=own.feet(s);feet.push({s,foot:q.slice(0,3),x,hz,roll:q[3]||0,free:true});continue}
-     if(!p.seat)hip=min(hip,y+sqrt(max(0,.891**2-(foot[0]-x)**2-(z-hz)**2)));
+     if(!p.seat){
+      // The standing leg carries the body. A leg in the air gives way instead.
+      const reach=sqrt(max(0,.891**2-(foot[0]-x)**2-(z-hz)**2));
+      if(u>0){const soft=.05*smooth(u/.2)*smooth((1-u)/.2),d=hip-reach-y;foot[1]=max(y,hip-reach)+max(0,soft-abs(d))**2/(4*soft+1e-5)}else hip=min(hip,y+reach)
+     }
      feet.push({s,foot,x,hz,roll})
    }
    part('hips',local(sway,hip,back,0,.11*step));
@@ -342,8 +348,8 @@ const residents=(()=>{
    part('head',combined(torso,local(0,tailor.size.head,-.012,look-.77*pitch,glance,.012*breath)));
    for(const s of sides){
      const shoulder=transform(torso,[s*p.shoulder,tailor.size.shoulder,.004]);
-     const hand=grip[s]||[s*(.291+.014*breath)+sway,h-.135+.066*g,.274*s*step-.075];
-     const elbow=bend(shoulder,hand,[s*.53,-.98,.87],.315,.331);
+     const hand=eased(p,s,grip[s]||[s*(.291+.014*breath)+sway,h-.135+.066*g,.274*s*step-.075]);
+     const elbow=bend(shoulder,hand,own&&own.fold?own.fold(s):[s*.53,-.98,.87],.315,.331);
      part('arm'+s,bone(shoulder,elbow));part('wrist'+s,bone(elbow,hand))
    }
    // The shared skeleton of the wardrobe under its own names.
@@ -399,6 +405,24 @@ const residents=(()=>{
    addPerson('friend',yardX+5.6,8.58,0,.916,'579488','705149','87462d','bob',{seat:true,partner:-1,trim:'f2d9b9'});
    addPerson('angler',westBank-1.04,-5.083,-PI/2,.936,'929e69','505846','837164','cap',{trim:'cf9b59'})
  }
+ // When somebody starts to speak or lets go of a thing, the hand gets a new goal
+ // at once. The gap is kept and melts away, so the hand travels and never
+ // leaps, while everything it carries stays exactly in it.
+ function eased(p,s,goal){
+   const all=p.hands||(p.hands={}),o=all[s],dt=o?p.t-o.t:9;
+   if(!(dt>=0&&dt<.25)){all[s]={t:p.t,goal,gap:[0,0,0]};return goal}
+   if(dt>0){
+     const jump=sub(o.goal,goal),far=len(jump);
+     if(far>.03+3.2*dt)o.gap=add(o.gap,jump);
+     o.gap=mul(o.gap,Math.exp(-6.5*dt));o.goal=goal;o.t=p.t
+   }
+   return add(goal,o.gap)
+ }
+ function veils(p,eye,already){
+   const c=mul(player.n,R+1.02+player.floor+player.jump),ray=sub(eye,c),v=sub(mul(p.n,R+1+p.floor+(p.lift||0)),c),f=dot(v,ray)/dot(ray,ray);
+   if(f<.16||f>1.25)return false;
+   return len(sub(v,mul(ray,f)))<(already?.62:.5)+.42*max(0,1-f)
+ }
  function prepare(camera){
    // Only pose nearby groups. Clocks and path progress continue off camera.
    const seen=[];
@@ -409,7 +433,10 @@ const residents=(()=>{
      const behind=dot(eye,camera.ez)>(p.role==='angler'?4:1.9);
      // Somebody behind the camera matters only while his shadow can be seen.
      p.active=near&&(!behind||p.away<5||camera.all);
-     p.shown=near&&!!p.figure&&!behind&&!(camera.walk>.96&&p.away<1.05);
+     // Whoever stands between the camera and the hero steps out of the picture as
+     // a whole. A person with a hole in the coat is no pretty sight.
+     p.veiled=mode&&camera.walk>.9&&!camera.all&&veils(p,camera.eye,p.veiled);
+     p.shown=near&&!!p.figure&&!behind&&!(camera.walk>.96&&p.away<1.05)&&!p.veiled;
      if(p.shown&&p.scene)seen.push(p)
    }
    const room=camera.all?1e9:typeof quality==='undefined'?15:quality.crowd||15;

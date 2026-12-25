@@ -53,6 +53,9 @@ uniform vec3 sunTint,shadeTint,haze;
 uniform sampler2D lampMap;
 uniform vec4 beamAt[3],beamTo[3];
 uniform vec3 beamTint[3];
+uniform int beams;
+// How far the shadows of the moon are left out, a saving for weak devices.
+uniform float still;
 vec3 lampLight(vec3 w,vec3 n,vec3 u){
  // The globe is unfolded like an octahedron with the square in the middle.
  vec3 q=w+n*.24;q/=abs(q.x)+abs(q.y)+abs(q.z);
@@ -60,8 +63,9 @@ vec3 lampLight(vec3 w,vec3 n,vec3 u){
  vec3 m=textureLod(lampMap,g*.5+.5,0.).rgb;
  float h=length(w)-40.;
  m*=smoothstep(8.,2.4,h)*(dot(n,u)>.45?smoothstep(5.,3.6,h):1.);
- for(int i=0;i<3;i++){
-  vec3 d=w-beamAt[i].xyz;float l=length(d);if(l>beamAt[i].w)continue;
+ for(int i=0;i<beams;i++){
+  vec3 d=w-beamAt[i].xyz;float l=dot(d,d);if(l>beamAt[i].w*beamAt[i].w)continue;
+  l=sqrt(l);
   m+=beamTint[i]*max(0.,1.-l/beamAt[i].w)*smoothstep(beamTo[i].w,beamTo[i].w+.09,dot(d,beamTo[i].xyz)/max(l,.01))*(.4+.6*max(0.,-dot(n,d)/max(l,.01)));
  }
  // Light falls in flat steps, like three washes of the same paint.
@@ -118,9 +122,10 @@ void main(){
  // Layers of a wall painting lie closer together than a shadow texel.
  if(mural)uv.z-=.0022;
  float nl=dot(n,lz);
- // By full night a weak device leaves out the pale shadows of the moon.
- bool moonless=RICH==0&&night>=1.;
- float shade=moonless?.42:texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
+ // A small map and a low sun need more room, or the ground shades itself.
+ float coarse=1024./float(textureSize(shadowMap,0).x);
+ bool moonless=still>=1.;
+ float shade=moonless?.42:texture(shadowMap,vec3(uv.xy,uv.z-(.00063+.00131*(1.-abs(nl)))*max(1.,coarse*min(1.6,.62/max(.2,abs(nl))))));
  // Reproject the little figure's live silhouette in the cached city light.
  if(!moonless && walk>.55 && length(world-player)<5.0){
    vec2 q=(lightP.xy/shadowFrame.z+shadowFrame.xy-walkerFrame.xy)*walkerFrame.z;
@@ -130,6 +135,7 @@ void main(){
      shade=min(shade,actor);
    }
  }
+ shade=mix(shade,.42,still);
  float ambient=clamp(.62+.38*dot(n,u),.1,1.);
  // Walls that barely face the sun fall into flat shade. This also keeps the
  // coarse steps of the shadow map off them.
@@ -345,12 +351,13 @@ function target(width,height,depth,compare=false,slot=0){
 // density: device pixels to a CSS pixel, area: most pixels, lod: the thinnest
 // triangle in pixels, burst: triangles a frame may spend on shadows.
 const levels=[
- {crowd:18,near:11,density:2.25,area:3.0e6,msaa:4,shade:2048,detail:27,shadeDetail:12,lod:.8,burst:110000,turn:.8,rich:true,sky:1.5e6},
- {crowd:15,near:9,density:2.2,area:1.75e6,msaa:4,shade:1536,detail:20,shadeDetail:9,lod:1,burst:60000,turn:1,rich:true,sky:9e5},
- {crowd:12,near:8,density:1.8,area:1.2e6,msaa:4,shade:1024,detail:17,shadeDetail:6,lod:1.2,burst:45000,turn:1.3,rich:true,sky:6e5},
- {crowd:10,near:7,density:1.5,area:8.2e5,msaa:2,shade:1024,detail:14,shadeDetail:0,lod:1.6,burst:34000,turn:1.8,rich:false,sky:4.5e5},
- {crowd:8,near:6,density:1.25,area:5.6e5,msaa:0,shade:1024,detail:11,shadeDetail:0,lod:2.1,burst:28000,turn:2.4,rich:false,sky:3.5e5},
- {crowd:6,near:5,density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5}
+ {crowd:18,near:10,density:2.25,area:3.0e6,msaa:4,shade:2048,detail:27,shadeDetail:12,lod:.8,burst:110000,turn:.8,rich:true,sky:1.5e6},
+ {crowd:15,near:8,density:2.2,area:1.75e6,msaa:4,shade:1536,detail:20,shadeDetail:9,lod:1,burst:60000,turn:1,rich:true,sky:9e5},
+ {crowd:12,near:6.5,density:1.8,area:1.2e6,msaa:4,shade:1024,detail:17,shadeDetail:6,lod:1.2,burst:45000,turn:1.3,rich:true,sky:6e5},
+ {crowd:10,near:5,density:1.5,area:8.2e5,msaa:2,shade:1024,detail:14,shadeDetail:0,lod:1.6,burst:34000,turn:1.8,rich:false,sky:4.5e5},
+ {crowd:8,near:4,density:1.25,area:5.6e5,msaa:0,shade:1024,detail:11,shadeDetail:0,lod:2.1,burst:28000,turn:2.4,rich:false,sky:3.5e5},
+ {crowd:6,near:3,density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5},
+ {crowd:5,near:2.6,density:.8,area:2.5e5,msaa:0,shade:512,detail:6,shadeDetail:0,lod:3.6,burst:15000,turn:5,rich:false,sky:1.8e5}
 ];
 let tier=phone?1:0,quality=levels[tier];
 const walkerRes=phone?512:768,walkerFbo=gl?.createFramebuffer();
@@ -434,19 +441,20 @@ function setTier(n){
  sizeShade();W=0;resize()
 }
 function adapt(dt){
- if(dt<=0||dt>.25||time-pace.since<.7)return;
- pace.list.push(dt);
- if(pace.list.length<45)return;
- const q=pace.list.splice(0).sort((a,b)=>a-b),mid=q[22],slow=q[36];
+ if(dt<=0||dt>.6||time-pace.since<.7)return;
+ pace.list.push(dt);pace.sum=(pace.list.length>1?pace.sum:0)+dt;
+ // A slow device must not wait for 45 slow frames: guests do not stay for long.
+ if(pace.list.length<45&&(pace.list.length<15||pace.sum<1.1))return;
+ const q=pace.list.splice(0).sort((a,b)=>a-b),at=k=>q[floor(k*q.length)],mid=at(.5),slow=at(.81);
  // A saving mode may hold the display at 30 frames. Then a lower level gives
  // nothing back, so return to the better picture and accept the slower beat.
- if(pace.before&&mid>.03&&abs(mid-pace.before)<.0016&&q[8]>.0315&&q[40]<.0352&&pace.goal<.02){pace.goal=1/30;setTier(max(0,tier-2));pace.before=0;return}
- const late=slow>pace.goal*1.32,awful=mid>pace.goal*2.1;
+ if(pace.before&&mid>.03&&abs(mid-pace.before)<.0016&&at(.19)>.0315&&at(.9)<.0352&&pace.goal<.02){pace.goal=1/30;setTier(max(0,tier-2));pace.before=0;return}
+ const late=slow>pace.goal*1.32,awful=mid>pace.goal*2.1,hopeless=mid>pace.goal*4;
  if(late){
   pace.calm=0;pace.bad++;
   if((pace.bad>1||awful)&&tier<levels.length-1){
    if(tier===pace.raised)pace.floor=tier+1;
-   pace.before=mid;pace.bad=0;setTier(tier+(awful?2:1))
+   pace.before=mid;pace.bad=0;setTier(tier+(hopeless?3:awful?2:1))
   }
  }else{
   pace.bad=0;pace.before=0;
@@ -496,10 +504,13 @@ function planShade(sun,walk){
  const least=190/focus/size;let g=0;while(g<4&&slimness[g]>least)g++;job.group=g;
  job.list=staticBatches.filter(b=>sunVisible(b,job));return job
 }
-const moonless=()=>dusk.level>=1&&!quality.rich&&!!shade.now;
+// On a weak device shadows fade out at dusk and come back at dawn. Meanwhile
+// the light goes round in the dark for free.
+const stillness=()=>quality.rich||!shade.now?0:smooth((dusk.level-.3)/.3);
 function castShadows(time){
  const {sun,walk}=cam,close=walk>.98,now=shade.now;
- if(moonless())return;
+ const resting=stillness()>=1;
+ if(resting&&dusk.clock<dayParts.dawn)return;
  if(!shade.job){
   const turned=now?Math.acos(min(1,dot(sun,now.sun)))*57.3:180;
   if(turned>quality.turn||now.walk!==close)shade.job=planShade(sun,close)
@@ -507,7 +518,7 @@ function castShadows(time){
  const job=shade.job;gl.enable(gl.DEPTH_TEST);gl.useProgram(shadow.p);
  if(job){
   // A leap across the town cannot wait for the map to fill up.
-  let left=!now||dot(sun,now.sun)<.985||now.walk!==close?Infinity:quality.burst*3;
+  let left=resting?quality.burst:!now||dot(job.up,now.up)<.985||now.walk!==close?Infinity:quality.burst*3;
   gl.bindFramebuffer(fb,shade.fbo);gl.viewport(0,0,shade.size,shade.size);
   if(!job.at)gl.clear(gl.DEPTH_BUFFER_BIT);
   sunFrame(shadow,job);
@@ -515,6 +526,7 @@ function castShadows(time){
   if(job.at<job.list.length)return;
   shade.now=job;shade.job=null;shade.pulse=-1
  }
+ if(resting)return;
  // Add whatever moves to a copy of the finished map a few times a second.
  if(time-shade.pulse<.09&&shade.pulse>=0&&time>=shade.pulse)return;
  shade.pulse=time;
@@ -560,7 +572,7 @@ function render(time){
   gl.uniform1f(p.clipping,clip);gl.uniform1f(p.t,time);gl.uniform1f(p.walk,walk);
   bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);
   gl.uniform3fv(p.sunTint,dusk.sunTint);gl.uniform3fv(p.shadeTint,dusk.shadeTint);gl.uniform3fv(p.haze,dusk.haze);
-  if(dusk.map){gl.uniform1f(p.night,dusk.level);bindTexture(p,'lampMap',3,dusk.map);if(dusk.level){gl.uniform4fv(p['beamAt[0]'],dusk.beamAt);gl.uniform4fv(p['beamTo[0]'],dusk.beamTo);gl.uniform3fv(p['beamTint[0]'],dusk.beamTint)}}
+  if(dusk.map){gl.uniform1f(p.night,dusk.level);gl.uniform1f(p.still,stillness());gl.uniform1i(p.beams,dusk.level?dusk.beams:0);bindTexture(p,'lampMap',3,dusk.map);if(dusk.level&&dusk.beams){gl.uniform4fv(p['beamAt[0]'],dusk.beamAt);gl.uniform4fv(p['beamTo[0]'],dusk.beamTo);gl.uniform3fv(p['beamTint[0]'],dusk.beamTint)}}
   return p
  };
  // Near cells first: they hide much of what is behind them, and the depth test

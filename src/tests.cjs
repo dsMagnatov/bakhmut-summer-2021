@@ -23,7 +23,7 @@ new vm.Script(script);
     assert.ok(k>0&&area<=q.area+1&&area<=last+1);last=area
    }
    const best=viewScale(w*h,ratio,mobile,false,levels[mobile?1:0]),worst=viewScale(w*h,ratio,mobile,false,levels.at(-1));
-   if(w===393)assert.ok(Math.round(w*best)>=840&&Math.round(w*worst)>=390);
+   if(w===393)assert.ok(Math.round(w*best)>=840&&Math.round(w*worst)>=310&&Math.round(w*viewScale(w*h,ratio,mobile,false,levels.at(-2)))>=390);
    assert.ok(worst*worst*w*h<best*best*w*h*.5)
  }
  // Check all 28 encodable pressure levels. A resolved edge must have
@@ -37,14 +37,17 @@ new vm.Script(script);
  // and a display held at 30 frames keeps its picture.
  const pacing=script.slice(script.indexOf('const pace={'),script.indexOf('function upload(b,'));
  const drive=(tier,cost,seconds,hold=0,phone=false)=>vm.runInNewContext(source+'const phone='+phone+';let tier='+tier+',quality=levels[tier],W,time=0;const localStorage={setItem(){}};function sizeShade(){}function resize(){}'+pacing+
-  ';for(let t=0;t<seconds;){const d=Math.max(hold,1/60,cost[tier]*.001)*(1+.02*Math.sin(t*50));time+=d;t+=d;adapt(d)};tier',{gl,min:Math.min,max:Math.max,sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,clamp:(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),Math,cost,seconds,hold});
- assert.equal(drive(1,[60,40,29,19,12,8],90),3,'Slow phone');
- assert.equal(drive(1,[200,160,120,90,60,45],60),5,'Very slow phone');
- assert.equal(drive(3,[14,10,8,6,5,4],90),0,'Fast phone climbs');
- assert.equal(drive(4,[14,10,8,6,5,4],90,0,true),1,'Phones stop below the computer level');
- assert.equal(drive(1,[14,10,8,6,5,4],8),1,'No hasty change');
- assert.ok(drive(1,[14,10,8,6,5,4],60,1/30)<=1,'Display held at 30 frames');
- console.log('PASS: adaptive rendering at six screen sizes, six quality levels, MSAA compatibility and independent coverage')
+  ';for(let t=0;t<seconds;){const d=Math.max(hold,1/60,cost[tier]*.001)*(1+.02*Math.sin(t*50));time+=d;t+=d;adapt(d)};tier',{gl,min:Math.min,max:Math.max,sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,floor:Math.floor,clamp:(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),Math,cost,seconds,hold});
+ assert.equal(drive(1,[60,40,29,19,12,8,6],90),3,'Slow phone');
+ assert.equal(drive(1,[200,160,120,90,60,45,33],60),6,'Very slow phone');
+ assert.equal(drive(1,[200,160,120,90,60,45,33],8),6,'A slow phone waits too long for a lighter picture');
+ assert.equal(drive(1,[400,330,280,220,170,130,100],16),6,'Four frames a second never get better');
+ assert.equal(drive(1,[60,40,29,19,12,8,6],14),3,'Slow phone settles late');
+ assert.equal(drive(3,[14,10,8,6,5,4,3],90),0,'Fast phone climbs');
+ assert.equal(drive(4,[14,10,8,6,5,4,3],90,0,true),1,'Phones stop below the computer level');
+ assert.equal(drive(1,[14,10,8,6,5,4,3],8),1,'No hasty change');
+ assert.ok(drive(1,[14,10,8,6,5,4,3],60,1/30)<=1,'Display held at 30 frames');
+ console.log('PASS: adaptive rendering at six screen sizes, seven quality levels, MSAA compatibility and independent coverage')
 }
 const hooks={},state={},store={};
 function el(s){
@@ -972,20 +975,49 @@ go(true);blend=1;
  // A whole day on foot: the sun moves without leaps, every hour has its words.
  {
   const seen=[],order=[];let before=null,sunk=0,risen=0;atClock(60);ladies.ready=time+1e6;
-  let lap=0;for(let i=0;i<1320;i++){
+  let lap=0;for(let i=0;i<8900;i++){
    const was=dusk.clock;advanceClock(.05);if(!lap&&was<60&&dusk.clock>=60)lap=i*.05;dusk.level=heaven(dusk.clock).level;const [az,el]=dusk.sun,d=[cos(el)*cos(az),cos(el)*sin(az),sin(el)];
-   if(before)assert.ok(len(sub(d,before))<.05,'The light leaps at '+dusk.clock);before=d;assert.ok(el>.35&&el<1.2);
+   if(before)assert.ok(len(sub(d,before))<.022,'The light leaps at '+dusk.clock);before=d;assert.ok(el>.35&&el<1.2);
    for(const v of [...dusk.sunTint,...dusk.shadeTint,...dusk.haze,dusk.level])assert.ok(v>=0&&v<1.2,'Tint at '+dusk.clock);
    if(dusk.disc[2]>.9){if(dusk.warm&&dusk.disc[1]<-.3)sunk++;if(dusk.rose&&dusk.disc[1]>.1)risen++}
    if(dusk.part!==order.at(-1))order.push(dusk.part)
   }
-  assert.deepEqual(order,['day','evening','night','morning','day']);assert.ok(abs(lap-64)<1,'A day lasts '+lap);assert.ok(sunk&&risen,'Sunset '+sunk+' sunrise '+risen);
+  assert.deepEqual(order,['day','evening','night','morning','day']);assert.ok(abs(lap-440)<1,'A day lasts '+lap);assert.ok(sunk&&risen,'Sunset '+sunk+' sunrise '+risen);
   for(const [c,part] of [[200,'evening'],[300,'night'],[430,'morning']]){atClock(c);ladies.ready=0;ladies.turn=0;player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+3.4);scenes.talk.scene=null;scenes.hush();scenes.advance(.05);assert.equal($('#talkText').textContent,ladies[part][0][0][1]);seen.push(part)}
   scenes.talk.scene=null;scenes.hush();ladies.ready=time+1e6;
   // The button: evening in about seven seconds, then the morning, then on foot.
   for(const [from,goal,most] of [[60,240,8],[240,0,7],[10,240,12]]){atClock(from);skipHours();let t=0;while(dusk.rush&&t<30){advanceClock(.05);t+=.05}assert.ok(t<most&&abs(dusk.clock-goal)<.5,'Rush from '+from+' took '+t+' to '+dusk.clock)}
   atClock(60);skipHours();advanceClock(.05);skipHours();for(let t=0;t<30&&dusk.rush;t+=.05)advanceClock(.05);assert.ok(dusk.clock<1&&!dusk.level,'Second thoughts lead to the morning');
   go(false);atClock(60);advanceClock(5);assert.equal(dusk.clock,60);go(true);atClock(60);assert.equal(dusk.part,'day')
+ }
+ // How people move: upright on the standing leg, no leaps of a hand when somebody
+ // starts to speak, no jerk at the end of the pavement, hands on their things.
+ {
+  go(false);atClock(60);const all=scenes.list.flatMap(s=>s.cast.map(p=>[s,p])).filter(([s,p])=>residents.all.includes(p)&&!p.hidden&&s.id!=='diver'&&s.id!=='kittens'),inside=(p,q)=>{const m=basis(p.n,p.forward,p.floor+(p.lift||0)),v=sub(q,m.slice(12,15));return [dot(v,m.slice(0,3)),dot(v,m.slice(4,7)),dot(v,m.slice(8,11))]};
+  const was=new Map();let fastest=[0],turning=[0],stiff=0,knees=0;
+  for(let i=0;i<1100;i++){
+   time+=1/30;residents.advance(1/30);scenes.advance(1/30);
+   for(const s of scenes.list){const k=floor(i/70)%(2*s.cast.length);for(const [j,p] of s.cast.entries()){p.told=(p.told||0)+((k===2*j?1:0)-(p.told||0))*(1-Math.exp(-.2));p.saying=p.told}}
+   residents.prepare(overview);
+   for(const [s,p] of all){
+    const j=p.joints,hands=[-1,1].map(k=>inside(p,transform(j['wrist'+k],[0,-.331,0]))),b=was.get(p);
+    if(b&&i>5){hands.forEach((h,k)=>{const v=len(sub(h,b.hands[k]))*30;if(v>fastest[0])fastest=[v,p.name]});const t=abs(angle(p.yaw-b.yaw))*30;if(t>turning[0])turning=[t,p.name]}
+    was.set(p,{hands,yaw:p.yaw});
+    if(p.weight>.99&&!p.quick&&streetlife.routes.some(w=>w.cast.includes(p)))for(const k of [-1,1]){const f=(p.phase/TAU+(k<0?.5:0))%1;if(f>.2&&f<.36){const a=j['thigh'+k].slice(12,15),c=j['calf'+k].slice(12,15),e=j['foot'+k].slice(12,15),bend=180-Math.acos(clamp(dot(unit(sub(a,c)),unit(sub(e,c))),-1,1))*57.3;stiff++;knees+=bend;assert.ok(bend<30,'Creeping '+p.name+' '+bend)}}
+   }
+   for(const [,p] of all)p.saying=0
+  }
+  assert.ok(fastest[0]<8,'Hand leaps '+fastest);assert.ok(turning[0]<6.6,'Jerks round '+turning);assert.ok(stiff>200);
+  // A shirt over a shirt: only the strip in the opening shows, no skin under sleeves.
+  const tee=(x,y,z)=>outside(4,x,y,z,x,y-1.571,z,3,-.1,.158,0,0,0,0,.2)>0;assert.ok(!tee(0,1.2,-.12)&&tee(.14,1.25,-.05)&&tee(.1,1.2,.1));
+  // Every garment fits into its box: nothing of a pattern ends in a flat cut.
+  for(const legs of [0,1,2,3]){const f=tailored({...plainHero,legs,build:2},2.5),low=new Map();for(let i=0;i<f.m.length;i++)if(f.m[i]===tailor.M.bottom&&f.p[i*3+1]>.2&&f.p[i*3+1]<.6){const k=floor(f.p[i*3+1]*25),x=abs(f.p[i*3]);low.set(k,max(low.get(k)||0,x))}
+   const j=f.joints;for(const [k,x] of low){const y=(k+.5)/25,c=j.calf1,t=clamp((c[13]-y)/tailor.size.shin),cx=c[12]+(j.shoe1[12]-c[12])*t;if(legs===1&&y<.45)assert.ok(x>cx+.075,'Trousers cut off at '+y+' '+(x-cx))}}
+  // Whoever stands between the camera and the hero is left out as a whole.
+  go(true);blend=1;camera(.1);const guest=all.find(([,p])=>p.name==='Пан Орест')[1],stay=player.n;player.n=unit(add(guest.n,X,3/R));camera(.1);const back={...cam,eye:add(mul(unit(add(guest.n,X,-1.6/R)),R+1.7),[0,0,0]),walk:1};residents.prepare(back);assert.ok(guest.veiled&&!guest.shown);player.n=unit(add(guest.n,Z,3/R));residents.prepare(back);assert.ok(!guest.veiled);player.n=stay;
+  // The queue for kvass stands on the side of the square and does not block it.
+  const barrel=scene('kvass').cast;for(const p of barrel)assert.ok(R*Math.asin(p.n[2])<16.4&&R*Math.asin(p.n[2])>15,'Kvass on the wrong side');
+  console.log('PASS: hands no faster than',fastest[0].toFixed(1),'m/s, turns',turning[0].toFixed(1),'rad/s, standing knee',(knees/stiff).toFixed(0)+'°')
  }
  // The New Year balcony hangs over a free piece of street, and its owner stands in it.
  const feast=nightlife.party,host=scene('newyear').cast[0],from=feast.b.m.slice(8,11);assert.ok(feast.h>2.3&&feast.h<4.4);

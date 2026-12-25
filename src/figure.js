@@ -176,7 +176,7 @@ function* tailoring(spec,grain=1.45){
   (x,y)=>{const t=smooth((.95-y)/.17),r=smooth(x/.17+.5);return [['waist',1-t+1e-4],['thigh1',t*r],['thigh-1',t*(1-r)]].filter(q=>q[1]>.003)});
  else{
   const [a,b,c,end]={jeans:[.084,.067,.065,.375],wide:[.09,.088,.1,.385],shorts:[.088,.094,.096,-.03]}[legs],k=.55+.45*wide;
-  add(M.bottom,.0185,[-.32,legs==='shorts'?.38:.02,-.2,.32,1.07,.2],[waist,...sides.flatMap(s=>[
+  add(M.bottom,.0185,[legs==='wide'?-.41:-.34,legs==='shorts'?.38:.02,-.2,legs==='wide'?.41:.34,1.07,.2],[waist,...sides.flatMap(s=>[
    S.cone('thigh'+s,[-s*.02,-.09,.004],[0,-size.thigh,0],a*k,b*k,1,1,.03),...(end>0?[S.cone('calf'+s,[0,0,0],[0,-.4,.004],b*k,c*k,1,1,.02)]:[]),...(end<0?[S.cone('calf'+s,[0,0,0],[0,-.06,0],b*k,c*k,1,1,.02)]:[])]),{...lead(S.ball('waist',[0,-.13,0],[.05,.05,.06])),pull:1.5}],null,.024)
  }
  if(legs==='shorts'||legs==='skirt')for(const s of sides)add(M.skin,.0145,span([['thigh'+s,[0,-.36,0]],['calf'+s,[0,-.42,0]]],.075),[

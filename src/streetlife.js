@@ -2,7 +2,7 @@
 // more little events. Their things are drawn near the hero only, so a quiet
 // street on the other side of the globe costs nothing.
 const streetSpots={
- kvass:[0,17],pit:[-59.9,-10.1],banner:[12.5,-15.5],cat:[82.1,-4.5],dance:[0,37],tour:[20,-16.8],ducks:[46.3,18.3],music:[-55,-33],
+ kvass:[-.9,16.65],pit:[-59.9,-10.1],banner:[12.5,-15.5],cat:[82.1,-4.5],dance:[0,37],tour:[20,-16.8],ducks:[46.3,18.3],music:[-55,-33],
  lemonade:[86.7,9.5],phone:[33.95,-17.94],lunch:[119.7,-24.1],yoga:[-110,42],stars:[-71.1,41],melons:[93.8,47],boat:[-5.9,-54.3],stop:[-105.6,-30],film:[-83.8,-23]
 };
 // Pavements, measured from the kerbs. A walker goes to the end and comes back.
@@ -14,7 +14,7 @@ const strolls={
  partyzanska:[[63.1,-8],[63.1,4.6]],kosmos:[[-48.4,37.9],[-42.5,40.4],[-29.3,40.1]],railway:[[-45.3,-15.5],[-45.5,-1]]
 };
 const streetlife=(()=>{
- const {bell,chat,seated,move,settle,scene,herd,own,tiny,on,calm,facing,someone,away}=scenes.kit,sides=[-1,1],routes=[];
+ const {bell,chat,seated,move,swivel,settle,scene,herd,own,tiny,on,calm,facing,someone,away}=scenes.kit,sides=[-1,1],routes=[];
  // A default stance: weight on both feet, hands that speak with the voice.
  const idle=(f=()=>({}))=>c=>{const h=c.p.seat?seated(c.p):1.01,a=c.p.saying,{grip,...rest}=f(c,h,a);return {pitch:-.07,look:.02+.04*sin(4.6*c.t)*a,glance:.3*sin(.47*c.t+c.p.turnOf),...rest,grip:{...chat(c,h+(c.p.seat?.12:0),1),...grip}}};
  let count=0;const point=m=>m.slice(12,15);
@@ -35,7 +35,8 @@ const streetlife=(()=>{
   const path=strolls[line],len2=path.slice(1).map((p,i)=>Math.hypot((p[0]-path[i][0])*cos(p[1]/R),p[1]-path[i][1])),total=len2.reduce((a,b)=>a+b,0);
   const at=d=>{let k=0;d=clamp(d,0,total);while(k<len2.length-1&&d>len2[k])d-=len2[k++];const t=d/len2[k],a=path[k],b=path[k+1];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
   const w={d:total*.35,way:1,wait:0,go:1,at,total,cast};routes.push(w);
-  cast.forEach((p,i)=>{p.xz=at(w.d-i*gap);p.line=i*gap;settle(p)});
+  // The slower the walk, the shorter the step.
+  cast.forEach((p,i)=>{p.xz=at(w.d-i*gap);p.line=i*gap;p.stride=p.stride||clamp(.6+.56*speed/p.scale,.84,1.45);settle(p)});
   const step=dt=>{
    const lead=cast[0],talking=halt&&scenes.talk.scene&&scenes.talk.scene.cast===cast,blocked=mode&&cast.some(p=>away(p.n)<1.05&&dot(sub(player.n,p.n),p.forward)>0);
    if(w.wait>0){w.wait-=dt;if(w.wait<=0)w.way=-w.way}
@@ -48,7 +49,9 @@ const streetlife=(()=>{
     let yaw=facing((a-u)*cos(z/R),b-v);
     // A single walker turns to the listener while he speaks.
     if(talking&&cast.length===1){const q=sub(player.n,p.n),east=[p.n[1]/(Math.hypot(p.n[0],p.n[1])||1),-p.n[0]/(Math.hypot(p.n[0],p.n[1])||1),0];yaw=facing(dot(q,east),q[2]/max(.3,cos(z/R)))}
-    p.yaw+=angle(yaw-p.yaw)*calm(dt*6);p.phase+=TAU*speed*w.go*dt/(p.scale*(p.stride||1.38));p.weight=w.go;settle(p)
+    swivel(p,yaw,dt);
+    const shuffle=abs(p.swing)*(1-w.go);
+    p.phase+=TAU*speed*w.go*dt/(p.scale*p.stride)+.95*shuffle*dt;p.weight=max(w.go,min(.55,.3*shuffle));settle(p)
    }
    if(w.after)w.after(dt)
   };
@@ -61,7 +64,7 @@ const streetlife=(()=>{
   lone('umbrella','hills','Пані Стефа',.87,{build:2,style:6,hair:'c9c4ba',top:3,upper:'b86f8a',legs:3,lower:'4a5a6e',boots:1,shoe:3},['Парасольку взяла, щоб не було дощу. Працює.','У прогнозі сонце. У коліні дощ. Вірю коліну.','Сусідка каже, я песимістка. А я просто з парасолькою.'],{
    props:bind=>{rod([0,-.1,0],[0,.86,0],.012,'5c4436',5);for(let i=0;i<10;i++){const q=(i,r,y)=>[r*cos(i*PI/5),y,r*sin(i*PI/5)];tri([0,.9,0],q(i,.3,.8),q(i+1,.3,.8),i%2?'e8c65a':'c9573f');quad(q(i,.3,.8),q(i+1,.3,.8),q(i+1,.54,.62),q(i,.54,.62),i%2?'e8c65a':'c9573f')}bind('umbrella')},
    act:idle((c,h)=>{const m=local(.2,h+.18+.01*c.step,-.2,.06,0,-.1);c.part('umbrella',m);return {grip:{1:transform(m,[0,-.02,0])}}})},{speed:.72});
-  lone('runner','far','Бігун Макс',.97,{style:3,hair:'3a2b28',top:0,upper:'f2703f',legs:2,lower:'2f3d4c',shoe:1,beard:1},['Лікар сказав бігати. Куди, не сказав.','Першого дня я біг від проблем. Тепер вони теж у формі.','Годинник рахує кроки. Я рахую лавочки.'],{stride:2.1,act:idle((c,h,a)=>({pitch:-.16+.1*a,grip:{[-1]:[-.24,h+.12+.1*c.step,-.2-.2*c.step],...(a>.05?{}:{1:[.24,h+.12-.1*c.step,-.2+.2*c.step]})}}))},{speed:2.3,pause:2});
+  lone('runner','far','Бігун Макс',.97,{style:3,hair:'3a2b28',top:0,upper:'f2703f',legs:2,lower:'2f3d4c',shoe:1,beard:1},['Лікар сказав бігати. Куди, не сказав.','Першого дня я біг від проблем. Тепер вони теж у формі.','Годинник рахує кроки. Я рахую лавочки.'],{stride:1.95,quick:1,act:idle((c,h,a)=>({pitch:-.16+.1*a,grip:{[-1]:[-.24,h+.12+.1*c.step,-.2-.2*c.step],...(a>.05?{}:{1:[.24,h+.12-.1*c.step,-.2+.2*c.step]})}}))},{speed:2.3,pause:2});
   lone('gentleman','pokrovska','Пан Теодор',.93,{build:2,style:9,hair:'b9b5ae',beard:2,hat:2,cap:'d9cba6',top:3,upper:'8fa3a8',legs:1,lower:'5d564c',boots:1,shoe:3},['Гуляю без мети. У моєму віці це вже мета.','Вітаюся з усіма. Половину не знаю, але їм приємно.','Колись тут поспішав. Не пам’ятаю куди.'],{
    props:bind=>{rod([0,-.84,0],[0,0,0],.016,'4a3228',6);orb(0,.01,0,.028,.024,.028,'d9b25a',6,4);bind('cane')},act:idle((c,h)=>{const m=local(.25,.86+.05*max(0,c.step),-.16-.12*c.step,.2*c.step);c.part('cane',m);return {grip:{1:point(m)}}})},{speed:.68});
   lone('stroller','center','Мама Катруся',.88,{build:0,style:7,hair:'8a5236',top:1,upper:'f6f0df',accent:'d9705a',lower:'5a7696',shoe:0,eyes:1},['Тихо… Заснув. Тепер я можу стояти тут до вечора.','Йому вісім місяців. Мені сьогодні сто дев’ять.','Колискову співаю сорок хвилин. Першою засинаю я.'],{
@@ -69,7 +72,7 @@ const streetlife=(()=>{
     for(const s of sides){rod([.25,.42,s*.2],[.42,1.02,s*.17],.014,iron,4);for(const x of [-.22,.22]){turned(x,.13,s*.22,s,[[.13,-.03],[.13,0,rubber],[.09,.005,chrome],[0,.012,chrome]],10);rod([x,.13,s*.2],[0,.4,s*.17],.012,chrome,4)}}rod([.42,1.02,-.17],[.42,1.02,.17],.018,ink,6);bind('stroller')},
    act:idle((c,h,a)=>{c.part('stroller',local(0,0,-.84,0,-PI/2));return {look:-.14+.12*a,grip:a>.05?{[-1]:[-.14,1.02,-.42]}:{1:[.14,1.02,-.42],[-1]:[-.14,1.02,-.42]}}})},{speed:.75});
   lone('courier','south','Кур’єр Тарас',.96,{style:0,hair:'2f2826',hat:1,cap:'3f9a6a',top:0,upper:'f2c23e',legs:2,lower:'39434d',shoe:1},['Адреса: «біля літака». Літак знайшов. Чекаю на уточнення.','Піца ще тепла. Я теж.','Замовили сім супів і одну виделку. Думаю про цю людину весь день.'],{
-   props:bind=>{box(0,.24,.29,.42,.44,.36,'3f9a6a');box(0,.24,.475,.3,.2,.01,'f2c23e');for(const s of sides)rod([s*.12,.42,.12],[s*.13,.1,-.12],.02,'2f6f4e',5);bind('chest')}},{speed:1.35});
+   props:bind=>{box(0,.24,.29,.42,.44,.36,'3f9a6a');box(0,.24,.475,.3,.2,.01,'f2c23e');for(const s of sides){const q=[[.09,.42,.14],[.1,.484,.04],[.103,.47,-.045],[.108,.38,-.098],[.112,.24,-.106],[.136,.1,-.085],[.172,.06,0],[.15,.08,.12]];for(let i=1;i<q.length;i++)rod([s*q[i-1][0],q[i-1][1],q[i-1][2]],[s*q[i][0],q[i][1],q[i][2]],.0145,'2f6f4e',6)}bind('chest')}},{speed:1.35});
   lone('mushrooms','west','Панас із кошиком',.92,{build:2,style:0,hair:'8f8a80',beard:3,hat:2,cap:'8f7d52',top:4,upper:'5f7352',accent:'3f4f3a',legs:1,lower:'4d4a3c',boots:1,shoe:3},['Грибів нема. Зате знайшов тишу, повний кошик.','Ліс там. А я тут, бо він на обіді.','Один гриб таки був. Ми подивилися одне на одного й розійшлися.'],{
    props:bind=>{lathe(0,-.34,0,[[.09,0],[.15,.05],[.17,.17],[.16,.17]],'a9753f',12);for(const s of sides)rod([s*.16,-.18,0],[s*.07,0,0],.012,'8a5a34',4);rod([-.07,0,0],[.07,0,0],.012,'8a5a34',4);for(let i=0;i<5;i++)tri([0,-.2,0],[.13*cos(i*1.3),-.15,.13*sin(i*1.3)],[.13*cos(i*1.3+.6),-.15,.13*sin(i*1.3+.6)],'78ad66');bind('basket')},
    act:idle((c,h)=>{const m=local(-.32,h-.16,-.02+.1*c.step,.1*c.step);c.part('basket',m);return {grip:{[-1]:point(m)}}})},{speed:.7});
@@ -77,7 +80,7 @@ const streetlife=(()=>{
    props:bind=>{kerchief('e9d9a8','5f8f4a');bind('head');const c='5f8f9a';quad([-.3,.62,-.25],[.3,.62,-.25],[.22,.36,-.18],[-.22,.36,-.18],c);quad([-.3,.62,.35],[.3,.62,.35],[.22,.36,.24],[-.22,.36,.24],c);for(const s of sides)quad([s*.3,.62,-.25],[s*.3,.62,.35],[s*.22,.36,.24],[s*.22,.36,-.18],tint(c,.88));
     for(let i=0;i<9;i++)object(local(-.18+(i%3)*.18,.62+.07*floor(i/5),-.12+floor(i/3)*.16,0,i*.7),()=>{rod([-.15,0,0],[.15,0,0],.055,i%2?'6f9f4f':'9cc06a',7);orb(.15,0,0,.03,.03,.03,'d9cf8a',5,3)});
     for(const s of sides){rod([s*.2,.42,.25],[s*.22,.72,.95],.018,'8a5a34',5);rod([s*.18,.4,.2],[s*.18,.03,.32],.014,iron,4)}turned(.03,.15,-.36,1,[[.15,-.06],[.15,0,rubber],[.08,.005,'c9573f'],[0,.01,'c9573f']],12);bind('barrow')},
-   act:idle((c,h,a)=>{c.part('barrow',local(0,0,-1.0));return {pitch:-.1,grip:a>.05?{[-1]:[-.22,.72,-.1]}:{1:[.22,.72,-.1],[-1]:[-.22,.72,-.1]}}})},{speed:.62});
+   act:idle((c,h,a)=>{c.part('barrow',local(0,0,-1.0));return {pitch:-.1,grip:a>.05?{[-1]:[-.22,.79,-.12]}:{1:[.22,.79,-.12],[-1]:[-.22,.79,-.12]}}})},{speed:.62});
   lone('balloons','nezalezhnosti','Кульковий Жора',.96,{build:2,style:2,hair:'3a2c28',beard:2,top:1,upper:'ffffff',accent:'d9503f',lower:'3f5f8a',shoe:2},['Кулька «серце» тридцять. «Динозавр» теж серце, просто з зубами.','Одна вчора втекла. Бачили її над парком. Щаслива.','Тримаю двадцять мрій на одній нитці. Вітер не радий.'],{
    props:bind=>{for(let i=0;i<13;i++){const a=i*2.4,r=.1+.035*i,y=1.0+.075*(i%5)+.02*i,q=[r*cos(a),y,r*sin(a)];rod([0,0,0],q,.0028,'e9e4d4',3,.0028,false);const c=['e8604f','f7c93e','5fa8c9','ef8fb0','7fbf6a'][i%5];orb(q[0],q[1]+.13,q[2],.115,.14,.115,c,8,6);tri([q[0]-.02,q[1]-.02,q[2]],[q[0]+.02,q[1]-.02,q[2]],[q[0],q[1]+.01,q[2]],c)}bind('balloons')},
    act:idle((c,h)=>{const m=local(.24,h+.16,-.24,.05*sin(c.t),0,.06*sin(.8*c.t));c.part('balloons',m);return {look:.08,grip:{1:point(m)}}})},{speed:.6,r:3.6});
@@ -90,12 +93,12 @@ const streetlife=(()=>{
   // Sweeping: two steps forward, one leaf back.
   lone('sweeper','railway','Двірничка Раїса',.88,{build:2,style:3,hair:'a08c7a',top:6,upper:'e8782f',accent:'f6e27a',legs:0,lower:'4a5a6a',boots:1,shoe:3},['Я цей листок знаю. Він учора був біля аптеки.','Вітер працює без вихідних. Я теж.','Чисто там, де не смітять. А я там, де смітять.'],{
    props:bind=>{kerchief('5f9ab0','f3ecd8');bind('head');rod([0,.3,0],[0,-.8,0],.015,'a9753f',5);for(let i=-3;i<=3;i++)rod([i*.012,-.78,0],[i*.05,-1.16,.04*(i%2)],.012,'c9a24a',4,.02);bind('broom');for(let i=0;i<5;i++)tri([.16*sin(i*2),.015,.12*cos(i*2)],[.16*sin(i*2)+.07,.03,.12*cos(i*2)+.02],[.16*sin(i*2)+.03,.015,.12*cos(i*2)+.07],['d9a04a','8fae4f','c9703f'][i%3]);bind('leaves')},
-   act:idle((c,h,a)=>{const u=sin(2.6*c.t)*(1-a),m=local(.1+.2*u,h+.05,-.42,-.42,0,.42*u);c.part('broom',m);c.part('leaves',local(.05+.25*u,0,-1.02));return {pitch:-.2,twist:.24*u,look:-.16+.2*a,glance:.1*u,grip:{1:transform(m,[0,.1,0]),[-1]:transform(m,[0,-.24,0])}}})},{speed:.38,pause:4});
+   act:idle((c,h,a)=>{const u=sin(2.6*c.t)*(1-a),m=local(.03+.17*u,h+.07,-.38,-.42,0,.42*u);c.part('broom',m);c.part('leaves',local(.05+.25*u,0,-1.02));return {pitch:-.2,twist:.24*u,look:-.16+.2*a,glance:.1*u,grip:{1:transform(m,[0,.1,0]),[-1]:transform(m,[0,-.13,0])}}})},{speed:.38,pause:4});
  }
  // ---- A sofa looking for its floor
  function sofa(){
   middle=null;
-  const cast=[['Сеня',{build:2,style:3,hair:'4a3a30',beard:1,top:0,upper:'8fb0c0',lower:'4a5568',shoe:1},1],['Льоша',{build:1,style:2,hair:'7a4a30',top:6,upper:'d9705a',accent:'f3e6cc',lower:'5a5248',shoe:2},-1]].map(([name,look,k])=>folk(name,...strolls.sofa[0],0,.96,look,{act:idle((c,h,a)=>({pitch:-.07-.05*k,glance:-.35*a*k+.1*sin(c.t),grip:{1:[.27,h-.2,.24*k+.02],[-1]:[-.27,h-.2,.24*k+.02]}}))}));
+  const cast=[['Сеня',{build:2,style:3,hair:'4a3a30',beard:1,top:0,upper:'8fb0c0',lower:'4a5568',shoe:1},1],['Льоша',{build:1,style:2,hair:'7a4a30',top:6,upper:'d9705a',accent:'f3e6cc',lower:'5a5248',shoe:2},-1]].map(([name,look,k])=>folk(name,...strolls.sofa[0],0,.96,look,{act:idle((c,h,a)=>({pitch:-.07-.05*k,glance:-.35*a*k+.1*sin(c.t),grip:{1:[.27,h-.17,.2*k+.02],[-1]:[-.27,h-.17,.2*k+.02]}}))}));
   const w=stroll('sofa',cast,'sofa',{speed:.7,gap:2.5,r:4.2,rest:10,pause:5,scripts:[
    [[0,'Стій. Який поверх?'],[1,'П’ятий.'],[0,'А будинок?'],[1,'Ти ж казав, що знаєш.'],[0,'Я знав. На третьому поверсі ще знав.'],[1,'Може, тут поставимо й поживемо?'],[0,'Вид хороший.'],[1,'І сусіди не шумлять.']],
    [[1,'Важкий.'],[0,'То в ньому чужі спогади.'],[1,'Краще б подушки.'],[0,'Чуєш, там щось дзвенить.'],[1,'Якщо дрібні гроші, то наші.'],[0,'А якщо ключі?'],[1,'То ми заперли господарів.']]]});
@@ -106,17 +109,18 @@ const streetlife=(()=>{
  // ---- Kvass from a yellow barrel, and a queue
  function kvass(){
   const [x,z]=from(streetSpots.kvass),h=herd(()=>normal(x,z));
-  thing(h,x-.35,z-.55,0,()=>{
+  // The tap and the queue face the square and the big letters.
+  thing(h,x+.35,z+.55,PI,()=>{
    const c='f2c23e';rod([-.95,.98,0],[.95,.98,0],.5,c,20);for(const s of sides){rod([s*.95,.98,0],[s*1.05,.98,0],.5,tint(c,.9),20,.36);rod([s*.55,.98,0],[s*.6,.98,0],.51,'c98f2a',20)}box(0,.4,0,1.9,.08,.5,iron);
    for(const s of sides){roadWheel(0,.27,s*.52,s,.27,.16,{rim:'d5d9d3',n:14});}
    for(const s of sides)object(local(0,1.02,s*.505,0,s>0?0:PI),()=>label('КВАС',0,0,.004,.36,'b8382f'));
    rod([1.0,.42,0],[1.7,.36,0],.04,iron,6);rod([1.55,.4,0],[1.55,.02,0],.03,iron,5);cyl(-.4,1.52,0,.13,.08,iron,10);rod([-.7,.62,.4],[-.7,.62,.6],.025,chrome,6);rod([-.7,.62,.6],[-.7,.54,.6],.02,chrome,6);rod([-.74,.66,.52],[-.66,.66,.52],.012,'b8382f',4);
    box(-.72,.36,.72,.56,.05,.36,'e9e2d0');for(const s of sides)rod([-.72+s*.22,.34,.72],[-.72+s*.22,.02,.72],.018,iron,4);for(let i=0;i<4;i++)cyl(-.9+i*.12,.44,.72,.035,.1,i%2?'c98a4a':'e6efec',8,.04)
-  });block(x-.35,z-.55,2.2,1.1,1.5);
-  const cast=[folk('Продавчиня Тамара',x-1.55,z+.46,facing(1,.1),.9,{build:2,style:6,hair:'b98a4a',top:0,upper:'f7f5ee',legs:3,lower:'f0ece0',shoe:1,face:2},{act:idle((c,h,a)=>{const pour=bell(c.t%6,1,3)*(1-a);return {glance:-.2,look:-.16*pour,grip:{1:[.26-.05*pour,h-.02-.12*pour+.3*a,-.34],[-1]:[-.1,h-.02,-.34]}}})}),
-   folk('Борис Іванович',x-.55,z+1.02,facing(-.8,-.6),.93,{build:2,style:9,hair:'a8a39a',beard:2,top:3,upper:'d9d2b8',legs:2,lower:'7a705c',boots:0,shoe:2,glasses:1}),
-   folk('Інна',x+.35,z+1.25,facing(-1,-.1),.88,{build:0,style:5,hair:'4a2f28',top:0,upper:'7fbfae',legs:3,lower:'f0d9a8',shoe:0,glasses:3})];
-  scene({id:'kvass',cast,n:()=>normal(x-.4,z+.5),r:4.6,scripts:[
+  });block(x+.35,z+.55,2.2,1.1,1.5);
+  const cast=[folk('Продавчиня Тамара',x+1.55,z-.46,facing(-1,-.1),.9,{build:2,style:6,hair:'b98a4a',top:0,upper:'f7f5ee',legs:3,lower:'f0ece0',shoe:1,face:2},{act:idle((c,h,a)=>{const pour=bell(c.t%6,1,3)*(1-a);return {glance:-.2,look:-.16*pour,grip:{1:[.26-.05*pour,h-.02-.12*pour+.3*a,-.34],[-1]:[-.1,h-.02,-.34]}}})}),
+   folk('Борис Іванович',x+.55,z-1.02,facing(.8,.6),.93,{build:2,style:9,hair:'a8a39a',beard:2,top:3,upper:'d9d2b8',legs:2,lower:'7a705c',boots:0,shoe:2,glasses:1}),
+   folk('Інна',x-.35,z-1.25,facing(1,.1),.88,{build:0,style:5,hair:'4a2f28',top:0,upper:'7fbfae',legs:3,lower:'f0d9a8',shoe:0,glasses:3})];
+  scene({id:'kvass',cast,n:()=>normal(x+.4,z-.5),r:4.6,scripts:[
    [[2,'Хто останній?'],[1,'Я.'],[2,'А ви за ким?'],[1,'Я принципово. Я просто останній.'],[0,'Великий чи малий?'],[2,'А в чому різниця?'],[0,'За великим встигаєш подумати.'],[2,'Тоді малий. Я сьогодні вже думала.']],
    [[2,'Він холодний?'],[0,'Як мій колишній.'],[2,'То мені два.'],[1,'А у вас колишній теж хлібний?'],[0,'Ні. Він тільки обіцяв.'],[1,'Налийте й мені. За чесність.']]]})
  }
@@ -127,7 +131,7 @@ const streetlife=(()=>{
    object(local(1.25,0,-.75),()=>{for(let i=0;i<8;i++)orb(.22*cos(i*2.4),.1+.05*(i%3),.2*sin(i*2.4),.26,.2,.24,i%2?'8a5c3a':'6f4a30',6,4,0)})});
   thing(h,x-1.5,z-1.0,.4,()=>{lathe(0,.03,0,[[.16,0],[.12,.04],[.03,.5],[0,.5]],i=>i===2?'f2703f':'f2703f',10);cyl(0,.26,0,.098,.1,milk,10,.082);box(0,.015,0,.36,.03,.36,ink)});
   const dig={props:bind=>{shovel();bind('shovel')}},lean=idle((c,h,a)=>{const m=local(.06,h+.06,-.34,.04);c.part('shovel',m);return {pitch:-.13,look:-.14+.16*a,grip:{1:a>.05?chat(c,h,1)[1]:transform(m,[.03,.09,0]),[-1]:transform(m,[-.03,.08,0])}}}),vest={top:6,accent:'f6e27a',upper:'e8782f',legs:1,lower:'4a5058',boots:1,shoe:3};
-  const cast=[folk('Гриша',x,z,facing(.3,1),.95,{...vest,build:1,style:0,hair:'5a4030',hat:1,cap:'e8782f'},{...dig,lift:-.72,sunk:true,act:idle((c,h,a)=>{const u=c.t%2.6,down=bell(u,.2,.9,.4)*(1-a),up=bell(u,1.4,1.9,.35)*(1-a),m=local(.1+.25*up,h+.1+.3*up-.05*down,-.36,.5-.9*up,0,-.3*up);c.part('shovel',m);return {pitch:-.16-.3*down,look:-.1+.35*a,twist:-.3*up,grip:{1:transform(m,[0,.05,0]),[-1]:transform(m,[0,-.36,0])}}})}),
+  const cast=[folk('Гриша',x,z,facing(.3,1),.95,{...vest,build:1,style:0,hair:'5a4030',hat:1,cap:'e8782f'},{...dig,lift:-.72,sunk:true,act:idle((c,h,a)=>{const u=c.t%2.6,down=bell(u,.2,.9,.4)*(1-a),up=bell(u,1.4,1.9,.35)*(1-a),m=local(.04+.17*up,h+.12+.26*up-.05*down,-.33,.5-.9*up,0,-.3*up);c.part('shovel',m);return {pitch:-.16-.3*down,look:-.1+.35*a,twist:-.3*up,grip:{1:transform(m,[0,.05,0]),[-1]:transform(m,[0,-.25,0])}}})}),
    folk('Василич',x-1.25,z+.7,facing(1,-.5),.94,{...vest,build:2,style:3,hair:'9a948a',beard:2},{...dig,act:lean}),folk('Едік',x+1.2,z+.75,facing(-1,-.5),.97,{...vest,build:0,style:7,hair:'8a5236',glasses:3},{...dig,act:lean})];
   scene({id:'pit',cast,n:()=>normal(x,z+.4),r:4.6,scripts:[
    [[1,'Глибше бери.'],[2,'І ширше.'],[0,'Може, хтось спуститься й покаже?'],[1,'Ми показуємо зверху. Звідси видно перспективу.'],[0,'І що там, у перспективі?'],[2,'Обід.'],[0,'А що ми взагалі шукаємо?'],[1,'Учорашню лопату.']],
@@ -241,7 +245,7 @@ const streetlife=(()=>{
  // ---- Yoga for beginners
  function yoga(){
   const [x,z]=from(streetSpots.yoga),h=herd(()=>normal(x,z));thing(h,x,z,0,()=>{for(const [u,v,c] of [[0,-1.15,'c9607a'],[-.85,.65,'5f9aae'],[.85,.65,'8aa85a']]){box(u,.02,v,.6,.02,1.5,c);rod([u-.3,.04,v+.75],[u+.3,.04,v+.75],.03,tint(c,.85),7)}});
-  const tree=wobble=>c=>{const a=c.p.saying,w=wobble*sin(2.3*c.t);return {hip:.975,feet:s=>s<0?[-.07,.092,0]:[.15,.6+.03*w,-.05,-.5],pole:s=>s>0?[1,.15,-.25]:[-.13,0,-1],pitch:0,look:.03,glance:.3*w,grip:{1:[.1+.25*w*w,1.86-.5*a,-.08-.25*a],[-1]:[-.1-.25*w*w,1.86,-.08]}}};
+  const tree=wobble=>c=>{const a=c.p.saying,w=wobble*sin(2.3*c.t);return {hip:.975,feet:s=>s<0?[-.07,.092,0]:[.15,.6+.03*w,-.05,-.5],pole:s=>s>0?[1,.15,-.25]:[-.13,0,-1],pitch:0,look:.03,glance:.3*w,fold:s=>[s,-.12,.3],grip:{1:[.1+.25*w*w,1.86-.5*a,-.08-.25*a],[-1]:[-.1-.25*w*w,1.86,-.08]}}};
   const cast=[folk('Інструкторка Дана',x,z-1.15,facing(0,1),.9,{build:0,style:7,hair:'5a3428',top:0,upper:'7f6fae',legs:0,lower:'3f3f5a',shoe:1},{act:tree(.12)}),
    folk('Валера',x-.85,z+.7,facing(0,-1),.96,{build:2,style:3,hair:'6b5544',beard:1,top:0,upper:'e9e4d8',legs:2,lower:'46566a',shoe:1},{act:tree(1)}),
    folk('Гена',x+.85,z+.7,facing(0,-1),.94,{build:2,style:9,hair:'8a8279',beard:3,top:1,upper:'ffffff',accent:'3f6fa0',legs:2,lower:'5a5248',shoe:2},{act:c=>{const a=c.p.saying;return {hip:.36,back:.1,feet:s=>[s*.2,.092,-.08],pole:s=>[s*.8,.4,-1],pitch:-.14,look:.12,glance:.2*sin(.8*c.t),grip:{[-1]:[-.24,.56,-.34],1:[.24,.56+.3*a,-.34]}}}})];

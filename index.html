@@ -914,6 +914,9 @@ uniform vec3 sunTint,shadeTint,haze;
 uniform sampler2D lampMap;
 uniform vec4 beamAt[3],beamTo[3];
 uniform vec3 beamTint[3];
+uniform int beams;
+// How far the shadows of the moon are left out, a saving for weak devices.
+uniform float still;
 vec3 lampLight(vec3 w,vec3 n,vec3 u){
  // The globe is unfolded like an octahedron with the square in the middle.
  vec3 q=w+n*.24;q/=abs(q.x)+abs(q.y)+abs(q.z);
@@ -921,8 +924,9 @@ vec3 lampLight(vec3 w,vec3 n,vec3 u){
  vec3 m=textureLod(lampMap,g*.5+.5,0.).rgb;
  float h=length(w)-40.;
  m*=smoothstep(8.,2.4,h)*(dot(n,u)>.45?smoothstep(5.,3.6,h):1.);
- for(int i=0;i<3;i++){
-  vec3 d=w-beamAt[i].xyz;float l=length(d);if(l>beamAt[i].w)continue;
+ for(int i=0;i<beams;i++){
+  vec3 d=w-beamAt[i].xyz;float l=dot(d,d);if(l>beamAt[i].w*beamAt[i].w)continue;
+  l=sqrt(l);
   m+=beamTint[i]*max(0.,1.-l/beamAt[i].w)*smoothstep(beamTo[i].w,beamTo[i].w+.09,dot(d,beamTo[i].xyz)/max(l,.01))*(.4+.6*max(0.,-dot(n,d)/max(l,.01)));
  }
  // Light falls in flat steps, like three washes of the same paint.
@@ -979,9 +983,10 @@ void main(){
  // Layers of a wall painting lie closer together than a shadow texel.
  if(mural)uv.z-=.0022;
  float nl=dot(n,lz);
- // By full night a weak device leaves out the pale shadows of the moon.
- bool moonless=RICH==0&&night>=1.;
- float shade=moonless?.42:texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
+ // A small map and a low sun need more room, or the ground shades itself.
+ float coarse=1024./float(textureSize(shadowMap,0).x);
+ bool moonless=still>=1.;
+ float shade=moonless?.42:texture(shadowMap,vec3(uv.xy,uv.z-(.00063+.00131*(1.-abs(nl)))*max(1.,coarse*min(1.6,.62/max(.2,abs(nl))))));
  // Reproject the little figure's live silhouette in the cached city light.
  if(!moonless && walk>.55 && length(world-player)<5.0){
    vec2 q=(lightP.xy/shadowFrame.z+shadowFrame.xy-walkerFrame.xy)*walkerFrame.z;
@@ -991,6 +996,7 @@ void main(){
      shade=min(shade,actor);
    }
  }
+ shade=mix(shade,.42,still);
  float ambient=clamp(.62+.38*dot(n,u),.1,1.);
  // Walls that barely face the sun fall into flat shade. This also keeps the
  // coarse steps of the shadow map off them.
@@ -1206,12 +1212,13 @@ function target(width,height,depth,compare=false,slot=0){
 // density: device pixels to a CSS pixel, area: most pixels, lod: the thinnest
 // triangle in pixels, burst: triangles a frame may spend on shadows.
 const levels=[
- {crowd:18,near:11,density:2.25,area:3.0e6,msaa:4,shade:2048,detail:27,shadeDetail:12,lod:.8,burst:110000,turn:.8,rich:true,sky:1.5e6},
- {crowd:15,near:9,density:2.2,area:1.75e6,msaa:4,shade:1536,detail:20,shadeDetail:9,lod:1,burst:60000,turn:1,rich:true,sky:9e5},
- {crowd:12,near:8,density:1.8,area:1.2e6,msaa:4,shade:1024,detail:17,shadeDetail:6,lod:1.2,burst:45000,turn:1.3,rich:true,sky:6e5},
- {crowd:10,near:7,density:1.5,area:8.2e5,msaa:2,shade:1024,detail:14,shadeDetail:0,lod:1.6,burst:34000,turn:1.8,rich:false,sky:4.5e5},
- {crowd:8,near:6,density:1.25,area:5.6e5,msaa:0,shade:1024,detail:11,shadeDetail:0,lod:2.1,burst:28000,turn:2.4,rich:false,sky:3.5e5},
- {crowd:6,near:5,density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5}
+ {crowd:18,near:10,density:2.25,area:3.0e6,msaa:4,shade:2048,detail:27,shadeDetail:12,lod:.8,burst:110000,turn:.8,rich:true,sky:1.5e6},
+ {crowd:15,near:8,density:2.2,area:1.75e6,msaa:4,shade:1536,detail:20,shadeDetail:9,lod:1,burst:60000,turn:1,rich:true,sky:9e5},
+ {crowd:12,near:6.5,density:1.8,area:1.2e6,msaa:4,shade:1024,detail:17,shadeDetail:6,lod:1.2,burst:45000,turn:1.3,rich:true,sky:6e5},
+ {crowd:10,near:5,density:1.5,area:8.2e5,msaa:2,shade:1024,detail:14,shadeDetail:0,lod:1.6,burst:34000,turn:1.8,rich:false,sky:4.5e5},
+ {crowd:8,near:4,density:1.25,area:5.6e5,msaa:0,shade:1024,detail:11,shadeDetail:0,lod:2.1,burst:28000,turn:2.4,rich:false,sky:3.5e5},
+ {crowd:6,near:3,density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5},
+ {crowd:5,near:2.6,density:.8,area:2.5e5,msaa:0,shade:512,detail:6,shadeDetail:0,lod:3.6,burst:15000,turn:5,rich:false,sky:1.8e5}
 ];
 let tier=phone?1:0,quality=levels[tier];
 const walkerRes=phone?512:768,walkerFbo=gl?.createFramebuffer();
@@ -1295,19 +1302,20 @@ function setTier(n){
  sizeShade();W=0;resize()
 }
 function adapt(dt){
- if(dt<=0||dt>.25||time-pace.since<.7)return;
- pace.list.push(dt);
- if(pace.list.length<45)return;
- const q=pace.list.splice(0).sort((a,b)=>a-b),mid=q[22],slow=q[36];
+ if(dt<=0||dt>.6||time-pace.since<.7)return;
+ pace.list.push(dt);pace.sum=(pace.list.length>1?pace.sum:0)+dt;
+ // A slow device must not wait for 45 slow frames: guests do not stay for long.
+ if(pace.list.length<45&&(pace.list.length<15||pace.sum<1.1))return;
+ const q=pace.list.splice(0).sort((a,b)=>a-b),at=k=>q[floor(k*q.length)],mid=at(.5),slow=at(.81);
  // A saving mode may hold the display at 30 frames. Then a lower level gives
  // nothing back, so return to the better picture and accept the slower beat.
- if(pace.before&&mid>.03&&abs(mid-pace.before)<.0016&&q[8]>.0315&&q[40]<.0352&&pace.goal<.02){pace.goal=1/30;setTier(max(0,tier-2));pace.before=0;return}
- const late=slow>pace.goal*1.32,awful=mid>pace.goal*2.1;
+ if(pace.before&&mid>.03&&abs(mid-pace.before)<.0016&&at(.19)>.0315&&at(.9)<.0352&&pace.goal<.02){pace.goal=1/30;setTier(max(0,tier-2));pace.before=0;return}
+ const late=slow>pace.goal*1.32,awful=mid>pace.goal*2.1,hopeless=mid>pace.goal*4;
  if(late){
   pace.calm=0;pace.bad++;
   if((pace.bad>1||awful)&&tier<levels.length-1){
    if(tier===pace.raised)pace.floor=tier+1;
-   pace.before=mid;pace.bad=0;setTier(tier+(awful?2:1))
+   pace.before=mid;pace.bad=0;setTier(tier+(hopeless?3:awful?2:1))
   }
  }else{
   pace.bad=0;pace.before=0;
@@ -1357,10 +1365,13 @@ function planShade(sun,walk){
  const least=190/focus/size;let g=0;while(g<4&&slimness[g]>least)g++;job.group=g;
  job.list=staticBatches.filter(b=>sunVisible(b,job));return job
 }
-const moonless=()=>dusk.level>=1&&!quality.rich&&!!shade.now;
+// On a weak device shadows fade out at dusk and come back at dawn. Meanwhile
+// the light goes round in the dark for free.
+const stillness=()=>quality.rich||!shade.now?0:smooth((dusk.level-.3)/.3);
 function castShadows(time){
  const {sun,walk}=cam,close=walk>.98,now=shade.now;
- if(moonless())return;
+ const resting=stillness()>=1;
+ if(resting&&dusk.clock<dayParts.dawn)return;
  if(!shade.job){
   const turned=now?Math.acos(min(1,dot(sun,now.sun)))*57.3:180;
   if(turned>quality.turn||now.walk!==close)shade.job=planShade(sun,close)
@@ -1368,7 +1379,7 @@ function castShadows(time){
  const job=shade.job;gl.enable(gl.DEPTH_TEST);gl.useProgram(shadow.p);
  if(job){
   // A leap across the town cannot wait for the map to fill up.
-  let left=!now||dot(sun,now.sun)<.985||now.walk!==close?Infinity:quality.burst*3;
+  let left=resting?quality.burst:!now||dot(job.up,now.up)<.985||now.walk!==close?Infinity:quality.burst*3;
   gl.bindFramebuffer(fb,shade.fbo);gl.viewport(0,0,shade.size,shade.size);
   if(!job.at)gl.clear(gl.DEPTH_BUFFER_BIT);
   sunFrame(shadow,job);
@@ -1376,6 +1387,7 @@ function castShadows(time){
   if(job.at<job.list.length)return;
   shade.now=job;shade.job=null;shade.pulse=-1
  }
+ if(resting)return;
  // Add whatever moves to a copy of the finished map a few times a second.
  if(time-shade.pulse<.09&&shade.pulse>=0&&time>=shade.pulse)return;
  shade.pulse=time;
@@ -1421,7 +1433,7 @@ function render(time){
   gl.uniform1f(p.clipping,clip);gl.uniform1f(p.t,time);gl.uniform1f(p.walk,walk);
   bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);
   gl.uniform3fv(p.sunTint,dusk.sunTint);gl.uniform3fv(p.shadeTint,dusk.shadeTint);gl.uniform3fv(p.haze,dusk.haze);
-  if(dusk.map){gl.uniform1f(p.night,dusk.level);bindTexture(p,'lampMap',3,dusk.map);if(dusk.level){gl.uniform4fv(p['beamAt[0]'],dusk.beamAt);gl.uniform4fv(p['beamTo[0]'],dusk.beamTo);gl.uniform3fv(p['beamTint[0]'],dusk.beamTint)}}
+  if(dusk.map){gl.uniform1f(p.night,dusk.level);gl.uniform1f(p.still,stillness());gl.uniform1i(p.beams,dusk.level?dusk.beams:0);bindTexture(p,'lampMap',3,dusk.map);if(dusk.level&&dusk.beams){gl.uniform4fv(p['beamAt[0]'],dusk.beamAt);gl.uniform4fv(p['beamTo[0]'],dusk.beamTo);gl.uniform3fv(p['beamTint[0]'],dusk.beamTint)}}
   return p
  };
  // Near cells first: they hide much of what is behind them, and the depth test
@@ -7884,7 +7896,7 @@ function* tailoring(spec,grain=1.45){
   (x,y)=>{const t=smooth((.95-y)/.17),r=smooth(x/.17+.5);return [['waist',1-t+1e-4],['thigh1',t*r],['thigh-1',t*(1-r)]].filter(q=>q[1]>.003)});
  else{
   const [a,b,c,end]={jeans:[.084,.067,.065,.375],wide:[.09,.088,.1,.385],shorts:[.088,.094,.096,-.03]}[legs],k=.55+.45*wide;
-  add(M.bottom,.0185,[-.32,legs==='shorts'?.38:.02,-.2,.32,1.07,.2],[waist,...sides.flatMap(s=>[
+  add(M.bottom,.0185,[legs==='wide'?-.41:-.34,legs==='shorts'?.38:.02,-.2,legs==='wide'?.41:.34,1.07,.2],[waist,...sides.flatMap(s=>[
    S.cone('thigh'+s,[-s*.02,-.09,.004],[0,-size.thigh,0],a*k,b*k,1,1,.03),...(end>0?[S.cone('calf'+s,[0,0,0],[0,-.4,.004],b*k,c*k,1,1,.02)]:[]),...(end<0?[S.cone('calf'+s,[0,0,0],[0,-.06,0],b*k,c*k,1,1,.02)]:[])]),{...lead(S.ball('waist',[0,-.13,0],[.05,.05,.06])),pull:1.5}],null,.024)
  }
  if(legs==='shorts'||legs==='skirt')for(const s of sides)add(M.skin,.0145,span([['thigh'+s,[0,-.36,0]],['calf'+s,[0,-.42,0]]],.075),[
@@ -7988,14 +8000,26 @@ float outside(float m,float x,float y,float z,float qx,float qy,float qz,float k
    if(sleeves<.5&&u>shoulder-.012+.2*max(0.,1.4-y)&&(y>1.355||u>side))cut=max(cut,along-.2);
    if(open>.5&&z<.03)cut=max(cut,front(v)-u);
   }
+  if(m==4.){
+   // Of the plain shirt under an open one only the strip in the opening is seen.
+   float lap=v>.44?u-.1:z<.03?u-front(v)-.045:1.;
+   cut=max(cut,lap);
+  }
   return cut;
  }
  if(m==5.){
-  if(legs==2.)return .57+.02*x-y;
-  if(legs==3.)return .565-y;
-  return legs==1.?.115-y:.14-y;
+  float tucked=y-1.06-max(hem,-.07);
+  if(legs==2.)return max(tucked,.57+.02*x-y);
+  if(legs==3.)return max(tucked,.565-y);
+  return max(tucked,legs==1.?.115-y:.14-y);
  }
  if(m==8.)return hat==1.?.17-qy:hat==3.?.158+.02*qz-qy:-1.;
+ if(m==0.&&qy<-.06){
+  // Skin under sleeves and trousers.
+  if(legs==2.&&y<.9&&y>.61)return 1.;
+  float along=(u-shoulder)*${sin(tailor.size.spread).toFixed(5)}+(1.439-y)*${cos(tailor.size.spread).toFixed(5)};
+  if(sleeves<.5&&y>1.05&&u>shoulder-.09&&along<.15)return 1.;
+ }
  if(m==0.||m==10.){
   // The fine middle of the face takes the place of the coarse one.
   float inner=max(abs(qx)-.044,max(qz+.071,qy-.15));
@@ -8215,7 +8239,7 @@ void main(){
  }
  if(m==7&&look[6]>.5&&look[6]<1.5&&cut.z>.3){vec2 g=vec2(x,y-1.15);col=mix(col,col*.72,on(abs(max(abs(g.x)-.085,abs(g.y)-.058))-.002));col=mix(col,vec3(.95,.76,.36),on(max(abs(g.x)-.008,abs(g.y-.045)-.014)));}
  // The lining shows through a neckline or a sleeve.
- if(within>.5&&m!=0){col*=.62;n=-n;}
+ if(within>.5&&m!=0){col*=m==5&&look[1]>2.5?.84:.62;n=-n;}
  // Light in two flat tones. A face is lit as a whole, not nose by nose.
  // The light on a face follows a plain ball, not every bump of a nose or a lip.
  vec3 facing=n;
@@ -8233,6 +8257,7 @@ void main(){
    shade=min(shade,.25*(texture(walkerMap,at+vec3(e.x,.4*e.y,0))+texture(walkerMap,at+vec3(-.4*e.x,e.y,0))+texture(walkerMap,at+vec3(-e.x,-.4*e.y,0))+texture(walkerMap,at+vec3(.4*e.x,-e.y,0))));
   }
  }
+ shade=mix(shade,.5,still);
  // One clean border between light and shade, a pixel or two wide.
  float w=clamp(fwidth(nl),.004,.05);
  float sun=smoothstep(.02-w,.02+w,nl)*smoothstep(.36,.64,shade);
@@ -8267,10 +8292,11 @@ function figurePrograms(){return figureKit||(figureKit={plain:program(figureVS,f
 function shares(w,i){const b=[0,1,2,3].map(k=>Math.round(w[i+k]*255));b[0]=255-b[1]-b[2]-b[3];return b}
 // The same points joined into fewer and larger triangles. Points of one colour
 // inside a small cube become one; the outline stays, the count falls four times.
-function thinned({p,m,i},cube=.05){
+function thinned({p,m,i},cube=.05,plain=false){
  const lead=new Map(),as=new Uint32Array(m.length),out=[];
  for(let v=0;v<m.length;v++){
-  const k=(((floor(p[v*3]/cube)+64)*256+floor(p[v*3+1]/cube)+64)*256+floor(p[v*3+2]/cube)+64)*16+m[v],a=lead.get(k);
+  // Glasses and the middle of the face keep their shape from afar.
+  const c=plain?cube:m[v]===9?.019:m[v]===10||m[v]===0&&p[v*3+1]>1.55?.024:cube,k=(((floor(p[v*3]/c)+128)*512+floor(p[v*3+1]/c)+128)*512+floor(p[v*3+2]/c)+128)*16+m[v],a=lead.get(k);
   if(a===undefined){lead.set(k,v);as[v]=v}else as[v]=a
  }
  for(let t=0;t<i.length;t+=3){const a=as[i[t]],b=as[i[t+1]],c=as[i[t+2]];if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}
@@ -8289,8 +8315,9 @@ function uploadFigure(b){
  gl.bindVertexArray(b.vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,b.store[0]);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.store[1]);
- const light=b.owner?thinned(b.figure):[],both=count>65535?new Uint32Array(i.length+light.length):new Uint16Array(i.length+light.length);both.set(i);both.set(light,i.length);
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,both,gl.STATIC_DRAW);b.type=count>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=i.length;b.light=light.length;
+ // A third version for shadows and for the far end of the street.
+ const light=b.owner?thinned(b.figure):[],mere=b.owner?thinned(b.figure,.062,true):[],all=i.length+light.length+mere.length,both=count>65535?new Uint32Array(all):new Uint16Array(all);both.set(i);both.set(light,i.length);both.set(mere,i.length+light.length);
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,both,gl.STATIC_DRAW);b.type=count>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=i.length;b.light=light.length;b.mere=mere.length;
  for(const k of [0,1,2,3,4])gl.enableVertexAttribArray(k);
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,28,12);
  gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,28,16);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,28,20);
@@ -8317,8 +8344,8 @@ function drawFigure(b,p,plain=true){
   gl.uniform3fv(p['dye[0]'],b.figure.dye);gl.uniform1f(p.isHero,+!b.owner)
  }
  // Light from nine steps away; the shadow map can take it even closer.
- const far=b.light&&(b.owner.away||0)>(plain?quality.near:4);
- gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,far?b.light:b.n,b.type,far?b.n*(b.type===gl.UNSIGNED_INT?4:2):0)
+ const away=b.light?b.owner.away||0:0,step=away>(plain?quality.near*1.7:4)?2:away>quality.near?1:0;
+ gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,[b.n,b.light,b.mere][step],b.type,[0,b.n,b.n+b.light][step]*(b.type===gl.UNSIGNED_INT?4:2))
 }
 
 // A person among the moving things. The canvas renderer has no shaders, so
@@ -8857,18 +8884,24 @@ const residents=(()=>{
    const grip={},feet=[];
    // A scene may bring its own stance: hips, feet, back, head and hands.
    const own=p.act?p.act({p,j,t,g,phase,step,breath,part}):null,back=own&&own.back||0;
-   let hip=own&&own.hip!==undefined?own.hip:p.seat?(seatHeight-p.floor)/k+.098:.975-(.039+.023*cos(2*phase-.61))*g;
-   const stride=p.stride||1.38;
+   // A walk is upright, highest over the standing leg. A run is the other way
+   // round: the body sinks over the foot and flies between two steps.
+   const stride=p.stride||1.38,run=p.quick||0;
+   let hip=own&&own.hip!==undefined?own.hip:p.seat?(seatHeight-p.floor)/k+.098:.976-((.032+.026*cos(2*phase-.5))*min(1.1,(stride/1.38)**2)*(1-run)+(.028-.034*cos(2*phase-2.4))*run)*g;
    for(const s of sides){
-     const f=(phase/TAU+(s<0?.5:0))%1,contact=.557,u=clamp((f-contact)/(1-contact));
-     const roll=.126*(1-smooth(f/.13))-.36*bell(f,.4,.619,.142)+.126*smooth((f-.901)/.099);
+     const f=(phase/TAU+(s<0?.5:0))%1,contact=.557-.17*run,u=clamp((f-contact)/(1-contact));
+     const roll=.126*(1-smooth(f/.13))-(.36+.5*run)*bell(f,contact-.157,contact+.062+.2*run,.142)+.126*smooth((f-.901)/.099);
      const pivot=p.path?max(0,s*sin(2*TAU*p.pivot)):0;
-     const y=.092+.066*pivot+g*(.104*sin(PI*u)+max(.092*sin(roll),-.204*sin(roll)));
+     const y=.092+.066*pivot+g*((.104+.17*run)*sin(PI*u)+max(.092*sin(roll),-.204*sin(roll)));
      const z=p.seat?-.518+s*.045:(f-.5*contact-smooth(u))*stride*g+s*.068*(1-g);
      const foot=[s*(p.seat?.149:.132)-s*.032*g,y,z];
      const x=s*.1+sway,hz=back-s*.012*step;
      if(own&&own.feet){const q=own.feet(s);feet.push({s,foot:q.slice(0,3),x,hz,roll:q[3]||0,free:true});continue}
-     if(!p.seat)hip=min(hip,y+sqrt(max(0,.891**2-(foot[0]-x)**2-(z-hz)**2)));
+     if(!p.seat){
+      // The standing leg carries the body. A leg in the air gives way instead.
+      const reach=sqrt(max(0,.891**2-(foot[0]-x)**2-(z-hz)**2));
+      if(u>0){const soft=.05*smooth(u/.2)*smooth((1-u)/.2),d=hip-reach-y;foot[1]=max(y,hip-reach)+max(0,soft-abs(d))**2/(4*soft+1e-5)}else hip=min(hip,y+reach)
+     }
      feet.push({s,foot,x,hz,roll})
    }
    part('hips',local(sway,hip,back,0,.11*step));
@@ -8937,8 +8970,8 @@ const residents=(()=>{
    part('head',combined(torso,local(0,tailor.size.head,-.012,look-.77*pitch,glance,.012*breath)));
    for(const s of sides){
      const shoulder=transform(torso,[s*p.shoulder,tailor.size.shoulder,.004]);
-     const hand=grip[s]||[s*(.291+.014*breath)+sway,h-.135+.066*g,.274*s*step-.075];
-     const elbow=bend(shoulder,hand,[s*.53,-.98,.87],.315,.331);
+     const hand=eased(p,s,grip[s]||[s*(.291+.014*breath)+sway,h-.135+.066*g,.274*s*step-.075]);
+     const elbow=bend(shoulder,hand,own&&own.fold?own.fold(s):[s*.53,-.98,.87],.315,.331);
      part('arm'+s,bone(shoulder,elbow));part('wrist'+s,bone(elbow,hand))
    }
    // The shared skeleton of the wardrobe under its own names.
@@ -8994,6 +9027,24 @@ const residents=(()=>{
    addPerson('friend',yardX+5.6,8.58,0,.916,'579488','705149','87462d','bob',{seat:true,partner:-1,trim:'f2d9b9'});
    addPerson('angler',westBank-1.04,-5.083,-PI/2,.936,'929e69','505846','837164','cap',{trim:'cf9b59'})
  }
+ // When somebody starts to speak or lets go of a thing, the hand gets a new goal
+ // at once. The gap is kept and melts away, so the hand travels and never
+ // leaps, while everything it carries stays exactly in it.
+ function eased(p,s,goal){
+   const all=p.hands||(p.hands={}),o=all[s],dt=o?p.t-o.t:9;
+   if(!(dt>=0&&dt<.25)){all[s]={t:p.t,goal,gap:[0,0,0]};return goal}
+   if(dt>0){
+     const jump=sub(o.goal,goal),far=len(jump);
+     if(far>.03+3.2*dt)o.gap=add(o.gap,jump);
+     o.gap=mul(o.gap,Math.exp(-6.5*dt));o.goal=goal;o.t=p.t
+   }
+   return add(goal,o.gap)
+ }
+ function veils(p,eye,already){
+   const c=mul(player.n,R+1.02+player.floor+player.jump),ray=sub(eye,c),v=sub(mul(p.n,R+1+p.floor+(p.lift||0)),c),f=dot(v,ray)/dot(ray,ray);
+   if(f<.16||f>1.25)return false;
+   return len(sub(v,mul(ray,f)))<(already?.62:.5)+.42*max(0,1-f)
+ }
  function prepare(camera){
    // Only pose nearby groups. Clocks and path progress continue off camera.
    const seen=[];
@@ -9004,7 +9055,10 @@ const residents=(()=>{
      const behind=dot(eye,camera.ez)>(p.role==='angler'?4:1.9);
      // Somebody behind the camera matters only while his shadow can be seen.
      p.active=near&&(!behind||p.away<5||camera.all);
-     p.shown=near&&!!p.figure&&!behind&&!(camera.walk>.96&&p.away<1.05);
+     // Whoever stands between the camera and the hero steps out of the picture as
+     // a whole. A person with a hole in the coat is no pretty sight.
+     p.veiled=mode&&camera.walk>.9&&!camera.all&&veils(p,camera.eye,p.veiled);
+     p.shown=near&&!!p.figure&&!behind&&!(camera.walk>.96&&p.away<1.05)&&!p.veiled;
      if(p.shown&&p.scene)seen.push(p)
    }
    const room=camera.all?1e9:typeof quality==='undefined'?15:quality.crowd||15;
@@ -9037,7 +9091,7 @@ function kerchief(c,trim,knot=true){
  const p=(i,k)=>{const [y,r,z]=rows[i],o=open(y),a=o+(TAU-2*o)*k/n;return [r*sin(a),y,z-r*1.08*cos(a)]};
  for(let i=1;i<rows.length;i++)for(let k=0;k<n;k++)quad(p(i-1,k),p(i-1,k+1),p(i,k+1),p(i,k),i>4?tint(c,1.05):c);
  for(let i=1;i<5;i++)for(const k of [0,n])rod(p(i-1,k),p(i,k),.008,trim,4,.008,false);
- detail(()=>{for(let i=1;i<6;i++)for(let k=1;k<n;k+=2){const a=p(i,k+(i%2)),u=[a[0]*1.03,a[1],(a[2]-.014)*1.03+.014];orb(...u,.0075,.0075,.0075,trim,5,3)}});
+ detail(()=>{for(let i=1;i<6;i++)for(let k=1;k<n;k+=2){const a=p(i,k+(i%2)),u=[a[0]*1.004,a[1],(a[2]-.014)*1.004+.014];orb(...u,.0068,.0068,.0068,trim,6,4)}});
  if(knot){orb(0,-.018,-.075,.026,.021,.022,c,6,4);for(const s of [-1,1])tri([0,-.018,-.08],[s*.075,-.075,-.088],[s*.02,-.09,-.088],trim)}
 }
 function chalkLine(points,w,c,shut=false){
@@ -9153,10 +9207,15 @@ const scenes=(()=>{
  // Speaking hands: the closer to the end of a word, the wider the gesture.
  const chat=(c,h,s=1,k=1)=>{const a=c.p.saying*k;return {[s]:[s*(.27-.02*a),h-.13+.42*a+.05*a*sin(5.1*c.t),-.08-.27*a-.04*a*cos(3.7*c.t)]}};
  const seated=p=>(seatHeight-p.floor)/p.scale+.133;
+ // A turn begins and ends gently, and the feet step along.
+ function swivel(p,yaw,dt,haste=4.2){
+  const d=angle(yaw-p.yaw);p.swing=(p.swing||0)+(haste*haste*d-2*haste*(p.swing||0))*min(dt,.05);p.yaw+=p.swing*min(dt,.05);return d
+ }
  function move(p,x,z,speed,dt,near=.05){
   // Walk in the plane of the scene, turn first, slow down at the goal.
   const dx=x-p.xz[0],dz=z-p.xz[1],d=Math.hypot(dx,dz),go=d>near?min(speed,d/max(dt,.001)):0;
-  if(go){const turn=angle(facing(dx,dz)-p.yaw);p.yaw+=turn*calm(dt*9);const k=go*dt*clamp(1.25-abs(turn));p.xz[0]+=dx/d*k;p.xz[1]+=dz/d*k;p.phase+=TAU*k/(p.scale*(p.stride||1.3))}
+  if(!go&&speed)p.swing=0;
+  if(go){const turn=swivel(p,facing(dx,dz),dt,5.4);const k=go*dt*clamp(1.25-abs(turn));p.xz[0]+=dx/d*k;p.xz[1]+=dz/d*k;p.phase+=TAU*k/(p.scale*(p.stride||1.3))}
   p.weight+=((go?1:0)-p.weight)*calm(dt*10);settle(p);return d<=near
  }
  function settle(p){p.n=normal(...p.xz);ahead(p,p.yaw);p.floor=walker.support(p.n)}
@@ -9381,7 +9440,7 @@ const scenes=(()=>{
    if(!t){walk(...home,speed,dt,.05);p.bow*=1-calm(dt*6);return}
    if(p.stage===0){const dx=t.xz[0]-p.xz[0],dz=t.xz[1]-p.xz[1],d=Math.hypot(dx,dz)||1;if(t.state==='run'){p.task=null;return}if(walk(t.xz[0]-dx/d*.42,t.xz[1]-dz/d*.42,speed,dt,.07)||d<.47)p.stage=1}
    else if(p.stage===1||p.stage===3){
-    move(p,...p.xz,0,dt);const at=p.stage===1?t.xz:[x,z];p.yaw+=angle(facing(at[0]-p.xz[0],at[1]-p.xz[1])-p.yaw)*calm(dt*9);p.bow+=(1.04-p.bow)*calm(dt*4.6);
+    move(p,...p.xz,0,dt);const at=p.stage===1?t.xz:[x,z];swivel(p,facing(at[0]-p.xz[0],at[1]-p.xz[1]),dt,5.4);p.bow+=(1.04-p.bow)*calm(dt*4.6);
     if(p.bow>.96){if(p.stage===1){t.held=true;p.stage=2}else{t.held=false;t.state='box';t.t=roll(2.5,7);t.xz=[x+(t.i%3-1)*.15,z+(t.i>2?.09:-.08)];p.task=null}}
    }else{p.bow+=(0-p.bow)*calm(dt*6);const dx=p.xz[0]-x,dz=p.xz[1]-z,d=Math.hypot(dx,dz)||1;if(p.bow<.4&&move(p,x+dx/d*.76,z+dz/d*.76,speed,dt,.05))p.stage=3}
   };
@@ -9399,7 +9458,7 @@ const scenes=(()=>{
    p.clock+=dt;const phase=p.clock%15,near=mode&&away(p.n)<1.35&&dot(sub(player.n,p.n),p.forward)>0,want=phase<9&&!near?1:0;
    p.run+=(want-p.run)*calm(dt*4);const v=2.15*p.run;p.a+=v*dt/r;p.phase+=TAU*v*dt/(p.scale*p.stride);p.weight=p.run;
    p.xz=[x+r*cos(p.a),z+r*sin(p.a)];const along=facing(-sin(p.a),cos(p.a)),back=facing(sin(p.a),-cos(p.a));
-   p.yaw+=angle((p.run>.4?along:back)-p.yaw)*calm(dt*8);settle(p);
+   swivel(p,p.run>.4?along:back,dt,5.4);settle(p);
    const b=p.a-.62-.12*p.run+.05*sin(3*p.t),q=[x+r*cos(b),z+r*sin(b)],yaw=facing(-sin(b),cos(b))+.12*sin(8*p.t)*p.run;g.n=normal(...q);
    const hiss=1-p.run,m=combined(on(...q,yaw,.02*abs(sin(9*p.t))*p.run),local(0,0,0,0,0,.09*sin(9*p.t)*p.run));g.m=m;
    g.neck=combined(m,local(0,.4,-.13,.12+.5*hiss+.12*sin(7*p.t)-.25*p.run+.3*g.saying));
@@ -9445,7 +9504,7 @@ const scenes=(()=>{
    props:bind=>{box(0,0,0,.17,.11,.08,ink);box(0,.066,.0,.07,.035,.06,iron);rod([0,0,-.04],[0,0,-.13],.045,'2b3338',10,.05);turned(0,0,-.13,-1,[[.05,0],[.04,.004,'7fb8c9'],[0,.002,'3d6675']],10);bind('camera');for(let i=0;i<8;i++){const a=i*PI/4;tri([.05*cos(a-.3),.05*sin(a-.3),0],[.05*cos(a+.3),.05*sin(a+.3),0],[.26*cos(a),.26*sin(a),0],[2.95,.98,.9])}bind('flash')},
    act:c=>{const {p}=c,b=p.low,a=p.saying,aim=1-a,h=1.01-.38*b,cam0=local(.02,h+.52-.2*a,-.3-.06*a,.05*b);c.part('camera',cam0);const lit=aim>.6&&(c.t%4.3)<.12;c.part('flash',lit?combined(cam0,local(0,.08,-.05)):frame(mul(X,.001),mul(Y,.001),mul(Z,.001)));
     return {hip:.975-.39*b,back:.1*b,pitch:-.1-.12*b,look:.06*b,glance:0,grip:{1:transform(cam0,[.085,-.03,.02]),[-1]:a>.1?chat(c,h,-1)[-1]:transform(cam0,[-.075,-.05,-.03])}}}});
-  scene({id:'wedding',cast:[bride,groom,ph],n:()=>normal(x,z+.2),r:5,step:dt=>{ph.low+=((sin(.55*ph.t)>.15?1:0)-ph.low)*calm(dt*3);const side=.75*sin(.23*ph.t);move(ph,x+side,z+1.35,.6,dt,.08);if(ph.weight<.3)ph.yaw+=angle(facing(x-ph.xz[0],z-.6-ph.xz[1])-ph.yaw)*calm(dt*5)},scripts:[
+  scene({id:'wedding',cast:[bride,groom,ph],n:()=>normal(x,z+.2),r:5,step:dt=>{ph.low+=((sin(.55*ph.t)>.15?1:0)-ph.low)*calm(dt*3);const side=.75*sin(.23*ph.t);move(ph,x+side,z+1.35,.6,dt,.08);if(ph.weight<.3){ph.swing=ph.turning||0;swivel(ph,facing(x-ph.xz[0],z-.6-ph.xz[1]),dt,3.6);ph.turning=ph.swing}else ph.turning=0},scripts:[
    [[2,'Ще один кадр! Женю, дихай.'],[1,'Я дихаю з восьмої ранку.'],[2,'Юлю, глянь на нього так, ніби він помив посуд.'],[0,'Я так не вмію, я такого не бачила.'],[2,'О! Справжня усмішка! Тримайте!'],[1,'Сорок хвилин тримаємо. У мене щоки на лікарняному.'],[0,'Терпи. Онукам покажемо.']],
    [[0,'А дощ буде?'],[2,'На щастя буде!'],[1,'А без щастя, просто сухо, можна?'],[2,'Сонце стоїть ідеально. Нікуди не йдіть.'],[0,'Сонце чи ми?'],[2,'Усі!']]]})
  }
@@ -9503,7 +9562,7 @@ const scenes=(()=>{
  function build(){
   oldFriends();makePigeons();makeBikes();makeChalk();makeBabusi();makeAnglers();makeMiner();makeTravellers();makeKittens();makeGoose();makeDomino();makeGarage();makeWedding();makeDiver()
  }
- const kit={bell,chat,seated,move,settle,scene,herd,own,tiny,on,calm,roll,facing,someone,away};
+ const kit={bell,chat,seated,move,swivel,settle,scene,herd,own,tiny,on,calm,roll,facing,someone,away};
  return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit}
 })();
 
@@ -9511,7 +9570,7 @@ const scenes=(()=>{
 // more little events. Their things are drawn near the hero only, so a quiet
 // street on the other side of the globe costs nothing.
 const streetSpots={
- kvass:[0,17],pit:[-59.9,-10.1],banner:[12.5,-15.5],cat:[82.1,-4.5],dance:[0,37],tour:[20,-16.8],ducks:[46.3,18.3],music:[-55,-33],
+ kvass:[-.9,16.65],pit:[-59.9,-10.1],banner:[12.5,-15.5],cat:[82.1,-4.5],dance:[0,37],tour:[20,-16.8],ducks:[46.3,18.3],music:[-55,-33],
  lemonade:[86.7,9.5],phone:[33.95,-17.94],lunch:[119.7,-24.1],yoga:[-110,42],stars:[-71.1,41],melons:[93.8,47],boat:[-5.9,-54.3],stop:[-105.6,-30],film:[-83.8,-23]
 };
 // Pavements, measured from the kerbs. A walker goes to the end and comes back.
@@ -9523,7 +9582,7 @@ const strolls={
  partyzanska:[[63.1,-8],[63.1,4.6]],kosmos:[[-48.4,37.9],[-42.5,40.4],[-29.3,40.1]],railway:[[-45.3,-15.5],[-45.5,-1]]
 };
 const streetlife=(()=>{
- const {bell,chat,seated,move,settle,scene,herd,own,tiny,on,calm,facing,someone,away}=scenes.kit,sides=[-1,1],routes=[];
+ const {bell,chat,seated,move,swivel,settle,scene,herd,own,tiny,on,calm,facing,someone,away}=scenes.kit,sides=[-1,1],routes=[];
  // A default stance: weight on both feet, hands that speak with the voice.
  const idle=(f=()=>({}))=>c=>{const h=c.p.seat?seated(c.p):1.01,a=c.p.saying,{grip,...rest}=f(c,h,a);return {pitch:-.07,look:.02+.04*sin(4.6*c.t)*a,glance:.3*sin(.47*c.t+c.p.turnOf),...rest,grip:{...chat(c,h+(c.p.seat?.12:0),1),...grip}}};
  let count=0;const point=m=>m.slice(12,15);
@@ -9544,7 +9603,8 @@ const streetlife=(()=>{
   const path=strolls[line],len2=path.slice(1).map((p,i)=>Math.hypot((p[0]-path[i][0])*cos(p[1]/R),p[1]-path[i][1])),total=len2.reduce((a,b)=>a+b,0);
   const at=d=>{let k=0;d=clamp(d,0,total);while(k<len2.length-1&&d>len2[k])d-=len2[k++];const t=d/len2[k],a=path[k],b=path[k+1];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
   const w={d:total*.35,way:1,wait:0,go:1,at,total,cast};routes.push(w);
-  cast.forEach((p,i)=>{p.xz=at(w.d-i*gap);p.line=i*gap;settle(p)});
+  // The slower the walk, the shorter the step.
+  cast.forEach((p,i)=>{p.xz=at(w.d-i*gap);p.line=i*gap;p.stride=p.stride||clamp(.6+.56*speed/p.scale,.84,1.45);settle(p)});
   const step=dt=>{
    const lead=cast[0],talking=halt&&scenes.talk.scene&&scenes.talk.scene.cast===cast,blocked=mode&&cast.some(p=>away(p.n)<1.05&&dot(sub(player.n,p.n),p.forward)>0);
    if(w.wait>0){w.wait-=dt;if(w.wait<=0)w.way=-w.way}
@@ -9557,7 +9617,9 @@ const streetlife=(()=>{
     let yaw=facing((a-u)*cos(z/R),b-v);
     // A single walker turns to the listener while he speaks.
     if(talking&&cast.length===1){const q=sub(player.n,p.n),east=[p.n[1]/(Math.hypot(p.n[0],p.n[1])||1),-p.n[0]/(Math.hypot(p.n[0],p.n[1])||1),0];yaw=facing(dot(q,east),q[2]/max(.3,cos(z/R)))}
-    p.yaw+=angle(yaw-p.yaw)*calm(dt*6);p.phase+=TAU*speed*w.go*dt/(p.scale*(p.stride||1.38));p.weight=w.go;settle(p)
+    swivel(p,yaw,dt);
+    const shuffle=abs(p.swing)*(1-w.go);
+    p.phase+=TAU*speed*w.go*dt/(p.scale*p.stride)+.95*shuffle*dt;p.weight=max(w.go,min(.55,.3*shuffle));settle(p)
    }
    if(w.after)w.after(dt)
   };
@@ -9570,7 +9632,7 @@ const streetlife=(()=>{
   lone('umbrella','hills','Пані Стефа',.87,{build:2,style:6,hair:'c9c4ba',top:3,upper:'b86f8a',legs:3,lower:'4a5a6e',boots:1,shoe:3},['Парасольку взяла, щоб не було дощу. Працює.','У прогнозі сонце. У коліні дощ. Вірю коліну.','Сусідка каже, я песимістка. А я просто з парасолькою.'],{
    props:bind=>{rod([0,-.1,0],[0,.86,0],.012,'5c4436',5);for(let i=0;i<10;i++){const q=(i,r,y)=>[r*cos(i*PI/5),y,r*sin(i*PI/5)];tri([0,.9,0],q(i,.3,.8),q(i+1,.3,.8),i%2?'e8c65a':'c9573f');quad(q(i,.3,.8),q(i+1,.3,.8),q(i+1,.54,.62),q(i,.54,.62),i%2?'e8c65a':'c9573f')}bind('umbrella')},
    act:idle((c,h)=>{const m=local(.2,h+.18+.01*c.step,-.2,.06,0,-.1);c.part('umbrella',m);return {grip:{1:transform(m,[0,-.02,0])}}})},{speed:.72});
-  lone('runner','far','Бігун Макс',.97,{style:3,hair:'3a2b28',top:0,upper:'f2703f',legs:2,lower:'2f3d4c',shoe:1,beard:1},['Лікар сказав бігати. Куди, не сказав.','Першого дня я біг від проблем. Тепер вони теж у формі.','Годинник рахує кроки. Я рахую лавочки.'],{stride:2.1,act:idle((c,h,a)=>({pitch:-.16+.1*a,grip:{[-1]:[-.24,h+.12+.1*c.step,-.2-.2*c.step],...(a>.05?{}:{1:[.24,h+.12-.1*c.step,-.2+.2*c.step]})}}))},{speed:2.3,pause:2});
+  lone('runner','far','Бігун Макс',.97,{style:3,hair:'3a2b28',top:0,upper:'f2703f',legs:2,lower:'2f3d4c',shoe:1,beard:1},['Лікар сказав бігати. Куди, не сказав.','Першого дня я біг від проблем. Тепер вони теж у формі.','Годинник рахує кроки. Я рахую лавочки.'],{stride:1.95,quick:1,act:idle((c,h,a)=>({pitch:-.16+.1*a,grip:{[-1]:[-.24,h+.12+.1*c.step,-.2-.2*c.step],...(a>.05?{}:{1:[.24,h+.12-.1*c.step,-.2+.2*c.step]})}}))},{speed:2.3,pause:2});
   lone('gentleman','pokrovska','Пан Теодор',.93,{build:2,style:9,hair:'b9b5ae',beard:2,hat:2,cap:'d9cba6',top:3,upper:'8fa3a8',legs:1,lower:'5d564c',boots:1,shoe:3},['Гуляю без мети. У моєму віці це вже мета.','Вітаюся з усіма. Половину не знаю, але їм приємно.','Колись тут поспішав. Не пам’ятаю куди.'],{
    props:bind=>{rod([0,-.84,0],[0,0,0],.016,'4a3228',6);orb(0,.01,0,.028,.024,.028,'d9b25a',6,4);bind('cane')},act:idle((c,h)=>{const m=local(.25,.86+.05*max(0,c.step),-.16-.12*c.step,.2*c.step);c.part('cane',m);return {grip:{1:point(m)}}})},{speed:.68});
   lone('stroller','center','Мама Катруся',.88,{build:0,style:7,hair:'8a5236',top:1,upper:'f6f0df',accent:'d9705a',lower:'5a7696',shoe:0,eyes:1},['Тихо… Заснув. Тепер я можу стояти тут до вечора.','Йому вісім місяців. Мені сьогодні сто дев’ять.','Колискову співаю сорок хвилин. Першою засинаю я.'],{
@@ -9578,7 +9640,7 @@ const streetlife=(()=>{
     for(const s of sides){rod([.25,.42,s*.2],[.42,1.02,s*.17],.014,iron,4);for(const x of [-.22,.22]){turned(x,.13,s*.22,s,[[.13,-.03],[.13,0,rubber],[.09,.005,chrome],[0,.012,chrome]],10);rod([x,.13,s*.2],[0,.4,s*.17],.012,chrome,4)}}rod([.42,1.02,-.17],[.42,1.02,.17],.018,ink,6);bind('stroller')},
    act:idle((c,h,a)=>{c.part('stroller',local(0,0,-.84,0,-PI/2));return {look:-.14+.12*a,grip:a>.05?{[-1]:[-.14,1.02,-.42]}:{1:[.14,1.02,-.42],[-1]:[-.14,1.02,-.42]}}})},{speed:.75});
   lone('courier','south','Кур’єр Тарас',.96,{style:0,hair:'2f2826',hat:1,cap:'3f9a6a',top:0,upper:'f2c23e',legs:2,lower:'39434d',shoe:1},['Адреса: «біля літака». Літак знайшов. Чекаю на уточнення.','Піца ще тепла. Я теж.','Замовили сім супів і одну виделку. Думаю про цю людину весь день.'],{
-   props:bind=>{box(0,.24,.29,.42,.44,.36,'3f9a6a');box(0,.24,.475,.3,.2,.01,'f2c23e');for(const s of sides)rod([s*.12,.42,.12],[s*.13,.1,-.12],.02,'2f6f4e',5);bind('chest')}},{speed:1.35});
+   props:bind=>{box(0,.24,.29,.42,.44,.36,'3f9a6a');box(0,.24,.475,.3,.2,.01,'f2c23e');for(const s of sides){const q=[[.09,.42,.14],[.1,.484,.04],[.103,.47,-.045],[.108,.38,-.098],[.112,.24,-.106],[.136,.1,-.085],[.172,.06,0],[.15,.08,.12]];for(let i=1;i<q.length;i++)rod([s*q[i-1][0],q[i-1][1],q[i-1][2]],[s*q[i][0],q[i][1],q[i][2]],.0145,'2f6f4e',6)}bind('chest')}},{speed:1.35});
   lone('mushrooms','west','Панас із кошиком',.92,{build:2,style:0,hair:'8f8a80',beard:3,hat:2,cap:'8f7d52',top:4,upper:'5f7352',accent:'3f4f3a',legs:1,lower:'4d4a3c',boots:1,shoe:3},['Грибів нема. Зате знайшов тишу, повний кошик.','Ліс там. А я тут, бо він на обіді.','Один гриб таки був. Ми подивилися одне на одного й розійшлися.'],{
    props:bind=>{lathe(0,-.34,0,[[.09,0],[.15,.05],[.17,.17],[.16,.17]],'a9753f',12);for(const s of sides)rod([s*.16,-.18,0],[s*.07,0,0],.012,'8a5a34',4);rod([-.07,0,0],[.07,0,0],.012,'8a5a34',4);for(let i=0;i<5;i++)tri([0,-.2,0],[.13*cos(i*1.3),-.15,.13*sin(i*1.3)],[.13*cos(i*1.3+.6),-.15,.13*sin(i*1.3+.6)],'78ad66');bind('basket')},
    act:idle((c,h)=>{const m=local(-.32,h-.16,-.02+.1*c.step,.1*c.step);c.part('basket',m);return {grip:{[-1]:point(m)}}})},{speed:.7});
@@ -9586,7 +9648,7 @@ const streetlife=(()=>{
    props:bind=>{kerchief('e9d9a8','5f8f4a');bind('head');const c='5f8f9a';quad([-.3,.62,-.25],[.3,.62,-.25],[.22,.36,-.18],[-.22,.36,-.18],c);quad([-.3,.62,.35],[.3,.62,.35],[.22,.36,.24],[-.22,.36,.24],c);for(const s of sides)quad([s*.3,.62,-.25],[s*.3,.62,.35],[s*.22,.36,.24],[s*.22,.36,-.18],tint(c,.88));
     for(let i=0;i<9;i++)object(local(-.18+(i%3)*.18,.62+.07*floor(i/5),-.12+floor(i/3)*.16,0,i*.7),()=>{rod([-.15,0,0],[.15,0,0],.055,i%2?'6f9f4f':'9cc06a',7);orb(.15,0,0,.03,.03,.03,'d9cf8a',5,3)});
     for(const s of sides){rod([s*.2,.42,.25],[s*.22,.72,.95],.018,'8a5a34',5);rod([s*.18,.4,.2],[s*.18,.03,.32],.014,iron,4)}turned(.03,.15,-.36,1,[[.15,-.06],[.15,0,rubber],[.08,.005,'c9573f'],[0,.01,'c9573f']],12);bind('barrow')},
-   act:idle((c,h,a)=>{c.part('barrow',local(0,0,-1.0));return {pitch:-.1,grip:a>.05?{[-1]:[-.22,.72,-.1]}:{1:[.22,.72,-.1],[-1]:[-.22,.72,-.1]}}})},{speed:.62});
+   act:idle((c,h,a)=>{c.part('barrow',local(0,0,-1.0));return {pitch:-.1,grip:a>.05?{[-1]:[-.22,.79,-.12]}:{1:[.22,.79,-.12],[-1]:[-.22,.79,-.12]}}})},{speed:.62});
   lone('balloons','nezalezhnosti','Кульковий Жора',.96,{build:2,style:2,hair:'3a2c28',beard:2,top:1,upper:'ffffff',accent:'d9503f',lower:'3f5f8a',shoe:2},['Кулька «серце» тридцять. «Динозавр» теж серце, просто з зубами.','Одна вчора втекла. Бачили її над парком. Щаслива.','Тримаю двадцять мрій на одній нитці. Вітер не радий.'],{
    props:bind=>{for(let i=0;i<13;i++){const a=i*2.4,r=.1+.035*i,y=1.0+.075*(i%5)+.02*i,q=[r*cos(a),y,r*sin(a)];rod([0,0,0],q,.0028,'e9e4d4',3,.0028,false);const c=['e8604f','f7c93e','5fa8c9','ef8fb0','7fbf6a'][i%5];orb(q[0],q[1]+.13,q[2],.115,.14,.115,c,8,6);tri([q[0]-.02,q[1]-.02,q[2]],[q[0]+.02,q[1]-.02,q[2]],[q[0],q[1]+.01,q[2]],c)}bind('balloons')},
    act:idle((c,h)=>{const m=local(.24,h+.16,-.24,.05*sin(c.t),0,.06*sin(.8*c.t));c.part('balloons',m);return {look:.08,grip:{1:point(m)}}})},{speed:.6,r:3.6});
@@ -9599,12 +9661,12 @@ const streetlife=(()=>{
   // Sweeping: two steps forward, one leaf back.
   lone('sweeper','railway','Двірничка Раїса',.88,{build:2,style:3,hair:'a08c7a',top:6,upper:'e8782f',accent:'f6e27a',legs:0,lower:'4a5a6a',boots:1,shoe:3},['Я цей листок знаю. Він учора був біля аптеки.','Вітер працює без вихідних. Я теж.','Чисто там, де не смітять. А я там, де смітять.'],{
    props:bind=>{kerchief('5f9ab0','f3ecd8');bind('head');rod([0,.3,0],[0,-.8,0],.015,'a9753f',5);for(let i=-3;i<=3;i++)rod([i*.012,-.78,0],[i*.05,-1.16,.04*(i%2)],.012,'c9a24a',4,.02);bind('broom');for(let i=0;i<5;i++)tri([.16*sin(i*2),.015,.12*cos(i*2)],[.16*sin(i*2)+.07,.03,.12*cos(i*2)+.02],[.16*sin(i*2)+.03,.015,.12*cos(i*2)+.07],['d9a04a','8fae4f','c9703f'][i%3]);bind('leaves')},
-   act:idle((c,h,a)=>{const u=sin(2.6*c.t)*(1-a),m=local(.1+.2*u,h+.05,-.42,-.42,0,.42*u);c.part('broom',m);c.part('leaves',local(.05+.25*u,0,-1.02));return {pitch:-.2,twist:.24*u,look:-.16+.2*a,glance:.1*u,grip:{1:transform(m,[0,.1,0]),[-1]:transform(m,[0,-.24,0])}}})},{speed:.38,pause:4});
+   act:idle((c,h,a)=>{const u=sin(2.6*c.t)*(1-a),m=local(.03+.17*u,h+.07,-.38,-.42,0,.42*u);c.part('broom',m);c.part('leaves',local(.05+.25*u,0,-1.02));return {pitch:-.2,twist:.24*u,look:-.16+.2*a,glance:.1*u,grip:{1:transform(m,[0,.1,0]),[-1]:transform(m,[0,-.13,0])}}})},{speed:.38,pause:4});
  }
  // ---- A sofa looking for its floor
  function sofa(){
   middle=null;
-  const cast=[['Сеня',{build:2,style:3,hair:'4a3a30',beard:1,top:0,upper:'8fb0c0',lower:'4a5568',shoe:1},1],['Льоша',{build:1,style:2,hair:'7a4a30',top:6,upper:'d9705a',accent:'f3e6cc',lower:'5a5248',shoe:2},-1]].map(([name,look,k])=>folk(name,...strolls.sofa[0],0,.96,look,{act:idle((c,h,a)=>({pitch:-.07-.05*k,glance:-.35*a*k+.1*sin(c.t),grip:{1:[.27,h-.2,.24*k+.02],[-1]:[-.27,h-.2,.24*k+.02]}}))}));
+  const cast=[['Сеня',{build:2,style:3,hair:'4a3a30',beard:1,top:0,upper:'8fb0c0',lower:'4a5568',shoe:1},1],['Льоша',{build:1,style:2,hair:'7a4a30',top:6,upper:'d9705a',accent:'f3e6cc',lower:'5a5248',shoe:2},-1]].map(([name,look,k])=>folk(name,...strolls.sofa[0],0,.96,look,{act:idle((c,h,a)=>({pitch:-.07-.05*k,glance:-.35*a*k+.1*sin(c.t),grip:{1:[.27,h-.17,.2*k+.02],[-1]:[-.27,h-.17,.2*k+.02]}}))}));
   const w=stroll('sofa',cast,'sofa',{speed:.7,gap:2.5,r:4.2,rest:10,pause:5,scripts:[
    [[0,'Стій. Який поверх?'],[1,'П’ятий.'],[0,'А будинок?'],[1,'Ти ж казав, що знаєш.'],[0,'Я знав. На третьому поверсі ще знав.'],[1,'Може, тут поставимо й поживемо?'],[0,'Вид хороший.'],[1,'І сусіди не шумлять.']],
    [[1,'Важкий.'],[0,'То в ньому чужі спогади.'],[1,'Краще б подушки.'],[0,'Чуєш, там щось дзвенить.'],[1,'Якщо дрібні гроші, то наші.'],[0,'А якщо ключі?'],[1,'То ми заперли господарів.']]]});
@@ -9615,17 +9677,18 @@ const streetlife=(()=>{
  // ---- Kvass from a yellow barrel, and a queue
  function kvass(){
   const [x,z]=from(streetSpots.kvass),h=herd(()=>normal(x,z));
-  thing(h,x-.35,z-.55,0,()=>{
+  // The tap and the queue face the square and the big letters.
+  thing(h,x+.35,z+.55,PI,()=>{
    const c='f2c23e';rod([-.95,.98,0],[.95,.98,0],.5,c,20);for(const s of sides){rod([s*.95,.98,0],[s*1.05,.98,0],.5,tint(c,.9),20,.36);rod([s*.55,.98,0],[s*.6,.98,0],.51,'c98f2a',20)}box(0,.4,0,1.9,.08,.5,iron);
    for(const s of sides){roadWheel(0,.27,s*.52,s,.27,.16,{rim:'d5d9d3',n:14});}
    for(const s of sides)object(local(0,1.02,s*.505,0,s>0?0:PI),()=>label('КВАС',0,0,.004,.36,'b8382f'));
    rod([1.0,.42,0],[1.7,.36,0],.04,iron,6);rod([1.55,.4,0],[1.55,.02,0],.03,iron,5);cyl(-.4,1.52,0,.13,.08,iron,10);rod([-.7,.62,.4],[-.7,.62,.6],.025,chrome,6);rod([-.7,.62,.6],[-.7,.54,.6],.02,chrome,6);rod([-.74,.66,.52],[-.66,.66,.52],.012,'b8382f',4);
    box(-.72,.36,.72,.56,.05,.36,'e9e2d0');for(const s of sides)rod([-.72+s*.22,.34,.72],[-.72+s*.22,.02,.72],.018,iron,4);for(let i=0;i<4;i++)cyl(-.9+i*.12,.44,.72,.035,.1,i%2?'c98a4a':'e6efec',8,.04)
-  });block(x-.35,z-.55,2.2,1.1,1.5);
-  const cast=[folk('Продавчиня Тамара',x-1.55,z+.46,facing(1,.1),.9,{build:2,style:6,hair:'b98a4a',top:0,upper:'f7f5ee',legs:3,lower:'f0ece0',shoe:1,face:2},{act:idle((c,h,a)=>{const pour=bell(c.t%6,1,3)*(1-a);return {glance:-.2,look:-.16*pour,grip:{1:[.26-.05*pour,h-.02-.12*pour+.3*a,-.34],[-1]:[-.1,h-.02,-.34]}}})}),
-   folk('Борис Іванович',x-.55,z+1.02,facing(-.8,-.6),.93,{build:2,style:9,hair:'a8a39a',beard:2,top:3,upper:'d9d2b8',legs:2,lower:'7a705c',boots:0,shoe:2,glasses:1}),
-   folk('Інна',x+.35,z+1.25,facing(-1,-.1),.88,{build:0,style:5,hair:'4a2f28',top:0,upper:'7fbfae',legs:3,lower:'f0d9a8',shoe:0,glasses:3})];
-  scene({id:'kvass',cast,n:()=>normal(x-.4,z+.5),r:4.6,scripts:[
+  });block(x+.35,z+.55,2.2,1.1,1.5);
+  const cast=[folk('Продавчиня Тамара',x+1.55,z-.46,facing(-1,-.1),.9,{build:2,style:6,hair:'b98a4a',top:0,upper:'f7f5ee',legs:3,lower:'f0ece0',shoe:1,face:2},{act:idle((c,h,a)=>{const pour=bell(c.t%6,1,3)*(1-a);return {glance:-.2,look:-.16*pour,grip:{1:[.26-.05*pour,h-.02-.12*pour+.3*a,-.34],[-1]:[-.1,h-.02,-.34]}}})}),
+   folk('Борис Іванович',x+.55,z-1.02,facing(.8,.6),.93,{build:2,style:9,hair:'a8a39a',beard:2,top:3,upper:'d9d2b8',legs:2,lower:'7a705c',boots:0,shoe:2,glasses:1}),
+   folk('Інна',x-.35,z-1.25,facing(1,.1),.88,{build:0,style:5,hair:'4a2f28',top:0,upper:'7fbfae',legs:3,lower:'f0d9a8',shoe:0,glasses:3})];
+  scene({id:'kvass',cast,n:()=>normal(x+.4,z-.5),r:4.6,scripts:[
    [[2,'Хто останній?'],[1,'Я.'],[2,'А ви за ким?'],[1,'Я принципово. Я просто останній.'],[0,'Великий чи малий?'],[2,'А в чому різниця?'],[0,'За великим встигаєш подумати.'],[2,'Тоді малий. Я сьогодні вже думала.']],
    [[2,'Він холодний?'],[0,'Як мій колишній.'],[2,'То мені два.'],[1,'А у вас колишній теж хлібний?'],[0,'Ні. Він тільки обіцяв.'],[1,'Налийте й мені. За чесність.']]]})
  }
@@ -9636,7 +9699,7 @@ const streetlife=(()=>{
    object(local(1.25,0,-.75),()=>{for(let i=0;i<8;i++)orb(.22*cos(i*2.4),.1+.05*(i%3),.2*sin(i*2.4),.26,.2,.24,i%2?'8a5c3a':'6f4a30',6,4,0)})});
   thing(h,x-1.5,z-1.0,.4,()=>{lathe(0,.03,0,[[.16,0],[.12,.04],[.03,.5],[0,.5]],i=>i===2?'f2703f':'f2703f',10);cyl(0,.26,0,.098,.1,milk,10,.082);box(0,.015,0,.36,.03,.36,ink)});
   const dig={props:bind=>{shovel();bind('shovel')}},lean=idle((c,h,a)=>{const m=local(.06,h+.06,-.34,.04);c.part('shovel',m);return {pitch:-.13,look:-.14+.16*a,grip:{1:a>.05?chat(c,h,1)[1]:transform(m,[.03,.09,0]),[-1]:transform(m,[-.03,.08,0])}}}),vest={top:6,accent:'f6e27a',upper:'e8782f',legs:1,lower:'4a5058',boots:1,shoe:3};
-  const cast=[folk('Гриша',x,z,facing(.3,1),.95,{...vest,build:1,style:0,hair:'5a4030',hat:1,cap:'e8782f'},{...dig,lift:-.72,sunk:true,act:idle((c,h,a)=>{const u=c.t%2.6,down=bell(u,.2,.9,.4)*(1-a),up=bell(u,1.4,1.9,.35)*(1-a),m=local(.1+.25*up,h+.1+.3*up-.05*down,-.36,.5-.9*up,0,-.3*up);c.part('shovel',m);return {pitch:-.16-.3*down,look:-.1+.35*a,twist:-.3*up,grip:{1:transform(m,[0,.05,0]),[-1]:transform(m,[0,-.36,0])}}})}),
+  const cast=[folk('Гриша',x,z,facing(.3,1),.95,{...vest,build:1,style:0,hair:'5a4030',hat:1,cap:'e8782f'},{...dig,lift:-.72,sunk:true,act:idle((c,h,a)=>{const u=c.t%2.6,down=bell(u,.2,.9,.4)*(1-a),up=bell(u,1.4,1.9,.35)*(1-a),m=local(.04+.17*up,h+.12+.26*up-.05*down,-.33,.5-.9*up,0,-.3*up);c.part('shovel',m);return {pitch:-.16-.3*down,look:-.1+.35*a,twist:-.3*up,grip:{1:transform(m,[0,.05,0]),[-1]:transform(m,[0,-.25,0])}}})}),
    folk('Василич',x-1.25,z+.7,facing(1,-.5),.94,{...vest,build:2,style:3,hair:'9a948a',beard:2},{...dig,act:lean}),folk('Едік',x+1.2,z+.75,facing(-1,-.5),.97,{...vest,build:0,style:7,hair:'8a5236',glasses:3},{...dig,act:lean})];
   scene({id:'pit',cast,n:()=>normal(x,z+.4),r:4.6,scripts:[
    [[1,'Глибше бери.'],[2,'І ширше.'],[0,'Може, хтось спуститься й покаже?'],[1,'Ми показуємо зверху. Звідси видно перспективу.'],[0,'І що там, у перспективі?'],[2,'Обід.'],[0,'А що ми взагалі шукаємо?'],[1,'Учорашню лопату.']],
@@ -9750,7 +9813,7 @@ const streetlife=(()=>{
  // ---- Yoga for beginners
  function yoga(){
   const [x,z]=from(streetSpots.yoga),h=herd(()=>normal(x,z));thing(h,x,z,0,()=>{for(const [u,v,c] of [[0,-1.15,'c9607a'],[-.85,.65,'5f9aae'],[.85,.65,'8aa85a']]){box(u,.02,v,.6,.02,1.5,c);rod([u-.3,.04,v+.75],[u+.3,.04,v+.75],.03,tint(c,.85),7)}});
-  const tree=wobble=>c=>{const a=c.p.saying,w=wobble*sin(2.3*c.t);return {hip:.975,feet:s=>s<0?[-.07,.092,0]:[.15,.6+.03*w,-.05,-.5],pole:s=>s>0?[1,.15,-.25]:[-.13,0,-1],pitch:0,look:.03,glance:.3*w,grip:{1:[.1+.25*w*w,1.86-.5*a,-.08-.25*a],[-1]:[-.1-.25*w*w,1.86,-.08]}}};
+  const tree=wobble=>c=>{const a=c.p.saying,w=wobble*sin(2.3*c.t);return {hip:.975,feet:s=>s<0?[-.07,.092,0]:[.15,.6+.03*w,-.05,-.5],pole:s=>s>0?[1,.15,-.25]:[-.13,0,-1],pitch:0,look:.03,glance:.3*w,fold:s=>[s,-.12,.3],grip:{1:[.1+.25*w*w,1.86-.5*a,-.08-.25*a],[-1]:[-.1-.25*w*w,1.86,-.08]}}};
   const cast=[folk('Інструкторка Дана',x,z-1.15,facing(0,1),.9,{build:0,style:7,hair:'5a3428',top:0,upper:'7f6fae',legs:0,lower:'3f3f5a',shoe:1},{act:tree(.12)}),
    folk('Валера',x-.85,z+.7,facing(0,-1),.96,{build:2,style:3,hair:'6b5544',beard:1,top:0,upper:'e9e4d8',legs:2,lower:'46566a',shoe:1},{act:tree(1)}),
    folk('Гена',x+.85,z+.7,facing(0,-1),.94,{build:2,style:9,hair:'8a8279',beard:3,top:1,upper:'ffffff',accent:'3f6fa0',legs:2,lower:'5a5248',shoe:2},{act:c=>{const a=c.p.saying;return {hip:.36,back:.1,feet:s=>[s*.2,.092,-.08],pole:s=>[s*.8,.4,-1],pitch:-.14,look:.12,glance:.2*sin(.8*c.t),grip:{[-1]:[-.24,.56,-.34],1:[.24,.56+.3*a,-.34]}}}})];
@@ -9796,7 +9859,7 @@ const streetlife=(()=>{
 
 // The town after dark: a map of all lamps, halos, garlands, a night sky and
 // what the neighbours say when the street lights come on.
-const dusk={level:0,want:0,map:null,ready:false,work:null,sparks:[],lamps:[],
+const dusk={beams:0,level:0,want:0,map:null,ready:false,work:null,sparks:[],lamps:[],
  beamAt:new Float32Array(12).fill(.001),beamTo:new Float32Array(12).fill(1),beamTint:new Float32Array(9),glow:null};
 const lampW=768,lampH=768;
 // ---- One map for all standing lights ---------------------------------------
@@ -9908,7 +9971,11 @@ function spark(pose,p,c,r=.3,{twinkle=0,phase=0,reach=30,shine=1}={}){
   const m=pose&&pose();if(pose&&!m)return null;const q=m?transform(m,p):p;if(cam.walk>.6&&len(sub(q,cam.eye))>reach)return null;
   const k=shine*(twinkle?.55+.45*sin(time*twinkle+phase):1);return [...q,r,t[0]*k,t[1]*k,t[2]*k]})
 }
-function beam(slot,at,to,reach,cone,c,k){dusk.beamAt.set([...at,reach],slot*4);dusk.beamTo.set([...to,cone],slot*4);dusk.beamTint.set(c.map(v=>v*k),slot*3)}
+function beam(at,to,reach,cone,c,k){
+ // A light that ends far from the hero costs nothing.
+ if(len(sub(at,mul(player.n,R)))>reach+(quality.rich?26:15))return;
+ const i=dusk.beams++;dusk.beamAt.set([...at,reach],i*4);dusk.beamTo.set([...to,cone],i*4);dusk.beamTint.set(c.map(v=>v*k),i*3)
+}
 // ---- What people hang up ---------------------------------------------------
 const bulbs=['ffd15c','ff6b5e','6fd0ff','8fe07a','ff9ad0'];
 const nightlife=(()=>{
@@ -9967,7 +10034,7 @@ const nightlife=(()=>{
   dusk.lamps.push({p:add(best.p,out,D+1.1),c:[1,.72,.6],r:4.4,k:.85});
   const spot=add(add(best.p,out,.44),n,0),q=unit(spot),x=R*atan2(q[0],q[1]),z=R*Math.asin(q[2]),east=[cos(x/R),-sin(x/R),0],south=cross(east,q),yaw=atan2(-dot(out,east),-dot(out,south));
   const p=someone('Пан Валентин',x,z,yaw,.92,{build:2,style:3,hair:'d5d2cb',beard:3,hat:3,cap:'c8372f',top:1,upper:'ffffff',accent:'c8372f',legs:2,lower:'3f7f5a',shoe:2,carry:2,face:2},{still:true,
-   props:bind=>{const f='fbfbf6';for(let i=0;i<12;i++)orb(.155*cos(i*PI/6),.145,.012+.16*sin(i*PI/6),.045,.04,.045,f,5,3);orb(0,.39,.02,.055,.055,.055,f,6,4);bind('head');rod([0,-.09,0],[0,.09,0],.012,'d9b25a',5);for(let i=0;i<7;i++)rod([0,.09,0],[.07*cos(i*.9),.2,.07*sin(i*.9)],.004,shining('fff0a0'),3,.004,false);bind('sparkler')},
+   props:bind=>{const f='fbfbf6';for(let i=0;i<16;i++)orb(.146*cos(i*PI/8),.182,.014+.152*sin(i*PI/8),.036,.03,.036,f,7,5);orb(0,.39,.02,.055,.055,.055,f,6,4);bind('head');rod([0,-.09,0],[0,.09,0],.012,'d9b25a',5);for(let i=0;i<7;i++)rod([0,.09,0],[.07*cos(i*.9),.2,.07*sin(i*.9)],.004,shining('fff0a0'),3,.004,false);bind('sparkler')},
    act:c=>{const h=1.01,a=c.p.saying,w=local(.3,h+.36+.05*sin(3*c.t),-.24);c.part('sparkler',w);return {pitch:-.05,look:-.18*a+.02,glance:.35*sin(.5*c.t),grip:{1:w.slice(12,15),...chat(c,h,-1)}}}});
   p.lift=len(spot)-R-p.floor;spark(()=>p.joints.sparkler,[0,.2,0],'fff0a0',.42,{twinkle:17,reach:26});
   scene({id:'newyear',cast:[p],n:()=>unit(add(best.p,out,2.3)),r:5.2,rest:6,scripts:[['Гірлянду не знімаю. Пів року минуло, ще пів, і вона знову вчасно.'],['Ялинка штучна. Настрій справжній.'],['Сусіди спершу сміялися. Тепер звіряють за мною грудень.'],['Сніговик з вати. Це єдиний у місті, хто не скаржиться на спеку.']].map(([l])=>[[0,l]]),
@@ -9997,9 +10064,10 @@ const nightlife=(()=>{
  }
  // The torch of the hero, the headlights and the watchman's lamp.
  function beams(){
-  const h=mul(player.n,R+player.floor+player.jump+1.05),d=unit(add(player.dir,player.n,-.16));beam(0,h,d,mode?7.5:.001,.80,[1,.95,.80],.72);
-  const m=trolleyPose(trolleyDistance);beam(1,transform(m,[3.1,.75,0]),unit(add(m.slice(0,3),m.slice(4,7),-.09)),11,.86,[1,.92,.70],1.1);
-  const j=watch&&!watch.hidden&&watch.joints.torch;if(j)beam(2,j.slice(12,15),mul(unit(j.slice(8,11)),-1),8,.90,[1,.95,.78],1);else beam(2,[0,0,0],Y,.001,1,[0,0,0],0)
+  dusk.beams=0;
+  if(mode){const h=mul(player.n,R+player.floor+player.jump+1.05),d=unit(add(player.dir,player.n,-.16));beam(h,d,7.5,.80,[1,.95,.80],.72)}
+  const m=trolleyPose(trolleyDistance);beam(transform(m,[3.1,.75,0]),unit(add(m.slice(0,3),m.slice(4,7),-.09)),11,.86,[1,.92,.70],1.1);
+  const j=watch&&!watch.hidden&&watch.joints.torch;if(j)beam(j.slice(12,15),mul(unit(j.slice(8,11)),-1),8,.90,[1,.95,.78],1)
  }
  function build(){dusk.lamps=gatherLamps();garlands();newYear();watchman();campLamps();movingLights()}
  return {build,beams,get watch(){return watch},get party(){return party}}
@@ -10065,10 +10133,8 @@ function nightSky(pen,w,h,k){
 // The day goes by itself while you walk: afternoon, sunset, night, dawn.
 // The button hurries the clock on to the next evening or the next morning.
 const dayParts={sunset:180,night:240,dawn:390,end:440};
-// Day, sunset, night and dawn take 16 seconds each, so that even a short visit
-// sees them all. The clock counts its own, finer units. Half of the day goes to
-// the morning light on its way round the town, or the shadows would race.
-const dayPace=c=>c<34?34/8:c<dayParts.sunset?146/8:c<dayParts.night?60/16:c<dayParts.dawn?150/16:50/16;
+// One unit of the clock is a second on foot, a whole day takes a little over
+// seven minutes.
 // Direction of light: the angle from west towards south and the height.
 const noonSun=[atan2(.41,.76),atan2(.846,Math.hypot(.76,.41))],westSun=.06,northMoon=-1.8,eastSun=-3.58;
 function heaven(c){
@@ -10144,7 +10210,7 @@ function skipHours(){if(!softened())dusk.rush=dusk.rush?(dusk.rush==='night'?'da
 function advanceClock(dt){
  if(softened())return 0;
  if(!dusk.rush&&(!mode||closet.open))return readSky();
- const {sunset,night,dawn,end}=dayParts,from=dusk.clock;let c=from+dt*(dusk.rush?12:dayPace(from));
+ const {sunset,night,dawn,end}=dayParts,from=dusk.clock;let c=from+dt*(dusk.rush?12:1);
  if(dusk.rush){
   // Nothing changes in the middle of the day or of the night: leap over it.
   if(from<night&&c>=night){if(dusk.rush==='night'){c=night;dusk.rush=''}else c=dawn}
@@ -10811,7 +10877,7 @@ function openPanel(k,title,content){
 bindCloset();
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>Поки гуляєш, день сам переходить у вечір, ніч і світанок. Коло триває трохи більше хвилини. Не хочеш чекати, натисни кнопку з місяцем чи сонцем або клавішу N.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч. Футболка поруч із меню відкриває гардероб.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка вгорі або клавіша G будь-коли відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>Поки гуляєш, день сам переходить у вечір, ніч і світанок. Коло триває трохи більше семи хвилин. Не хочеш чекати, натисни кнопку з місяцем чи сонцем або клавішу N.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч. Футболка поруч із меню відкриває гардероб.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка вгорі або клавіша G будь-коли відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
 $('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p>'+snapshotFigure(n)+'<hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;

@@ -34,14 +34,26 @@ float outside(float m,float x,float y,float z,float qx,float qy,float qz,float k
    if(sleeves<.5&&u>shoulder-.012+.2*max(0.,1.4-y)&&(y>1.355||u>side))cut=max(cut,along-.2);
    if(open>.5&&z<.03)cut=max(cut,front(v)-u);
   }
+  if(m==4.){
+   // Of the plain shirt under an open one only the strip in the opening is seen.
+   float lap=v>.44?u-.1:z<.03?u-front(v)-.045:1.;
+   cut=max(cut,lap);
+  }
   return cut;
  }
  if(m==5.){
-  if(legs==2.)return .57+.02*x-y;
-  if(legs==3.)return .565-y;
-  return legs==1.?.115-y:.14-y;
+  float tucked=y-1.06-max(hem,-.07);
+  if(legs==2.)return max(tucked,.57+.02*x-y);
+  if(legs==3.)return max(tucked,.565-y);
+  return max(tucked,legs==1.?.115-y:.14-y);
  }
  if(m==8.)return hat==1.?.17-qy:hat==3.?.158+.02*qz-qy:-1.;
+ if(m==0.&&qy<-.06){
+  // Skin under sleeves and trousers.
+  if(legs==2.&&y<.9&&y>.61)return 1.;
+  float along=(u-shoulder)*${sin(tailor.size.spread).toFixed(5)}+(1.439-y)*${cos(tailor.size.spread).toFixed(5)};
+  if(sleeves<.5&&y>1.05&&u>shoulder-.09&&along<.15)return 1.;
+ }
  if(m==0.||m==10.){
   // The fine middle of the face takes the place of the coarse one.
   float inner=max(abs(qx)-.044,max(qz+.071,qy-.15));
@@ -261,7 +273,7 @@ void main(){
  }
  if(m==7&&look[6]>.5&&look[6]<1.5&&cut.z>.3){vec2 g=vec2(x,y-1.15);col=mix(col,col*.72,on(abs(max(abs(g.x)-.085,abs(g.y)-.058))-.002));col=mix(col,vec3(.95,.76,.36),on(max(abs(g.x)-.008,abs(g.y-.045)-.014)));}
  // The lining shows through a neckline or a sleeve.
- if(within>.5&&m!=0){col*=.62;n=-n;}
+ if(within>.5&&m!=0){col*=m==5&&look[1]>2.5?.84:.62;n=-n;}
  // Light in two flat tones. A face is lit as a whole, not nose by nose.
  // The light on a face follows a plain ball, not every bump of a nose or a lip.
  vec3 facing=n;
@@ -279,6 +291,7 @@ void main(){
    shade=min(shade,.25*(texture(walkerMap,at+vec3(e.x,.4*e.y,0))+texture(walkerMap,at+vec3(-.4*e.x,e.y,0))+texture(walkerMap,at+vec3(-e.x,-.4*e.y,0))+texture(walkerMap,at+vec3(.4*e.x,-e.y,0))));
   }
  }
+ shade=mix(shade,.5,still);
  // One clean border between light and shade, a pixel or two wide.
  float w=clamp(fwidth(nl),.004,.05);
  float sun=smoothstep(.02-w,.02+w,nl)*smoothstep(.36,.64,shade);
@@ -313,10 +326,11 @@ function figurePrograms(){return figureKit||(figureKit={plain:program(figureVS,f
 function shares(w,i){const b=[0,1,2,3].map(k=>Math.round(w[i+k]*255));b[0]=255-b[1]-b[2]-b[3];return b}
 // The same points joined into fewer and larger triangles. Points of one colour
 // inside a small cube become one; the outline stays, the count falls four times.
-function thinned({p,m,i},cube=.05){
+function thinned({p,m,i},cube=.05,plain=false){
  const lead=new Map(),as=new Uint32Array(m.length),out=[];
  for(let v=0;v<m.length;v++){
-  const k=(((floor(p[v*3]/cube)+64)*256+floor(p[v*3+1]/cube)+64)*256+floor(p[v*3+2]/cube)+64)*16+m[v],a=lead.get(k);
+  // Glasses and the middle of the face keep their shape from afar.
+  const c=plain?cube:m[v]===9?.019:m[v]===10||m[v]===0&&p[v*3+1]>1.55?.024:cube,k=(((floor(p[v*3]/c)+128)*512+floor(p[v*3+1]/c)+128)*512+floor(p[v*3+2]/c)+128)*16+m[v],a=lead.get(k);
   if(a===undefined){lead.set(k,v);as[v]=v}else as[v]=a
  }
  for(let t=0;t<i.length;t+=3){const a=as[i[t]],b=as[i[t+1]],c=as[i[t+2]];if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}
@@ -335,8 +349,9 @@ function uploadFigure(b){
  gl.bindVertexArray(b.vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,b.store[0]);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.store[1]);
- const light=b.owner?thinned(b.figure):[],both=count>65535?new Uint32Array(i.length+light.length):new Uint16Array(i.length+light.length);both.set(i);both.set(light,i.length);
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,both,gl.STATIC_DRAW);b.type=count>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=i.length;b.light=light.length;
+ // A third version for shadows and for the far end of the street.
+ const light=b.owner?thinned(b.figure):[],mere=b.owner?thinned(b.figure,.062,true):[],all=i.length+light.length+mere.length,both=count>65535?new Uint32Array(all):new Uint16Array(all);both.set(i);both.set(light,i.length);both.set(mere,i.length+light.length);
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,both,gl.STATIC_DRAW);b.type=count>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=i.length;b.light=light.length;b.mere=mere.length;
  for(const k of [0,1,2,3,4])gl.enableVertexAttribArray(k);
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,28,12);
  gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,28,16);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,28,20);
@@ -363,8 +378,8 @@ function drawFigure(b,p,plain=true){
   gl.uniform3fv(p['dye[0]'],b.figure.dye);gl.uniform1f(p.isHero,+!b.owner)
  }
  // Light from nine steps away; the shadow map can take it even closer.
- const far=b.light&&(b.owner.away||0)>(plain?quality.near:4);
- gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,far?b.light:b.n,b.type,far?b.n*(b.type===gl.UNSIGNED_INT?4:2):0)
+ const away=b.light?b.owner.away||0:0,step=away>(plain?quality.near*1.7:4)?2:away>quality.near?1:0;
+ gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,[b.n,b.light,b.mere][step],b.type,[0,b.n,b.n+b.light][step]*(b.type===gl.UNSIGNED_INT?4:2))
 }
 
 // A person among the moving things. The canvas renderer has no shaders, so

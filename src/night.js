@@ -1,6 +1,6 @@
 // The town after dark: a map of all lamps, halos, garlands, a night sky and
 // what the neighbours say when the street lights come on.
-const dusk={level:0,want:0,map:null,ready:false,work:null,sparks:[],lamps:[],
+const dusk={beams:0,level:0,want:0,map:null,ready:false,work:null,sparks:[],lamps:[],
  beamAt:new Float32Array(12).fill(.001),beamTo:new Float32Array(12).fill(1),beamTint:new Float32Array(9),glow:null};
 const lampW=768,lampH=768;
 // ---- One map for all standing lights ---------------------------------------
@@ -112,7 +112,11 @@ function spark(pose,p,c,r=.3,{twinkle=0,phase=0,reach=30,shine=1}={}){
   const m=pose&&pose();if(pose&&!m)return null;const q=m?transform(m,p):p;if(cam.walk>.6&&len(sub(q,cam.eye))>reach)return null;
   const k=shine*(twinkle?.55+.45*sin(time*twinkle+phase):1);return [...q,r,t[0]*k,t[1]*k,t[2]*k]})
 }
-function beam(slot,at,to,reach,cone,c,k){dusk.beamAt.set([...at,reach],slot*4);dusk.beamTo.set([...to,cone],slot*4);dusk.beamTint.set(c.map(v=>v*k),slot*3)}
+function beam(at,to,reach,cone,c,k){
+ // A light that ends far from the hero costs nothing.
+ if(len(sub(at,mul(player.n,R)))>reach+(quality.rich?26:15))return;
+ const i=dusk.beams++;dusk.beamAt.set([...at,reach],i*4);dusk.beamTo.set([...to,cone],i*4);dusk.beamTint.set(c.map(v=>v*k),i*3)
+}
 // ---- What people hang up ---------------------------------------------------
 const bulbs=['ffd15c','ff6b5e','6fd0ff','8fe07a','ff9ad0'];
 const nightlife=(()=>{
@@ -171,7 +175,7 @@ const nightlife=(()=>{
   dusk.lamps.push({p:add(best.p,out,D+1.1),c:[1,.72,.6],r:4.4,k:.85});
   const spot=add(add(best.p,out,.44),n,0),q=unit(spot),x=R*atan2(q[0],q[1]),z=R*Math.asin(q[2]),east=[cos(x/R),-sin(x/R),0],south=cross(east,q),yaw=atan2(-dot(out,east),-dot(out,south));
   const p=someone('Пан Валентин',x,z,yaw,.92,{build:2,style:3,hair:'d5d2cb',beard:3,hat:3,cap:'c8372f',top:1,upper:'ffffff',accent:'c8372f',legs:2,lower:'3f7f5a',shoe:2,carry:2,face:2},{still:true,
-   props:bind=>{const f='fbfbf6';for(let i=0;i<12;i++)orb(.155*cos(i*PI/6),.145,.012+.16*sin(i*PI/6),.045,.04,.045,f,5,3);orb(0,.39,.02,.055,.055,.055,f,6,4);bind('head');rod([0,-.09,0],[0,.09,0],.012,'d9b25a',5);for(let i=0;i<7;i++)rod([0,.09,0],[.07*cos(i*.9),.2,.07*sin(i*.9)],.004,shining('fff0a0'),3,.004,false);bind('sparkler')},
+   props:bind=>{const f='fbfbf6';for(let i=0;i<16;i++)orb(.146*cos(i*PI/8),.182,.014+.152*sin(i*PI/8),.036,.03,.036,f,7,5);orb(0,.39,.02,.055,.055,.055,f,6,4);bind('head');rod([0,-.09,0],[0,.09,0],.012,'d9b25a',5);for(let i=0;i<7;i++)rod([0,.09,0],[.07*cos(i*.9),.2,.07*sin(i*.9)],.004,shining('fff0a0'),3,.004,false);bind('sparkler')},
    act:c=>{const h=1.01,a=c.p.saying,w=local(.3,h+.36+.05*sin(3*c.t),-.24);c.part('sparkler',w);return {pitch:-.05,look:-.18*a+.02,glance:.35*sin(.5*c.t),grip:{1:w.slice(12,15),...chat(c,h,-1)}}}});
   p.lift=len(spot)-R-p.floor;spark(()=>p.joints.sparkler,[0,.2,0],'fff0a0',.42,{twinkle:17,reach:26});
   scene({id:'newyear',cast:[p],n:()=>unit(add(best.p,out,2.3)),r:5.2,rest:6,scripts:[['Гірлянду не знімаю. Пів року минуло, ще пів, і вона знову вчасно.'],['Ялинка штучна. Настрій справжній.'],['Сусіди спершу сміялися. Тепер звіряють за мною грудень.'],['Сніговик з вати. Це єдиний у місті, хто не скаржиться на спеку.']].map(([l])=>[[0,l]]),
@@ -201,9 +205,10 @@ const nightlife=(()=>{
  }
  // The torch of the hero, the headlights and the watchman's lamp.
  function beams(){
-  const h=mul(player.n,R+player.floor+player.jump+1.05),d=unit(add(player.dir,player.n,-.16));beam(0,h,d,mode?7.5:.001,.80,[1,.95,.80],.72);
-  const m=trolleyPose(trolleyDistance);beam(1,transform(m,[3.1,.75,0]),unit(add(m.slice(0,3),m.slice(4,7),-.09)),11,.86,[1,.92,.70],1.1);
-  const j=watch&&!watch.hidden&&watch.joints.torch;if(j)beam(2,j.slice(12,15),mul(unit(j.slice(8,11)),-1),8,.90,[1,.95,.78],1);else beam(2,[0,0,0],Y,.001,1,[0,0,0],0)
+  dusk.beams=0;
+  if(mode){const h=mul(player.n,R+player.floor+player.jump+1.05),d=unit(add(player.dir,player.n,-.16));beam(h,d,7.5,.80,[1,.95,.80],.72)}
+  const m=trolleyPose(trolleyDistance);beam(transform(m,[3.1,.75,0]),unit(add(m.slice(0,3),m.slice(4,7),-.09)),11,.86,[1,.92,.70],1.1);
+  const j=watch&&!watch.hidden&&watch.joints.torch;if(j)beam(j.slice(12,15),mul(unit(j.slice(8,11)),-1),8,.90,[1,.95,.78],1)
  }
  function build(){dusk.lamps=gatherLamps();garlands();newYear();watchman();campLamps();movingLights()}
  return {build,beams,get watch(){return watch},get party(){return party}}
