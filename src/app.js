@@ -125,8 +125,8 @@ function toggleMenu(open=!menuOpen){
  $('#menuSound').textContent=$('#sound').getAttribute('aria-pressed')==='true'?'увімкнено':'вимкнено'
 }
 $('#menu').onclick=()=>toggleMenu();
-$('#night').onclick=()=>setNight(!dusk.want);if(softened())$('#night').hidden=true;
-try{if(localStorage.getItem('bakhmut-night'))setNight(true)}catch(e){}
+$('#night').onclick=skipHours;if(softened())$('#night').hidden=true;
+try{if(localStorage.getItem('bakhmut-night')&&!softened()){dusk.clock=dayParts.night;readSky()}}catch(e){}
 $('#sheet').onclick=e=>{
  const act=e.target.closest?.('[data-act]')?.dataset.act;if(!act)return;
  $('#'+act).click();toggleMenu(act==='sound')
@@ -148,7 +148,7 @@ function openPanel(k,title,content){
 bindCloset();
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч. Футболка поруч із меню відкриває гардероб.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка вгорі або клавіша G будь-коли відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>Поки гуляєш, день сам переходить у вечір, ніч і світанок. Коло триває трохи більше семи хвилин. Не хочеш чекати, натисни кнопку з місяцем чи сонцем або клавішу N.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч. Футболка поруч із меню відкриває гардероб.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка вгорі або клавіша G будь-коли відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
 $('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p>'+snapshotFigure(n)+'<hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;
@@ -175,9 +175,10 @@ $('#sound').onclick=async()=>{
 function soundscape(){
  if(!volume||$('#sound').getAttribute('aria-pressed')!=='true')return;
  waterGain.gain.setTargetAtTime(mode?.19*clamp(1-len(sub(notes[1].p,player.n))*R/12):0,audio.currentTime,.16);
- if(time>birdAt){
+ if(time>birdAt&&dusk.level>.5)birdAt=time+nightVoices();
+ else if(time>birdAt){
    let f=rand(2100,3100);tone(f,f*1.42,.14,.055);tone(f*1.38,f*.91,.16,.044,.13);tone(f,f*1.21,.11,.025,.31);
-   birdAt=time+rand(2.1,6.55)
+   birdAt=time+rand(2.1,6.55)*(dusk.part==='morning'?.5:dusk.part==='evening'?1.5:1)
  }
  if(memory===0&&time-chimesAt>38)chime()
 }
@@ -192,8 +193,7 @@ const cloudShapes=[0,1,2,3,4].map(i=>{
  return [ring(0,0,.78,.2,q,84),ring(.98+.1*sin(q),-.09,.17,.045,q+1,34),ring(-.93,.11+.03*sin(q*2),.21,.05,q+2.4,38),ring(.36,.33,.12,.032,q+4,26),ring(1.26,.05,.06,.02,q+5,16)]
 });
 function drawSky(){
- const w=sky.width,h=sky.height,k=dusk.level;pen.clearRect(0,0,w,h);if(k)nightSky(pen,w,h,k);
- const inked=(day,night)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),a=p(day),b=p(night);return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join()+')'};
+ const w=sky.width,h=sky.height,k=dusk.level;pen.clearRect(0,0,w,h);twilightSky(pen,w,h);if(k)nightSky(pen,w,h,k);
  // Flat banks of colour with a single thin outline, including on turns.
  const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.9);
  for(const [i,rings] of cloudShapes.entries()){
@@ -203,8 +203,8 @@ function drawSky(){
    const travel=w+3*r;
    const x=(phase-floor(phase))*travel-r*1.5;
    const y=h*[.09,.36,.17,.27,.46][i]+r*.018*sin(.17*time+i),s=i%2?-r:r;
-   pen.fillStyle=k?inked(['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i],['#1b3157','#20385f','#182c50','#243e66','#1b3157'][i]):['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i];pen.globalAlpha=1-.22*k;
-   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle=k>.5?'#0b1a3a99':'#32666b8c';
+   pen.fillStyle=cloudTone(i);pen.globalAlpha=1-.22*k;
+   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle=cloudLine();
    for(const ring of rings){
     pen.beginPath();for(const [j,[u,v]] of ring.entries())pen[j?'lineTo':'moveTo'](x+u*s,y+v*r);
     pen.closePath();pen.fill();pen.stroke()
@@ -252,7 +252,7 @@ window.addEventListener('keydown',e=>{
  if(closet.open){if(e.code==='Escape'||e.code==='KeyG')closeCloset();return}
  if(e.code==='Escape'&&menuOpen){toggleMenu(false);return}
  if(mode&&e.code==='KeyG'&&!e.repeat){openCloset();return}
- if(e.code==='KeyN'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){setNight(!dusk.want);return}
+ if(e.code==='KeyN'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){skipHours();return}
  if(e.code==='Escape'&&mode)go(false);
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
  if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
@@ -474,7 +474,7 @@ function camera(dt){
  // Use the local east and north of the town, independent of camera yaw.
  // The tangent contribution vanishes continuously at the two poles.
  const east=cross(guide,Z),north=cross(guide,east);
- const day=unit(add(add(mul(guide,.846),east,-.76),north,-.41));
+ const [az,el]=dusk.sun,day=unit(add(add(mul(guide,sin(el)),east,-cos(el)*cos(az)),north,-cos(el)*sin(az)));
  const sun=unit(lerp(unit(add(add(mul(guide,.86),ex,-.76),ez,-.41)),day,w));
  // Narrow the walk lens to compress the distance between people and the
  // facades. Open it gradually when the camera is pushed in by a wall.
@@ -496,7 +496,7 @@ function loop(t){
  const raw=drawnAt>0?(t-drawnAt)*.001:0;drawnAt=last=t;
  const dt=clamp(raw,0,.066);
  if(dialog.open||document.hidden)return;
- time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);scenes.paint();
+ time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);scenes.paint();paintDiscs();
  residents.clotheNext();
  if(skyTier!==tier){skyTier=tier;fitSky()}
  if(time-skyTime>.08){drawSky();soundscape();skyTime=time}

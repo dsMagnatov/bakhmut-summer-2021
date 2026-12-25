@@ -223,5 +223,5 @@ const walker=(()=>{
 })();
 function figure(){walker.build()}
 function visitors(){
- residents.build();scenes.build();streetlife.build();nightlife.build();teachNight()
+ residents.build();scenes.build();streetlife.build();nightlife.build();teachHours()
 }

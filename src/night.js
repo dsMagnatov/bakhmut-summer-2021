@@ -99,7 +99,7 @@ function drawGlows(cam,clip){
   const posts=dusk.lamps.filter(l=>l.post);dusk.glow={p:program(glowVS,glowFS),n:posts.length,still:make(new Float32Array(posts.flatMap(l=>[...l.p,1.55,...l.c])),gl.STATIC_DRAW),live:make(mostSparks*28,gl.DYNAMIC_DRAW),rows:new Float32Array(mostSparks*7)}
  }
  const g=dusk.glow,p=g.p;gl.useProgram(p.p);
- for(const k of ['eye','ex','ey','ez'])gl.uniform3fv(p[k],cam[k]);gl.uniform4fv(p.lens,cam.lens);gl.uniform1f(p.clipping,clip);gl.uniform1f(p.night,dusk.level);gl.uniform1f(p.size,quality.rich?1:.72);
+ for(const k of ['eye','ex','ey','ez'])gl.uniform3fv(p[k],cam[k]);gl.uniform4fv(p.lens,cam.lens);gl.uniform1f(p.clipping,clip);gl.uniform1f(p.night,min(1,dusk.level*1.7));gl.uniform1f(p.size,quality.rich?1:.72);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  gl.bindVertexArray(g.still.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,g.n);
  let n=0;for(const s of dusk.sparks){if(n>=mostSparks)break;const q=s(time);if(q){g.rows.set(q,n*7);n++}}
@@ -245,31 +245,23 @@ const nightWords={
  banner:[[[0,'Я нічого не бачу.'],[1,'Я теж.'],[0,'То як там, рівно?'],[1,'Уночі все рівно.'],[0,'Можна злазити?'],[1,'Зачекайте до ранку. Раптом ні.']]],
  goose:[[[0,'Борисе, ніч! Пошта зачинена!'],[1,'Га.'],[0,'Телеграма? Яка телеграма?'],[1,'Га-га-га.'],[0,'Гаразд, передам. Дослівно.']]]
 };
-function teachNight(){for(const s of scenes.list){const w=nightWords[s.id];if(w)s.night=typeof w[0]==='string'?w.map(l=>[[0,l]]):w}}
 // ---- Day and night ----------------------------------------------------------
-function setNight(on){
- if(softened())return;dusk.want=on?1:0;
- document.body.classList.toggle('night',!!on);$('#night').setAttribute('aria-pressed',String(!!on));$('#night').title=(on?'День':'Ніч')+' · N';$('#menuNight').textContent=on?'увімкнено':'вимкнено';
- try{localStorage.setItem('bakhmut-night',on?'1':'')}catch(e){}
-}
 function advanceNight(dt){
+ const want=advanceClock(dt);
  if(nightlife.watch)nightlife.watch.hidden=dusk.level<.45;
  // The map is painted in small portions as soon as the walk has begun.
- if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(dusk.want||mode&&time-start>5)){
-  dusk.work=dusk.work||bakeLamps();const from=Date.now(),most=dusk.want?9:2;
+ if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(want||dusk.rush||mode&&time-start>5)){
+  dusk.work=dusk.work||bakeLamps();const from=Date.now(),most=want||dusk.rush?9:2;
   do{const r=dusk.work.next();if(r.done){lampTexture(lampW,lampH,r.value);dusk.ready=true;dusk.work=null;break}}while(Date.now()-from<most)
  }
- const goal=dusk.want&&dusk.ready?1:0;dusk.level=goal>dusk.level?min(goal,dusk.level+dt/2.2):max(goal,dusk.level-dt/2.2);
+ const goal=dusk.ready?want:0;dusk.level=goal>dusk.level?min(goal,dusk.level+dt/1.8):max(goal,dusk.level-dt/1.8);
  if(dusk.level)nightlife.beams()
 }
-// Moon, stars and clouds of ink over the evening gradient.
+// Stars and clouds of ink over the evening gradient.
 function nightSky(pen,w,h,k){
  const s=min(w,h),dome=pen.createLinearGradient(0,0,w*.12,h);dome.addColorStop(0,'#091430');dome.addColorStop(.55,'#142a53');dome.addColorStop(1,'#33507c');
  pen.globalAlpha=k;pen.fillStyle=dome;pen.fillRect(0,0,w,h);
  for(let i=0;i<110;i++){const x=(sin(i*127.1)*43758.5%1+1)%1*w,y=((sin(i*311.7)*24634.6%1+1)%1)**1.25*h*.74,r=s*(i%9?.0011:.0021)*(1+.35*sin(time*(1+.2*(i%5))+i));
   pen.fillStyle=i%7?'#dfe9ff':'#ffe9bd';pen.globalAlpha=k*(.45+.5*((i*7)%10)/10);pen.beginPath();if(i%9)pen.arc(x,y,max(.5,r),0,TAU);else for(let j=0;j<8;j++)pen.lineTo(x+r*(j%2?.8:3)*cos(j*PI/4),y+r*(j%2?.8:3)*sin(j*PI/4));pen.fill()}
- const x=w*.77,y=h*.17,r=s*.052;
- for(const [q,a] of [[2.5,.07],[1.65,.12]]){pen.globalAlpha=k*a;pen.fillStyle='#ffeec2';pen.beginPath();pen.arc(x,y,r*q,0,TAU);pen.fill()}
- pen.globalAlpha=k;pen.fillStyle='#fff3d2';pen.beginPath();pen.arc(x,y,r,0,TAU);pen.fill();pen.fillStyle='#efdcae';for(const [u,v,q] of [[-.3,-.2,.24],[.28,.3,.18],[.2,-.42,.12],[-.12,.45,.1]]){pen.beginPath();pen.arc(x+u*r,y+v*r,q*r,0,TAU);pen.fill()}
  pen.globalAlpha=1
 }

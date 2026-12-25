@@ -191,6 +191,13 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
 #unwritten{visibility:hidden}
 #typed:after{content:"";position:absolute;display:inline-block;width:2px;height:1em;margin:.25em 0 0 .065em;background:#b94a2f;animation:blink .85s steps(1,end) infinite}
 @keyframes blink{50%{opacity:.18}}
+/* The sun and the moon are discs behind the town, moved every frame. */
+#sun,#moon{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;will-change:transform}
+#sun{width:14vmin;height:14vmin;margin:-7vmin;background:#ffd34d;box-shadow:0 0 0 2.4vmin #ffe27a6b,0 0 0 5.6vmin #ffe48f47,0 0 0 10vmin #ffe9a82e}
+#sun.red{background:#ff6f4a;box-shadow:0 0 0 2.4vmin #ff9a5a61,0 0 0 5.6vmin #ffae6640,0 0 0 10vmin #ffc27a2b}
+#moon{width:10.4vmin;height:10.4vmin;margin:-5.2vmin;box-shadow:0 0 0 3.4vmin #ffeec21f,0 0 0 7.8vmin #ffeec212;
+ background:radial-gradient(circle at 35% 40%,#efdcae 11.5%,#0000 12%),radial-gradient(circle at 64% 65%,#efdcae 8.5%,#0000 9%),radial-gradient(circle at 60% 29%,#efdcae 5.5%,#0000 6%),radial-gradient(circle at 44% 72%,#efdcae 4.5%,#0000 5%),#fff3d2}
+#night .s,[data-act=night] .s,.sunnext #night .m,.sunnext [data-act=night] .m{display:none}.sunnext #night .s,.sunnext [data-act=night] .s{display:inline}
 /* The sky itself is painted on its canvas; only the lettering changes here. */
 body.night h1{color:#fff3cf;text-shadow:.018em .027em 0 #0b1733}body.night .script,body.night .stamp,body.night #note{color:#ffe3a0}
 /* What a passer-by says: a scrap of paper over the head, with a small tail. */
@@ -361,6 +368,7 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
 </style></head>
 <body>
 <canvas id="sky"></canvas>
+<div id="sun" hidden></div><div id="moon" hidden></div>
 <canvas id="view" aria-label="Тривимірна прогулянка Бахмутом"></canvas>
 <div id="top">
  <div class="stamp"><svg viewBox="0 0 156 92" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -375,7 +383,7 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
   <button id="back" hidden title="До мініпланети" aria-label="До мініпланети"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
   <button id="reset" hidden title="Повернутися на площу" aria-label="Повернутися на площу"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
   <button id="dress" hidden title="Гардероб · G" aria-label="Гардероб"><svg viewBox="0 0 24 24"><path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3q-4 4-8 0Z"/></svg></button>
-  <button id="night" title="Ніч · N" aria-pressed="false" aria-label="Ніч у місті"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/><path d="M17 3v4M15 5h4"/></svg></button>
+  <button id="night" title="Промотати до ночі · N" aria-label="Промотати до ночі"><svg viewBox="0 0 24 24"><g class="m"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/><path d="M17 3v4M15 5h4"/></g><g class="s"><circle cx="12" cy="12" r="4.300"/><path d="M12 2.500v2.500m0 14v2.500M2.500 12h2.500m14 0h2.500M5.300 5.300l1.800 1.800m9.800 9.800 1.800 1.800m0-13.400-1.800 1.800m-9.800 9.800-1.800 1.800"/></g></svg></button>
   <button id="sound" title="Звук міста" aria-pressed="false" aria-label="Звук міста"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path id="off" d="m16 10 5 5m-5 0 5-5"/><path id="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
   <button id="help" title="Керування" aria-label="Керування"><svg viewBox="0 0 24 24"><path d="M8 8c0-5 8-5 8 0 0 3-4 3-4 6m0 4.4v.3" stroke-width="2.35"/></svg></button>
  </nav>
@@ -395,7 +403,7 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
  <button id="dressNow" aria-label="Змінити вигляд героя"><svg viewBox="0 0 24 24"><path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3q-4 4-8 0Z"/></svg></button>
  <button id="menu" aria-label="Меню" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><path id="bars" d="M4 7h16M4 12h16M4 17h16"/><path id="shut" d="M6 6l12 12M6 18 18 6"/></svg></button>
  <div id="sheet" hidden>
-  <button data-act="night"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/><path d="M17 3v4M15 5h4"/></svg>Ніч<em id="menuNight">вимкнено</em></button>
+  <button data-act="night"><svg viewBox="0 0 24 24"><g class="m"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/><path d="M17 3v4M15 5h4"/></g><g class="s"><circle cx="12" cy="12" r="4.300"/><path d="M12 2.500v2.500m0 14v2.500M2.500 12h2.500m14 0h2.500M5.300 5.300l1.800 1.800m9.800 9.800 1.800 1.800m0-13.400-1.800 1.800m-9.800 9.800-1.800 1.800"/></g></svg><span id="menuHour">До ночі</span><em id="menuNight">зараз день</em></button>
   <button data-act="places"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Місця<em>карта</em></button>
   <button data-act="album"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 20V9m-2-2.500h2"/></svg>Марки й листи<em id="menuCount">0/25</em></button>
   <button data-act="reset"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>На площу</button>
@@ -901,6 +909,8 @@ void main(){
 // lamp. Only torches and headlights move and are counted one by one.
 const nightGLSL=`
 uniform float night;
+// Colours of the sun, of the shade and of the distance at this hour.
+uniform vec3 sunTint,shadeTint,haze;
 uniform sampler2D lampMap;
 uniform vec4 beamAt[3],beamTo[3];
 uniform vec3 beamTint[3];
@@ -1049,9 +1059,9 @@ void main(){
  }
  float saturation=smoothstep(.26,.64,max(albedo.r,max(albedo.b,albedo.g))-min(albedo.r,min(albedo.b,albedo.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.17-.11*saturation);
- v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ v=mix(v*mix(shadeTint,sunTint,sun),haze,.39*walk*smoothstep(16.,48.,d));
  }
- if(night>.0){
+ if(night>.004){
    vec3 beam=lampLight(world,n,u),g=byNight(albedo,beam,sun,dot(n,u));
    if(crown)g=byNight(albedo,beam*.8,smoothstep(.3,.7,paint.g-2.),1.);
    if(!plaster&&!window&&paint.b>paint.r*1.55&&paint.g>.67&&length(world)<40.085){
@@ -1065,7 +1075,8 @@ void main(){
    if(window)g=mix(vec3(.86,.50,.20),vec3(1.,.87,.56),smoothstep(.3,.86,dot(albedo,vec3(.36,.4,.24))))*mix(vec3(1.),albedo*1.5,.22);
    if(shine)g=albedo*1.06+.03;
    if(!glass&&!shine)g=mix(g,vec3(.055,.10,.19),(window?.15:.42)*walk*smoothstep(16.,48.,d));
-   v=mix(v,g,night);
+   // Rooms and signs light up before the street is quite dark.
+   v=mix(v+albedo*beam*night*.9,g,window||shine||glass?smoothstep(0.,.45,night):night);
  }
  // Vary load along the surface, from a light taper to a complete pen
  // lift. A smaller range on articulated models holds the silhouette.
@@ -1409,6 +1420,7 @@ function render(time){
   gl.uniform3fv(p.ex,ex);gl.uniform3fv(p.ey,ey);gl.uniform3fv(p.ez,ez);gl.uniform4fv(p.lens,lens);
   gl.uniform1f(p.clipping,clip);gl.uniform1f(p.t,time);gl.uniform1f(p.walk,walk);
   bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);
+  gl.uniform3fv(p.sunTint,dusk.sunTint);gl.uniform3fv(p.shadeTint,dusk.shadeTint);gl.uniform3fv(p.haze,dusk.haze);
   if(dusk.map){gl.uniform1f(p.night,dusk.level);bindTexture(p,'lampMap',3,dusk.map);if(dusk.level){gl.uniform4fv(p['beamAt[0]'],dusk.beamAt);gl.uniform4fv(p['beamTo[0]'],dusk.beamTo);gl.uniform3fv(p['beamTint[0]'],dusk.beamTint)}}
   return p
  };
@@ -8231,7 +8243,7 @@ void main(){
  vec3 v=mix(dim,lit,sun);
  float sat=smoothstep(.26,.64,max(col.r,max(col.b,col.g))-min(col.r,min(col.b,col.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.12-.08*sat);
- v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ v=mix(v*mix(shadeTint,sunTint,sun),haze,.39*walk*smoothstep(16.,48.,d));
  if(night>.0){
   // Faces and clothes take the lamp as one soft wash; the hero never gets lost.
   vec3 beam=lampLight(world,u,u);
@@ -8578,7 +8590,7 @@ const walker=(()=>{
 })();
 function figure(){walker.build()}
 function visitors(){
- residents.build();scenes.build();streetlife.build();nightlife.build();teachNight()
+ residents.build();scenes.build();streetlife.build();nightlife.build();teachHours()
 }
 
 // Neighbours in the summer miniature. Each person has a local frame (+Y up,
@@ -9170,7 +9182,13 @@ const scenes=(()=>{
    [[0,'Пам’ятаєш, які тут тополі були?'],[1,'Пам’ятаю. І пух. Ми ним у червні чхали хором.'],[0,'А я за ним сумую.'],[1,'За пухом?'],[0,'За тим червнем.']]]});
  }
  // ---- Somebody in the river, once in a visit
- const diver={state:'wait',look:0,clock:0};
+ // Three rounds in a circle: he asks, he bargains, he finds and loses it all,
+ // and so he has every reason to begin again.
+ const diver={state:'wait',look:0,clock:0,rest:55},diverRounds=[
+  ['Чувак! Ей, чувак! Іди сюди.','Можеш, будь ласка, допомогти? Я тут шукаю золото.','Принеси мені Біг Мак меню. Не бургер, чуєш? Саме меню, з картоплею і колою.','І я покажу, де воно тут лежить.','Я його вимиваю. Тут реально є золото!','Усе. Мене тут не було.'],
+  ['Чувак! Це знову я. Ну що, приніс?','Ні? Спокійно. Може, черга. Може, в них переоблік.','А я, поки чекав, намив. Оце золото. А оце кришечка, вона за компанію.','Колу бери без льоду. Мені тут і так прохолодно.','І соус, кисло-солодкий! За соус покажу ще одне місце. Там срібло.','Тихо! Хтось іде. Я камінь.'],
+  ['Чувак! Меню вже не треба. Я знайшов!','Отакий самородок! Пішов із ним по Біг Мак сам.','Кажуть: «Здачі із золота нема». Уявляєш?','Я образився і кинув його назад у річку. На розплід.','Тепер знову голодний і знову шукаю. І де кинув, не пам’ятаю.','Давай так: ти мене не бачив. Зараз пірну й почну спочатку.']
+ ].map(r=>r.map(l=>[0,l]));
  function makeDiver(){
   const p=someone('Чувак із річки',47.4,30,0,.93,{build:2,style:1,hair:'5d4630',beard:3,glasses:0,top:0,upper:'e6a278',skin:2,carry:2,legs:2,lower:'3b7496'},{lift:-3,hidden:true,
    props:bind=>{
@@ -9183,27 +9201,31 @@ const scenes=(()=>{
   // Rings on the water around him.
   for(let k=0;k<3;k++){for(let i=0;i<20;i++){const q=(j,r)=>[r*cos(j*TAU/20),0,r*sin(j*TAU/20)];quad(q(i,1),q(i+1,1),q(i+1,.9),q(i,.9),'d9f4ee')}
    own(diver.h,()=>{if(diver.state==='wait'||diver.state==='done')return tiny;const f=(time*.42+k/3)%1,r=.34+f*1.15,m=basis(p.n,p.forward,p.floor+.03+.004*k);return combined(m,frame(mul(X,r),Y,mul(Z,r)))})}
-  diver.scene=scene({id:'diver',cast:[p],r:8,rest:1e9,ready:Infinity,scripts:[[[0,'Чувак! Ей, чувак! Іди сюди.'],[0,'Можеш, будь ласка, допомогти? Я тут шукаю золото.'],[0,'Принеси мені Біг Мак меню. Не бургер, чуєш? Саме меню, з картоплею і колою.'],[0,'І я покажу, де воно тут лежить.'],[0,'Я його вимиваю. Тут реально є золото!'],[0,'Усе. Мене тут не було.']]],done:()=>{diver.state='sink';diver.clock=0}});
-  try{if(sessionStorage.getItem('bakhmut-diver'))diver.state='done'}catch(e){}
+  diver.scene=scene({id:'diver',cast:[p],r:8,rest:1e9,ready:Infinity,scripts:diverRounds,done:()=>{
+   // Whoever leaves before the point hears the same round next time.
+   if(talk.line<3)diver.scene.turn--;
+   diver.state='sink';diver.clock=0;try{sessionStorage.setItem('bakhmut-diver',String(diver.scene.turn%3))}catch(e){}
+  }});
+  try{diver.scene.turn=(+sessionStorage.getItem('bakhmut-diver')||0)%3}catch(e){}
  }
  function advanceDiver(dt){
   const d=diver,p=d.p;d.clock+=dt;
   if(d.state==='wait'){
    if(!mode||(d.look-=dt)>0)return;d.look=.35;
    // Any water will do: the river or the pond, a few steps ahead of the hero.
-   for(const a of [.45,-.45,.65,-.65,.9,-.9,1.15,-1.15])for(const far of [3.2,3.9,4.7]){
+   for(const a of [.45,-.45,.65,-.65,.9,-.9,1.15,-1.15])for(const far of [3.2,3.9,4.7,5.6,6.5]){
     const n=unit(add(player.n,rot(player.forward,player.n,a),far/R)),x=R*atan2(n[0],n[1]),z=R*Math.asin(n[2]);
     if(!waterAt(x,z,-.55)||walker.support(n)>.2||blockers.some(b=>dot(b.n,n)>.985&&abs(dot(sub(n,b.n),b.right))*R<b.w+.5&&abs(dot(sub(n,b.n),b.back))*R<b.d+.5))continue;
-    p.n=n;p.floor=walker.support(n);d.state='rise';d.clock=0;try{sessionStorage.setItem('bakhmut-diver','1')}catch(e){}return
+    p.n=n;p.floor=walker.support(n);d.state='rise';d.clock=0;return
    }
    return
   }
-  if(d.state==='done'){p.lift=-3;p.hidden=true;return}
+  if(d.state==='done'){p.lift=-3;p.hidden=true;if(d.clock>d.rest){d.state='wait';d.look=0}return}
   p.hidden=false;p.forward=onPlane(sub(player.n,p.n),p.n);
   const up=-1.1+.018*sin(2.3*time);
   if(d.state==='rise'){const f=clamp(d.clock/.75);p.lift=-2.1+(up+2.1)*(smooth(f)+.16*sin(PI*f)*f);if(d.clock>1){d.state='talk';d.scene.ready=0}}
   else if(d.state==='talk'){p.lift=up;if(away(p.n)>13){d.state='sink';d.clock=0;d.scene.ready=Infinity}}
-  else if(d.state==='sink'){p.lift=up-1.2*smooth(d.clock/.8);if(d.clock>1.1)d.state='done'}
+  else if(d.state==='sink'){p.lift=up-1.2*smooth(d.clock/.8);if(d.clock>1.1){d.state='done';d.clock=0}}
  }
  // ---- An old lady and her pigeons
  const flock=[];
@@ -9429,8 +9451,8 @@ const scenes=(()=>{
  }
  // ---- One conversation at a time --------------------------------------------
  const talk={scene:null,line:0,clock:0,who:null,shown:false,w:0,h:0};
- // After dark most neighbours have other things on their mind.
- const words=s=>dusk.level>.5&&s.night?s.night:s.scripts;
+ // At sunset, after dark and at dawn neighbours have other things on their mind.
+ const words=s=>(dusk.level>.5?s.night:s[dusk.part])||s.scripts;
  function hush(){if(talk.shown){$('#talk').hidden=true;talk.shown=false}talk.who=null}
  function speak(){
   const s=talk.scene,[who,text]=talk.words[talk.line],p=s.cast[who];
@@ -9441,7 +9463,7 @@ const scenes=(()=>{
  function converse(dt){
   if(!mode||closet.open){if(talk.scene){talk.scene.ready=0;talk.scene=null}hush();return}
   let best=null;
-  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&!(s.only==='night'&&dusk.level<.6)&&(!best||s.d<best.d))best=s}
+  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&!(s.only==='night'&&dusk.level<.6)&&(!best||s===diver.scene||best!==diver.scene&&s.d<best.d))best=s}
   const s=talk.scene;
   // Walking away ends it politely; the next visit brings the next topic.
   if(s&&s.d>s.r+2.6)finishTalk(3);
@@ -9873,7 +9895,7 @@ function drawGlows(cam,clip){
   const posts=dusk.lamps.filter(l=>l.post);dusk.glow={p:program(glowVS,glowFS),n:posts.length,still:make(new Float32Array(posts.flatMap(l=>[...l.p,1.55,...l.c])),gl.STATIC_DRAW),live:make(mostSparks*28,gl.DYNAMIC_DRAW),rows:new Float32Array(mostSparks*7)}
  }
  const g=dusk.glow,p=g.p;gl.useProgram(p.p);
- for(const k of ['eye','ex','ey','ez'])gl.uniform3fv(p[k],cam[k]);gl.uniform4fv(p.lens,cam.lens);gl.uniform1f(p.clipping,clip);gl.uniform1f(p.night,dusk.level);gl.uniform1f(p.size,quality.rich?1:.72);
+ for(const k of ['eye','ex','ey','ez'])gl.uniform3fv(p[k],cam[k]);gl.uniform4fv(p.lens,cam.lens);gl.uniform1f(p.clipping,clip);gl.uniform1f(p.night,min(1,dusk.level*1.7));gl.uniform1f(p.size,quality.rich?1:.72);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
  gl.bindVertexArray(g.still.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,g.n);
  let n=0;for(const s of dusk.sparks){if(n>=mostSparks)break;const q=s(time);if(q){g.rows.set(q,n*7);n++}}
@@ -10019,33 +10041,207 @@ const nightWords={
  banner:[[[0,'Я нічого не бачу.'],[1,'Я теж.'],[0,'То як там, рівно?'],[1,'Уночі все рівно.'],[0,'Можна злазити?'],[1,'Зачекайте до ранку. Раптом ні.']]],
  goose:[[[0,'Борисе, ніч! Пошта зачинена!'],[1,'Га.'],[0,'Телеграма? Яка телеграма?'],[1,'Га-га-га.'],[0,'Гаразд, передам. Дослівно.']]]
 };
-function teachNight(){for(const s of scenes.list){const w=nightWords[s.id];if(w)s.night=typeof w[0]==='string'?w.map(l=>[[0,l]]):w}}
 // ---- Day and night ----------------------------------------------------------
-function setNight(on){
- if(softened())return;dusk.want=on?1:0;
- document.body.classList.toggle('night',!!on);$('#night').setAttribute('aria-pressed',String(!!on));$('#night').title=(on?'День':'Ніч')+' · N';$('#menuNight').textContent=on?'увімкнено':'вимкнено';
- try{localStorage.setItem('bakhmut-night',on?'1':'')}catch(e){}
-}
 function advanceNight(dt){
+ const want=advanceClock(dt);
  if(nightlife.watch)nightlife.watch.hidden=dusk.level<.45;
  // The map is painted in small portions as soon as the walk has begun.
- if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(dusk.want||mode&&time-start>5)){
-  dusk.work=dusk.work||bakeLamps();const from=Date.now(),most=dusk.want?9:2;
+ if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(want||dusk.rush||mode&&time-start>5)){
+  dusk.work=dusk.work||bakeLamps();const from=Date.now(),most=want||dusk.rush?9:2;
   do{const r=dusk.work.next();if(r.done){lampTexture(lampW,lampH,r.value);dusk.ready=true;dusk.work=null;break}}while(Date.now()-from<most)
  }
- const goal=dusk.want&&dusk.ready?1:0;dusk.level=goal>dusk.level?min(goal,dusk.level+dt/2.2):max(goal,dusk.level-dt/2.2);
+ const goal=dusk.ready?want:0;dusk.level=goal>dusk.level?min(goal,dusk.level+dt/1.8):max(goal,dusk.level-dt/1.8);
  if(dusk.level)nightlife.beams()
 }
-// Moon, stars and clouds of ink over the evening gradient.
+// Stars and clouds of ink over the evening gradient.
 function nightSky(pen,w,h,k){
  const s=min(w,h),dome=pen.createLinearGradient(0,0,w*.12,h);dome.addColorStop(0,'#091430');dome.addColorStop(.55,'#142a53');dome.addColorStop(1,'#33507c');
  pen.globalAlpha=k;pen.fillStyle=dome;pen.fillRect(0,0,w,h);
  for(let i=0;i<110;i++){const x=(sin(i*127.1)*43758.5%1+1)%1*w,y=((sin(i*311.7)*24634.6%1+1)%1)**1.25*h*.74,r=s*(i%9?.0011:.0021)*(1+.35*sin(time*(1+.2*(i%5))+i));
   pen.fillStyle=i%7?'#dfe9ff':'#ffe9bd';pen.globalAlpha=k*(.45+.5*((i*7)%10)/10);pen.beginPath();if(i%9)pen.arc(x,y,max(.5,r),0,TAU);else for(let j=0;j<8;j++)pen.lineTo(x+r*(j%2?.8:3)*cos(j*PI/4),y+r*(j%2?.8:3)*sin(j*PI/4));pen.fill()}
- const x=w*.77,y=h*.17,r=s*.052;
- for(const [q,a] of [[2.5,.07],[1.65,.12]]){pen.globalAlpha=k*a;pen.fillStyle='#ffeec2';pen.beginPath();pen.arc(x,y,r*q,0,TAU);pen.fill()}
- pen.globalAlpha=k;pen.fillStyle='#fff3d2';pen.beginPath();pen.arc(x,y,r,0,TAU);pen.fill();pen.fillStyle='#efdcae';for(const [u,v,q] of [[-.3,-.2,.24],[.28,.3,.18],[.2,-.42,.12],[-.12,.45,.1]]){pen.beginPath();pen.arc(x+u*r,y+v*r,q*r,0,TAU);pen.fill()}
  pen.globalAlpha=1
+}
+
+// The day goes by itself while you walk: afternoon, sunset, night, dawn.
+// The button hurries the clock on to the next evening or the next morning.
+const dayParts={sunset:180,night:240,dawn:390,end:440};
+// Direction of light: the angle from west towards south and the height.
+const noonSun=[atan2(.41,.76),atan2(.846,Math.hypot(.76,.41))],westSun=.06,northMoon=-1.8,eastSun=-3.58;
+function heaven(c){
+ const step=(a,b)=>smooth((c-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k,[A,E]=noonSun,{sunset,night,dawn}=dayParts;
+ const o={level:0,warm:0,rose:0,sun:[A,E],disc:[westSun,0,0],moon:[northMoon,.3,0]};
+ if(c>=dawn){
+  // The light goes round behind the dark houses, then comes up in the east.
+  const turn=step(dawn,406);o.level=1-step(398,418);o.rose=step(398,414)*(1-step(426,440));
+  o.sun=[mix(northMoon,eastSun,turn),mix(E,.4,turn)+.25*step(420,440)];
+  o.disc=[eastSun,-.36+.74*clamp((c-404)/36)**.7,step(404,408)*(1-step(430,440))];o.moon=[northMoon,.3-.2*step(dawn,412),1-step(394,410)]
+ }else if(c>=night){o.level=1;o.sun=[northMoon,E];o.moon[2]=1}
+ else if(c>=sunset){
+  const low=step(sunset,214),moon=step(225,night);o.level=step(210,night);o.warm=step(188,210)*(1-step(226,night));
+  o.sun=[mix(mix(A,westSun,low),northMoon,moon),mix(mix(E,.42,low),E,moon)];
+  o.disc=[westSun,.42-.79*clamp((c-186)/48)**1.5,step(184,194)*(c<236?1:0)];o.moon=[northMoon,-.36+.66*step(218,night),step(222,234)]
+ }else if(c<34){const k=step(0,34);o.sun=[mix(eastSun,A-TAU,k),mix(.65,E,k)+.18*sin(PI*k)]}
+ return o
+}
+// ---- Colours of the evening and of the morning -------------------------------
+const plainHaze=[.58,.77,.74],twilight=[
+ {k:'warm',sun:[1.13,.82,.56],shade:[.90,.72,.87],haze:[.95,.67,.50],line:[110,58,78],
+  sky:[[0,'#46749f'],[.2,'#9d8bbb'],[.36,'#ec947f'],[.5,'#ffb768'],[.64,'#ffdd90']],clouds:['#f4a48c','#fbbd97','#df8a92','#ffcf9e','#c58fa8']},
+ {k:'rose',sun:[1.09,.90,.82],shade:[.84,.83,1.0],haze:[.92,.79,.78],line:[104,84,116],
+  sky:[[0,'#6ba5cd'],[.2,'#b3b2dc'],[.36,'#efb6c3'],[.5,'#ffd2a9'],[.64,'#ffecc2']],clouds:['#f4c8c8','#fbdacb','#d9b6cf','#ffe7ca','#c8b9dc']}];
+const cloudTones={day:['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'],night:['#1b3157','#20385f','#182c50','#243e66','#1b3157']};
+function skyTints(){
+ const blend=(from,key)=>from.map((v,i)=>twilight.reduce((s,t)=>s+(t[key][i]-v)*dusk[t.k],v));
+ dusk.sunTint=blend([1,1,1],'sun');dusk.shadeTint=blend([1,1,1],'shade');dusk.haze=blend(plainHaze,'haze')
+}
+const channels=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+function cloudTone(i){
+ if(!dusk.level&&!dusk.warm&&!dusk.rose)return cloudTones.day[i];
+ let c=channels(cloudTones.day[i]);
+ for(const [k,t] of [[dusk.warm,twilight[0].clouds[i]],[dusk.rose,twilight[1].clouds[i]],[dusk.level,cloudTones.night[i]]])if(k){const q=channels(t);c=c.map((v,j)=>v+(q[j]-v)*k)}
+ return 'rgb('+c.map(Math.round).join()+')'
+}
+function cloudLine(){
+ let c=[50,102,107];for(const t of twilight)c=c.map((v,j)=>v+(t.line[j]-v)*dusk[t.k]);
+ return dusk.level>.5?'#0b1a3a99':'rgba('+c.map(Math.round).join()+',.55)'
+}
+function twilightSky(pen,w,h){
+ for(const t of twilight){const k=dusk[t.k];if(k<.005)continue;const g=pen.createLinearGradient(0,0,w*.08,h);for(const [at,c] of t.sky)g.addColorStop(at,c);pen.globalAlpha=k;pen.fillStyle=g;pen.fillRect(0,0,w,h)}
+ pen.globalAlpha=1
+}
+// The sun and the moon hang over the real west, east and north of the town.
+function paintDiscs(){
+ const up=player.n,east=unit(cross(up,Z)),north=cross(up,east);
+ for(const [id,[az,el,alpha]] of [['#sun',dusk.disc],['#moon',dusk.moon]]){
+  const e=$(id),k=alpha*clamp((cam.walk-.7)/.3),v=add(add(mul(up,sin(el)),east,-cos(el)*cos(az)),north,-cos(el)*sin(az)),d=dot(v,cam.ez);
+  if(k<.01||d<.15){if(!e.hidden)e.hidden=true;continue}
+  if(e.hidden)e.hidden=false;e.style.opacity=k.toFixed(2);e.className=dusk.warm?'red':'';
+  e.style.transform='translate3d('+((dot(v,cam.ex)/d*cam.lens[0]+cam.lens[2]+1)*innerWidth/2).toFixed(1)+'px,'+((1-dot(v,cam.ey)/d*cam.lens[1]-cam.lens[3])*innerHeight/2).toFixed(1)+'px,0)'
+ }
+}
+// ---- The clock --------------------------------------------------------------
+Object.assign(dusk,{clock:40,rush:'',part:'day',next:'night'},heaven(40));skyTints();
+function readSky(){
+ const {level,...rest}=heaven(dusk.clock),c=dusk.clock;Object.assign(dusk,rest);skyTints();
+ const part=level>.5?'night':c>=dayParts.dawn||c<40?'morning':c>=150&&c<dayParts.night?'evening':'day',next=level>.5||c>=dayParts.dawn?'day':'night';
+ if(part!==dusk.part||next!==dusk.next){
+  if(part==='morning'&&dusk.part==='night')rooster();
+  dusk.part=part;dusk.next=next;paintHour();try{localStorage.setItem('bakhmut-night',part==='night'?'1':'')}catch(e){}
+ }
+ return level
+}
+function paintHour(){
+ const label=dusk.next==='night'?'Промотати до ночі':'Промотати до ранку';
+ document.body.classList.toggle('night',dusk.part==='night');document.body.classList.toggle('sunnext',dusk.next==='day');
+ $('#night').title=label+' · N';$('#night').ariaLabel=label;$('#menuHour').textContent=dusk.next==='night'?'До ночі':'До ранку';$('#menuNight').textContent={day:'зараз день',evening:'вечоріє',night:'зараз ніч',morning:'світає'}[dusk.part]
+}
+function atClock(c){dusk.clock=c;dusk.rush='';dusk.level=heaven(c).level;readSky();paintHour()}
+function skipHours(){if(!softened())dusk.rush=dusk.rush?(dusk.rush==='night'?'day':'night'):dusk.next}
+function advanceClock(dt){
+ if(softened())return 0;
+ if(!dusk.rush&&(!mode||closet.open))return readSky();
+ const {sunset,night,dawn,end}=dayParts,from=dusk.clock;let c=from+dt*(dusk.rush?8:1);
+ if(dusk.rush){
+  // Nothing changes in the middle of the day or of the night: leap over it.
+  if(from<night&&c>=night){if(dusk.rush==='night'){c=night;dusk.rush=''}else c=dawn}
+  else if(c>=night&&c<dawn)c=dawn;
+  else if(c>34&&c<sunset)c=sunset
+ }
+ if(c>=end){c-=end;if(dusk.rush==='day')dusk.rush=''}
+ dusk.clock=c;return readSky()
+}
+// ---- Sounds of the dark and of the first light ---------------------------------
+function nightVoices(){
+ if(Math.random()<.07){tone(412,372,.3,.04);tone(396,338,.5,.045,.5)}
+ else for(let j=0;j<3;j++)tone(4300,4240,.036,.018,j*.062,'triangle');
+ return .7+.9*Math.random()
+}
+function rooster(){if($('#sound').getAttribute('aria-pressed')==='true')for(const [a,b,d,at] of [[520,640,.15,0],[640,740,.14,.2],[700,985,.42,.4],[930,500,.55,.86]])tone(a,b,d,.032,at,'sawtooth')}
+// ---- What people say at sunset ------------------------------------------------
+const eveningWords={
+ reader:['Сонце сідає. Дочитаю заголовок, решту здогадаюся.'],flowers:['О цій порі троянди кольору заходу. Або захід кольору троянд.'],
+ basket:['Помідори за день нагрілися. Можна подавати як гарячу страву.'],dog:['Він щовечора проводжає сонце. Гавкне один раз, і воно сідає.'],
+ traveller:['Потяг затримали на захід сонця. Кажуть, машиніст попросив.'],coffee:['Остання кава сьогодні. Вона ж перша для завтра.'],
+ pigeons:['Аристарх стежить, щоб сонце сіло рівно. Торік сіло криво.'],miner:['Дивися, і воно під землю пішло. Зміна в нього, значить.'],
+ kittens:['Вечір. Зараз почнеться: тупіт, скачки, олімпіада.'],stars:['Тихіше. Сонце виходить із зали, зараз почнеться.'],
+ melons:['Бачиш, яке червоне сідає? Стигле. Я б узяв.'],ducks:['Вечірній рух: качки додому, сонце додому. Я регулюю.'],
+ runner:['Наввипередки із сонцем. Поки що веде воно.'],lover:['Кращого моменту, ніж захід, не буде. Тому ще одне коло.'],
+ sweeper:['Сонце розсипало, а підмітати мені.'],balloons:['Отой великий, червоний, не мій. Але гарно тримається.'],
+ stroller:['Сонце заснуло. Бачиш, синку? Воно змогло.'],courier:['Встигну до темряви. До якої саме, у накладній не вказано.'],
+ umbrella:['Від заходу теж прикриваюся. Надто гарно, можу розплакатися.'],student:['Захід сонця бачу вперше за семестр. Рекомендую.'],
+ gentleman:['Капелюха знімаю раз на день. Оце зараз.'],radio:['Радіо каже, сонце сідає за розкладом. Єдине в місті.'],
+ mushrooms:['Тінь у мене зараз метрів шість. Давно я не був таким високим.'],marrows:['Стемніє, і почну роздавати кабачки. Удень уже всі тікають.'],
+ newyear:['Сонце сяде, і я вмикаю гірлянду. У нас перезмінка.'],
+ babusi:[[[0,'Сонце сідає.'],[1,'І правильно. Цілий день на ногах.'],[2,'А ми цілий день сидимо.'],[0,'То ми за нього хвилюємося.'],[1,'Хай сідає. Посунься, Людо.']]],
+ friends:[[[1,'Глянь, яке небо.'],[0,'Як мої штори в дев’яносто другому.'],[1,'Ті, що з рюшами?'],[0,'Ті. Досі шкодую, що зняла.'],[1,'От вони тепер де.']]],
+ anglers:[[[0,'Вечірній кльов.'],[1,'Де?'],[0,'Взагалі буває. Я читав.'],[1,'А бачив, як сонце у воду пішло?'],[0,'Бачив. І теж без наживки.']]],
+ domino:[[[1,'Сонце в очі, ходити не можу.'],[0,'То здавайся.'],[1,'Почекаю, поки сяде.'],[0,'Воно сідає щодня. А ти програєш щодня.'],[1,'От бачиш, на нас двох можна покластися.']]],
+ garage:[[[0,'Славку, глянь, крило рожеве стало!'],[1,'То захід, дядю Вово.'],[0,'А гарно ж. Може, так і пофарбуємо?'],[1,'Завтра воно знову буде сіре.'],[0,'Тоді їздитимемо тільки ввечері.'],[1,'Вона ж не їздить.'],[0,'Зате як стоїть на заході!']]],
+ rail:[[[0,'Сонце поїхало, а ми ні.'],[1,'Воно без багажу.'],[0,'І без гітари.'],[1,'Тому й нудно йому, мовчки їде.'],[0,'Заграй, хай обернеться.'],[1,'Обернеться. Вранці.']]],
+ wedding:[[[2,'Золота година! Усі завмерли!'],[1,'І скільки вона триває?'],[2,'Хвилин двадцять.'],[0,'А чого тоді година?'],[2,'Бо весільна. На весіллі все округлюють.']]],
+ kvass:[[[2,'Ви що, до самого заходу останній?'],[1,'Сонце он теж останнє.'],[0,'Чоловіче, воно хоч квас не затримує.'],[1,'Я не затримую. Я дегустую.'],[0,'Третю годину.'],[1,'Увечері букет інший.']]],
+ dance:[[[0,'Сонце сідає. І нам час.'],[1,'Ще один танець.'],[0,'Ти це казав у сімдесят четвертому.'],[1,'І що, збрехав?'],[0,'Ні. Він досі триває.']]],
+ stop:[[[0,'Сонце вже поїхало.'],[1,'Воно за розкладом.'],[0,'А наш?'],[1,'А наш за натхненням.'],[0,'Тоді зачекаємо. Захід однаково безкоштовний.']]],
+ music:[[[1,'Зіграйте захід сонця.'],[0,'Він же беззвучний.'],[1,'От і зіграйте, щоб не заважати.'],[0,'…'],[1,'Чудово. Ще раз, будь ласка.']]],
+ phone:[[[0,'Сфотографуй мені захід.'],[1,'Ось. Гарно?'],[0,'Надішли тітці Галі.'],[1,'У неї ж такий самий, бабусю.'],[0,'У неї міський. А цей домашній.']]],
+ pit:[[[1,'Гришо, вилазь, тут захід!'],[0,'А мені звідси не видно.'],[2,'Ми розкажемо. Воно велике.'],[0,'І що робить?'],[1,'Сідає.'],[0,'От бачиш, навіть воно сіло. А я копаю.']]],
+ sofa:[[[1,'Ставимо. Захід.'],[0,'Сідай, перший ряд.'],[1,'Оце кіно.'],[0,'І диван свій.'],[1,'Може, далі й не понесемо?'],[0,'Тихо. Найцікавіше місце.']]],
+ cat:[[[0,'Барсику, сонце сіло. А ти коли злізеш?'],[1,'Мяу.'],[0,'Розумію. Звідти видно краще.'],[1,'Мр-р.'],[0,'Гаразд, іще п’ять хвилин. Я теж подивлюся.']]],
+ bikes:[[[1,'Дивись, яка в мене тінь довга!'],[0,'А моя довша!'],[1,'Бо ти стоїш далі!'],[0,'Тінь каже, що я вже дорослий.'],[1,'Скажи це мамі. Вона кличе вечеряти.']]],
+ chalk:[[[0,'Небо таке, як моя рожева крейда.'],[1,'Вона ж зламалася.'],[0,'От куди друга половина поділася!'],[1,'Дістанемо?'],[0,'Завтра. Сьогодні хай користуються.']]],
+ tour:[[[0,'А це знаменитий бахмутський захід.'],[1,'Якого століття?'],[0,'Щоденного.'],[2,'А реставрували?'],[0,'Щоранку. Повністю.']]],
+ lemonade:[[[0,'Вечірня пропозиція!'],[1,'Яка?'],[0,'Лимонад із заходом сонця, шість гривень.'],[1,'Було ж п’ять.'],[0,'А захід, по-твоєму, безкоштовний?']]],
+ yoga:[[[0,'Проводжаємо сонце диханням.'],[1,'Воно й саме йде.'],[0,'Ми допомагаємо.'],[2,'Я йому руками махаю.'],[0,'Гено, це найкраща поза за весь день.']]],
+ boat:[[[1,'Тату, ми пливемо на сонце!'],[0,'Тримай рівно, юнго.'],[1,'Воно сховалося.'],[0,'Злякалося капітана.'],[1,'Нічого, завтра зайдемо з того боку.']]],
+ lunch:[[[0,'Зміна скінчилася, а ми сидимо.'],[1,'Сонце теж не поспішало.'],[0,'Дома чекають.'],[1,'Чекають. Тому сидимо рівно п’ять хвилин.'],[0,'Ви це годину тому казали.'],[1,'Рівно ж.']]],
+ film:[[[1,'От як треба фінал знімати.'],[0,'Сонце сідає за завод. Банально.'],[1,'Зате всім зрозуміло.'],[0,'А продовження буде?'],[1,'Завтра о п’ятій ранку. Вхід вільний.']]],
+ banner:[[[0,'Світлано Петрівно, звідси захід видно!'],[1,'Рівний?'],[0,'Лівий край нижче.'],[1,'Поправте.'],[0,'Не дістаю.'],[1,'То хай сідає як є.']]],
+ goose:[[[0,'Борисе, вечір. Остання спроба.'],[1,'Га.'],[0,'Ти дивишся на захід, і я дивлюся. Ми схожі.'],[1,'Га-га.'],[0,'Гаразд. Пів заходу твої, пів мої. Лист поклала.']]]
+};
+// ---- And at the first light ---------------------------------------------------
+const morningWords={
+ reader:['Ранкова газета ще тепла. Як булочка, тільки з погодою.'],flowers:['Роса на трояндах. Я ж знала, що вони вночі купаються.'],
+ basket:['На ринок першою. Уранці помідор сам тебе вибирає.'],dog:['Він розбудив сонце. Я тільки двері відчинив.'],
+ traveller:['Світанок прибув вчасно. Єдиний на всьому вокзалі.'],coffee:['Перша кава. До неї я тільки схожа на себе.'],
+ pigeons:['Аристарх уже вмився. Тепер чекає, поки вмиється місто.'],miner:['О, вилізло. «З підйомом!» кажу йому. По-нашому.'],
+ kittens:['Сонце встало, і вони полягали. Режим.'],stars:['Усі розійшлися, одна лишилася. То Венера, вона в нас відповідальна.'],
+ melons:['Ранковий кавун, із росою. Він іще сам не прокинувся.'],ducks:['Перекличка. Качки є, сонце є. Усі на місці.'],
+ runner:['На світанку бігти легко. Ноги ще не знають.'],lover:['Сонце зійшло, а я ще ні на що не зважився. Зате видно.'],
+ sweeper:['Поки всі спали, я підмела світанок. Можна користуватися.'],balloons:['Оте жовте щойно злетіло. Ні, не з моїх. Але я запишу.'],
+ stroller:['П’ята ранку. Він прокинувся, і сонце заодно.'],courier:['Перше замовлення дня: розбудити когось круасаном.'],
+ umbrella:['Роса. А казали, парасолька не знадобиться.'],student:['Світанок. Або я рано встав, або ще не лягав. З’ясовую.'],
+ gentleman:['Вітаюся з кожним ліхтарем, поки гаснуть. Вони ж цілу ніч не спали.'],radio:['Гімн проспав, погоду застав. Кажуть, буде день.'],
+ mushrooms:['На світанку гриб думає, що його не видно. І я так думаю.'],marrows:['За ніч виросло ще п’ять. Я чула, як вони росли.'],
+ newyear:['З новим днем! Теж свято, тільки без салату.'],
+ babusi:[[[0,'Перша вийшла!'],[1,'Я з п’ятої сиджу.'],[2,'А я й не йшла.'],[0,'То хто кого чекав?'],[1,'Усі сонце. Воно й запізнилося.']]],
+ friends:[[[1,'Ти чого так рано?'],[0,'Мене півень розбудив.'],[1,'У нас нема півня.'],[0,'От і я здивувалася.'],[1,'То син Петренків. На гітарі.']]],
+ anglers:[[[0,'Світанок. Найкращий час.'],[1,'Для чого?'],[0,'Щоб рибалка ще мала надію.'],[1,'А вдень?'],[0,'Удень у неї є бутерброд.']]],
+ domino:[[[0,'Ти що, тут ночував?'],[1,'Я хід обдумував.'],[0,'І що надумав?'],[1,'Пропускаю.'],[0,'Цілу ніч!'],[1,'Зате виважено.']]],
+ garage:[[[1,'Дядю Вово, ви хоч спали?'],[0,'Спав. Під нею. Вона капала.'],[1,'Маслом?'],[0,'Росою. Масло вона береже.'],[1,'То, може, заведемо?'],[0,'Не буди. Хай виспиться.']]],
+ rail:[[[0,'Михаю, світає.'],[1,'То й добре, струни видно.'],[0,'А потяг?'],[1,'Потяг теж десь прокидається.'],[0,'І теж без квитків.'],[1,'От бачиш, ми рідня.']]],
+ wedding:[[[2,'Світанкова зйомка! Росу не струшуйте!'],[0,'Вадиме, ми одружені вже дванадцять годин.'],[2,'І як воно?'],[1,'Поки що їмо торт.'],[2,'Найкращий період. Знімаю.']]],
+ kvass:[[[0,'Ще не відкрито.'],[1,'Я займу.'],[2,'Ви ж тут і були.'],[1,'То була вчорашня черга.'],[0,'А це яка?'],[1,'Сьогоднішня. Я в ній перший! Уперше в житті.'],[2,'Вітаю.']]],
+ dance:[[[0,'Світає, Миколо.'],[1,'А ми ще не сідали.'],[0,'Як ноги?'],[1,'Молоді. Спина доросла.'],[0,'Тоді повільний.'],[1,'У нас інших і не було.']]],
+ stop:[[[1,'Їде! Перший!'],[0,'Не наш.'],[1,'Та вже сідаймо.'],[0,'А куди він?'],[1,'По колу.'],[0,'То повернемося сюди ж? Чудово, місце не займайте.']]],
+ music:[[[0,'Тихо. Зараз оркестр.'],[1,'Який?'],[0,'Горобці.'],[1,'А ви?'],[0,'А я вранці публіка.']]],
+ phone:[[[0,'Денисе, воно мене саме розбудило.'],[1,'То будильник, бабусю.'],[0,'Гарно грає. А хто це?'],[1,'Телефон.'],[0,'Подякуй йому. І хай завтра пізніше.']]],
+ pit:[[[2,'Гришо, світає!'],[0,'О, і сюди трохи дістало.'],[1,'І що там?'],[0,'Гарно. Глина рожева.'],[2,'Посунься, ми теж подивимося.'],[0,'Спускайтеся. Нарешті!']]],
+ sofa:[[[0,'Льошо, вставай, ранок.'],[1,'Ще п’ять хвилин.'],[0,'Ти на дивані посеред вулиці.'],[1,'Значить, дивна вулиця. Диван нормальний.'],[0,'Понесли?'],[1,'Разом зі мною.']]],
+ cat:[[[0,'Барсику, сніданок.'],[1,'Мяу!'],[0,'О, почув. А вночі був глухий.'],[1,'Мр-р.'],[0,'То злазь.'],[1,'Мяу.'],[0,'Зрозумів. Сніданок у ліжко.']]],
+ bikes:[[[0,'Ми перші на вулиці!'],[1,'Ні, он двірничка.'],[0,'Вона не рахується, вона тут завжди.'],[1,'То кого ми обігнали?'],[0,'Сон. Гайда!']]],
+ chalk:[[[1,'Наше сонце стерлося.'],[0,'Ні. Воно піднялося.'],[1,'Куди?'],[0,'Он туди. А контур лишився тут.'],[1,'Ого. То що ще намалюємо?'],[0,'Морозиво.']]],
+ tour:[[[0,'Ранкова група, всі тут?'],[1,'Нас двоє.'],[0,'Це і є вся група.'],[2,'А що дивимося?'],[0,'Як місто вдає, що не спало.']]],
+ lemonade:[[[0,'Лимонад! Сніданок чемпіонів!'],[1,'Я ще зуби не чистив.'],[0,'Потім. Спершу бізнес.'],[1,'А кому ми о п’ятій ранку?'],[0,'Сонцю. Воно щойно прийшло, спрагле.']]],
+ yoga:[[[0,'Вітання сонцю. Тягнемося.'],[1,'Добрий ранок!'],[0,'Валеро, не вголос.'],[1,'А як воно почує?'],[2,'Воно мені киває.'],[0,'Це хмара, Гено.']]],
+ boat:[[[0,'Юнго, курс на схід!'],[1,'Там очерет.'],[0,'За очеретом Америка.'],[1,'За очеретом дядько з вудкою.'],[0,'Тоді повз Америку пливемо тихенько.']]],
+ lunch:[[[1,'Ранок, Пашо. Що в тебе?'],[0,'Котлета.'],[1,'Знову?'],[0,'Та сама. Я вчора забув.'],[1,'Витримана. Такі в ресторанах подають.']]],
+ film:[[[0,'Ми просиділи всі титри.'],[1,'Я хотіла знати, хто ставив світло.'],[0,'І хто?'],[1,'Он воно сходить. Без прізвища.'],[0,'Скромний майстер.']]],
+ banner:[[[1,'Ігорю, ранок! Як там?'],[0,'Рівно!'],[1,'Точно?'],[0,'Я всю ніч звіряв. По горизонту.'],[1,'А горизонт рівний?'],[0,'Він круглий, Світлано Петрівно.']]],
+ goose:[[[0,'Доброго ранку, Борисе!'],[1,'Га!'],[0,'А листів для тебе сьогодні нема.'],[1,'…Га?'],[0,'Сама здивувалася. Завтра напишу.']]]
+};
+function teachHours(){
+ const spread=w=>w&&(typeof w[0]==='string'?w.map(l=>[[0,l]]):w);
+ for(const s of scenes.list){s.night=s.night||spread(nightWords[s.id]);s.evening=spread(eveningWords[s.id]);s.morning=spread(morningWords[s.id])}
 }
 
 // Reading uses active elapsed time, independently of the physics timestep.
@@ -10588,8 +10784,8 @@ function toggleMenu(open=!menuOpen){
  $('#menuSound').textContent=$('#sound').getAttribute('aria-pressed')==='true'?'увімкнено':'вимкнено'
 }
 $('#menu').onclick=()=>toggleMenu();
-$('#night').onclick=()=>setNight(!dusk.want);if(softened())$('#night').hidden=true;
-try{if(localStorage.getItem('bakhmut-night'))setNight(true)}catch(e){}
+$('#night').onclick=skipHours;if(softened())$('#night').hidden=true;
+try{if(localStorage.getItem('bakhmut-night')&&!softened()){dusk.clock=dayParts.night;readSky()}}catch(e){}
 $('#sheet').onclick=e=>{
  const act=e.target.closest?.('[data-act]')?.dataset.act;if(!act)return;
  $('#'+act).click();toggleMenu(act==='sound')
@@ -10611,7 +10807,7 @@ function openPanel(k,title,content){
 bindCloset();
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч. Футболка поруч із меню відкриває гардероб.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка вгорі або клавіша G будь-коли відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>Поки гуляєш, день сам переходить у вечір, ніч і світанок. Коло триває трохи більше семи хвилин. Не хочеш чекати, натисни кнопку з місяцем чи сонцем або клавішу N.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч. Футболка поруч із меню відкриває гардероб.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка вгорі або клавіша G будь-коли відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
 $('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p>'+snapshotFigure(n)+'<hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;
@@ -10638,9 +10834,10 @@ $('#sound').onclick=async()=>{
 function soundscape(){
  if(!volume||$('#sound').getAttribute('aria-pressed')!=='true')return;
  waterGain.gain.setTargetAtTime(mode?.19*clamp(1-len(sub(notes[1].p,player.n))*R/12):0,audio.currentTime,.16);
- if(time>birdAt){
+ if(time>birdAt&&dusk.level>.5)birdAt=time+nightVoices();
+ else if(time>birdAt){
    let f=rand(2100,3100);tone(f,f*1.42,.14,.055);tone(f*1.38,f*.91,.16,.044,.13);tone(f,f*1.21,.11,.025,.31);
-   birdAt=time+rand(2.1,6.55)
+   birdAt=time+rand(2.1,6.55)*(dusk.part==='morning'?.5:dusk.part==='evening'?1.5:1)
  }
  if(memory===0&&time-chimesAt>38)chime()
 }
@@ -10655,8 +10852,7 @@ const cloudShapes=[0,1,2,3,4].map(i=>{
  return [ring(0,0,.78,.2,q,84),ring(.98+.1*sin(q),-.09,.17,.045,q+1,34),ring(-.93,.11+.03*sin(q*2),.21,.05,q+2.4,38),ring(.36,.33,.12,.032,q+4,26),ring(1.26,.05,.06,.02,q+5,16)]
 });
 function drawSky(){
- const w=sky.width,h=sky.height,k=dusk.level;pen.clearRect(0,0,w,h);if(k)nightSky(pen,w,h,k);
- const inked=(day,night)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),a=p(day),b=p(night);return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join()+')'};
+ const w=sky.width,h=sky.height,k=dusk.level;pen.clearRect(0,0,w,h);twilightSky(pen,w,h);if(k)nightSky(pen,w,h,k);
  // Flat banks of colour with a single thin outline, including on turns.
  const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.9);
  for(const [i,rings] of cloudShapes.entries()){
@@ -10666,8 +10862,8 @@ function drawSky(){
    const travel=w+3*r;
    const x=(phase-floor(phase))*travel-r*1.5;
    const y=h*[.09,.36,.17,.27,.46][i]+r*.018*sin(.17*time+i),s=i%2?-r:r;
-   pen.fillStyle=k?inked(['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i],['#1b3157','#20385f','#182c50','#243e66','#1b3157'][i]):['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i];pen.globalAlpha=1-.22*k;
-   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle=k>.5?'#0b1a3a99':'#32666b8c';
+   pen.fillStyle=cloudTone(i);pen.globalAlpha=1-.22*k;
+   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle=cloudLine();
    for(const ring of rings){
     pen.beginPath();for(const [j,[u,v]] of ring.entries())pen[j?'lineTo':'moveTo'](x+u*s,y+v*r);
     pen.closePath();pen.fill();pen.stroke()
@@ -10715,7 +10911,7 @@ window.addEventListener('keydown',e=>{
  if(closet.open){if(e.code==='Escape'||e.code==='KeyG')closeCloset();return}
  if(e.code==='Escape'&&menuOpen){toggleMenu(false);return}
  if(mode&&e.code==='KeyG'&&!e.repeat){openCloset();return}
- if(e.code==='KeyN'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){setNight(!dusk.want);return}
+ if(e.code==='KeyN'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){skipHours();return}
  if(e.code==='Escape'&&mode)go(false);
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
  if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
@@ -10937,7 +11133,7 @@ function camera(dt){
  // Use the local east and north of the town, independent of camera yaw.
  // The tangent contribution vanishes continuously at the two poles.
  const east=cross(guide,Z),north=cross(guide,east);
- const day=unit(add(add(mul(guide,.846),east,-.76),north,-.41));
+ const [az,el]=dusk.sun,day=unit(add(add(mul(guide,sin(el)),east,-cos(el)*cos(az)),north,-cos(el)*sin(az)));
  const sun=unit(lerp(unit(add(add(mul(guide,.86),ex,-.76),ez,-.41)),day,w));
  // Narrow the walk lens to compress the distance between people and the
  // facades. Open it gradually when the camera is pushed in by a wall.
@@ -10959,7 +11155,7 @@ function loop(t){
  const raw=drawnAt>0?(t-drawnAt)*.001:0;drawnAt=last=t;
  const dt=clamp(raw,0,.066);
  if(dialog.open||document.hidden)return;
- time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);scenes.paint();
+ time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);scenes.paint();paintDiscs();
  residents.clotheNext();
  if(skyTier!==tier){skyTier=tier;fitSky()}
  if(time-skyTime>.08){drawSky();soundscape();skyTime=time}

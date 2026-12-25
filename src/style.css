@@ -189,6 +189,13 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
 #unwritten{visibility:hidden}
 #typed:after{content:"";position:absolute;display:inline-block;width:2px;height:1em;margin:.25em 0 0 .065em;background:#b94a2f;animation:blink .85s steps(1,end) infinite}
 @keyframes blink{50%{opacity:.18}}
+/* The sun and the moon are discs behind the town, moved every frame. */
+#sun,#moon{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;will-change:transform}
+#sun{width:14vmin;height:14vmin;margin:-7vmin;background:#ffd34d;box-shadow:0 0 0 2.4vmin #ffe27a6b,0 0 0 5.6vmin #ffe48f47,0 0 0 10vmin #ffe9a82e}
+#sun.red{background:#ff6f4a;box-shadow:0 0 0 2.4vmin #ff9a5a61,0 0 0 5.6vmin #ffae6640,0 0 0 10vmin #ffc27a2b}
+#moon{width:10.4vmin;height:10.4vmin;margin:-5.2vmin;box-shadow:0 0 0 3.4vmin #ffeec21f,0 0 0 7.8vmin #ffeec212;
+ background:radial-gradient(circle at 35% 40%,#efdcae 11.5%,#0000 12%),radial-gradient(circle at 64% 65%,#efdcae 8.5%,#0000 9%),radial-gradient(circle at 60% 29%,#efdcae 5.5%,#0000 6%),radial-gradient(circle at 44% 72%,#efdcae 4.5%,#0000 5%),#fff3d2}
+#night .s,[data-act=night] .s,.sunnext #night .m,.sunnext [data-act=night] .m{display:none}.sunnext #night .s,.sunnext [data-act=night] .s{display:inline}
 /* The sky itself is painted on its canvas; only the lettering changes here. */
 body.night h1{color:#fff3cf;text-shadow:.018em .027em 0 #0b1733}body.night .script,body.night .stamp,body.night #note{color:#ffe3a0}
 /* What a passer-by says: a scrap of paper over the head, with a small tail. */

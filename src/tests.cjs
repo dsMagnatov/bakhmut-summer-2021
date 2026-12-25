@@ -895,10 +895,10 @@ go(true);blend=1;
    if(s.cast.length>1)assert.equal(new Set(script.map(l=>l[0])).size,s.cast.length===3&&script.length<7?new Set(script.map(l=>l[0])).size:s.cast.length,'Silent partner in '+s.id)
   }
   assert.ok(s.cast.length>1||s.id==='diver'||s.scripts.length>=3,'Too few phrases '+s.id);
-  // After dark there are other words, by the same rules.
-  assert.ok(s.night||s.id==='diver'||s.only==='night','No night words '+s.id);
-  for(const script of s.night||[]){
-   assert.ok(s.cast.length>1?script.length>=5&&script.length<=9:script.length===1,'Night turns in '+s.id);
+  // At sunset, after dark and at dawn there are other words, by the same rules.
+  for(const part of ['night','evening','morning'])assert.ok(s[part]||s.id==='diver'||s.only==='night','No '+part+' words '+s.id);
+  for(const script of [...s.night||[],...s.evening||[],...s.morning||[]]){
+   assert.ok(s.cast.length>1?script.length>=5&&script.length<=9:script.length===1,'Turns by night in '+s.id);
    for(const [who,text] of script){assert.ok(s.cast[who]&&text.length<112,'Night line '+s.id);if(text.length>9&&!/^(Га|Мяу|Мр)/.test(text)){assert.ok(!told.has(text),'Twice '+text);told.add(text)}}
   }
  }
@@ -954,6 +954,24 @@ go(true);blend=1;
  scenes.talk.scene=null;scenes.hush();ladies.ready=time+1e6;const guard=scene('watch');guard.ready=0;player.n=unit(add(guard.n(),X,2/R));
  dusk.level=0;scenes.advance(.05);assert.ok(!scenes.talk.scene,'The watchman speaks by day');advanceNight(.01);assert.ok(nightlife.watch.hidden);
  dusk.level=1;scenes.advance(.05);assert.equal(scenes.talk.scene,guard);scenes.talk.scene=null;scenes.hush();guard.ready=time+1e6;dusk.level=0;
+ // A whole day on foot: the sun moves without leaps, every hour has its words.
+ {
+  const seen=[],order=[];let before=null,sunk=0,risen=0;atClock(60);ladies.ready=time+1e6;
+  for(let i=0;i<8900;i++){
+   advanceClock(.05);dusk.level=heaven(dusk.clock).level;const [az,el]=dusk.sun,d=[cos(el)*cos(az),cos(el)*sin(az),sin(el)];
+   if(before)assert.ok(len(sub(d,before))<.022,'The light leaps at '+dusk.clock);before=d;assert.ok(el>.35&&el<1.2);
+   for(const v of [...dusk.sunTint,...dusk.shadeTint,...dusk.haze,dusk.level])assert.ok(v>=0&&v<1.2,'Tint at '+dusk.clock);
+   if(dusk.disc[2]>.9){if(dusk.warm&&dusk.disc[1]<-.3)sunk++;if(dusk.rose&&dusk.disc[1]>.1)risen++}
+   if(dusk.part!==order.at(-1))order.push(dusk.part)
+  }
+  assert.deepEqual(order,['day','evening','night','morning','day']);assert.ok(sunk&&risen,'Sunset '+sunk+' sunrise '+risen);
+  for(const [c,part] of [[200,'evening'],[300,'night'],[430,'morning']]){atClock(c);ladies.ready=0;ladies.turn=0;player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+3.4);scenes.talk.scene=null;scenes.hush();scenes.advance(.05);assert.equal($('#talkText').textContent,ladies[part][0][0][1]);seen.push(part)}
+  scenes.talk.scene=null;scenes.hush();ladies.ready=time+1e6;
+  // The button: evening in about seven seconds, then the morning, then on foot.
+  for(const [from,goal,most] of [[60,240,8],[240,0,7],[10,240,12]]){atClock(from);skipHours();let t=0;while(dusk.rush&&t<30){advanceClock(.05);t+=.05}assert.ok(t<most&&abs(dusk.clock-goal)<.5,'Rush from '+from+' took '+t+' to '+dusk.clock)}
+  atClock(60);skipHours();advanceClock(.05);skipHours();for(let t=0;t<30&&dusk.rush;t+=.05)advanceClock(.05);assert.ok(dusk.clock<1&&!dusk.level,'Second thoughts lead to the morning');
+  go(false);atClock(60);advanceClock(5);assert.equal(dusk.clock,60);go(true);atClock(60);assert.equal(dusk.part,'day')
+ }
  // The New Year balcony hangs over a free piece of street, and its owner stands in it.
  const feast=nightlife.party,host=scene('newyear').cast[0],from=feast.b.m.slice(8,11);assert.ok(feast.h>2.3&&feast.h<4.4);
  assert.ok(abs(len(host.n)-1)<1e-9&&abs(host.floor+host.lift-feast.h)<.06,'Floor of the balcony');assert.ok(dot(host.forward,from)>.98,'He looks at the wall');
@@ -969,14 +987,22 @@ go(true);blend=1;
   let lit=0;for(let i=0;i<r.value.length;i+=4)if(r.value[i]>30)lit++;const share=lit*4/r.value.length;assert.ok(share>.03&&share<.4,'Share of light '+share);
   console.log('PASS:',posts.length,'street lamps of',dusk.lamps.length,'lights,',(share*100).toFixed(0)+'% of the town lit, a balcony in tinsel')
  }
- // The man in the river: up to the shoulders, six lines, gone, and never again.
- const d=scenes.diver;d.state='wait';d.look=0;d.scene.ready=Infinity;player.n=normal(46.7,16);player.forward=onPlane(sub(normal(50,16),player.n),player.n);
- const states=new Set();let high=-9,lines=new Set();
- for(let i=0;i<1400;i++){time+=.05;scenes.advance(.05);states.add(d.state);if(d.state==='talk'){high=max(high,d.p.lift);lines.add($('#talkText').textContent);assert.ok(waterAt(R*atan2(d.p.n[0],d.p.n[1]),R*Math.asin(d.p.n[2]),-.4))}}
- assert.deepEqual([...states],['rise','talk','sink','done']);assert.ok(high>-1.2&&high<-1);for(const [,l] of d.scene.scripts[0])assert.ok(lines.has(l),'Unsaid '+l);
- assert.ok(d.p.hidden&&d.state==='done');for(let i=0;i<200;i++)scenes.advance(.05);assert.equal(d.state,'done');
+ // The man in the river: up to the shoulders, three rounds, a rest after each,
+ // and then the first one again.
+ const d=scenes.diver;assert.equal(d.scene.scripts.length,3);d.state='wait';d.look=0;d.scene.turn=0;d.scene.ready=Infinity;player.n=normal(46.7,16);player.forward=onPlane(sub(normal(50,16),player.n),player.n);
+ let high=-9;
+ for(let round=0;round<4;round++){
+  const states=new Set(),lines=[];
+  for(let i=0;i<1400&&d.state!=='done';i++){time+=.05;scenes.advance(.05);states.add(d.state);if(d.state==='talk'){high=max(high,d.p.lift);const l=$('#talkText').textContent;if(scenes.talk.scene===d.scene&&l!==lines.at(-1))lines.push(l);assert.ok(waterAt(R*atan2(d.p.n[0],d.p.n[1]),R*Math.asin(d.p.n[2]),-.4))}}
+  assert.deepEqual([...states],['rise','talk','sink','done']);assert.deepEqual(lines,d.scene.scripts[round%3].map(l=>l[1]));
+  for(let i=0;i<200;i++)scenes.advance(.05);assert.ok(d.p.hidden&&d.state==='done','No rest');d.clock=d.rest;scenes.advance(.05);assert.equal(d.state,'wait')
+ }
+ assert.ok(high>-1.2&&high<-1);
+ // Leave after the first words, and he starts the same round over.
+ {const turn=d.scene.turn;for(let i=0;i<60;i++){time+=.05;scenes.advance(.05)}assert.equal(d.state,'talk');player.n=normal(20,16);for(let i=0;i<60;i++){time+=.05;scenes.advance(.05)}assert.equal(d.scene.turn,turn);assert.equal(d.state,'done')}
+ d.clock=-1e9;
  for(const s of scenes.list)s.ready=0;d.scene.ready=Infinity;scenes.hush();scenes.talk.scene=null;moveHome();go(false);
- console.log('PASS:',scenes.list.length,'scenes,',told.size,'phrases,',carried.size,'kittens carried home,',returned,'returns, one man in the river')
+ console.log('PASS:',scenes.list.length,'scenes,',told.size,'phrases,',carried.size,'kittens carried home,',returned,'returns, one man who comes back')
 }
 // Exploration: every stamp can be reached on foot and the letters form a full
 // tour. The upper terrace has to be climbed, not walked through.

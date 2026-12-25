@@ -48,6 +48,8 @@ void main(){
 // lamp. Only torches and headlights move and are counted one by one.
 const nightGLSL=`
 uniform float night;
+// Colours of the sun, of the shade and of the distance at this hour.
+uniform vec3 sunTint,shadeTint,haze;
 uniform sampler2D lampMap;
 uniform vec4 beamAt[3],beamTo[3];
 uniform vec3 beamTint[3];
@@ -196,9 +198,9 @@ void main(){
  }
  float saturation=smoothstep(.26,.64,max(albedo.r,max(albedo.b,albedo.g))-min(albedo.r,min(albedo.b,albedo.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.17-.11*saturation);
- v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ v=mix(v*mix(shadeTint,sunTint,sun),haze,.39*walk*smoothstep(16.,48.,d));
  }
- if(night>.0){
+ if(night>.004){
    vec3 beam=lampLight(world,n,u),g=byNight(albedo,beam,sun,dot(n,u));
    if(crown)g=byNight(albedo,beam*.8,smoothstep(.3,.7,paint.g-2.),1.);
    if(!plaster&&!window&&paint.b>paint.r*1.55&&paint.g>.67&&length(world)<40.085){
@@ -212,7 +214,8 @@ void main(){
    if(window)g=mix(vec3(.86,.50,.20),vec3(1.,.87,.56),smoothstep(.3,.86,dot(albedo,vec3(.36,.4,.24))))*mix(vec3(1.),albedo*1.5,.22);
    if(shine)g=albedo*1.06+.03;
    if(!glass&&!shine)g=mix(g,vec3(.055,.10,.19),(window?.15:.42)*walk*smoothstep(16.,48.,d));
-   v=mix(v,g,night);
+   // Rooms and signs light up before the street is quite dark.
+   v=mix(v+albedo*beam*night*.9,g,window||shine||glass?smoothstep(0.,.45,night):night);
  }
  // Vary load along the surface, from a light taper to a complete pen
  // lift. A smaller range on articulated models holds the silhouette.
@@ -556,6 +559,7 @@ function render(time){
   gl.uniform3fv(p.ex,ex);gl.uniform3fv(p.ey,ey);gl.uniform3fv(p.ez,ez);gl.uniform4fv(p.lens,lens);
   gl.uniform1f(p.clipping,clip);gl.uniform1f(p.t,time);gl.uniform1f(p.walk,walk);
   bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);
+  gl.uniform3fv(p.sunTint,dusk.sunTint);gl.uniform3fv(p.shadeTint,dusk.shadeTint);gl.uniform3fv(p.haze,dusk.haze);
   if(dusk.map){gl.uniform1f(p.night,dusk.level);bindTexture(p,'lampMap',3,dusk.map);if(dusk.level){gl.uniform4fv(p['beamAt[0]'],dusk.beamAt);gl.uniform4fv(p['beamTo[0]'],dusk.beamTo);gl.uniform3fv(p['beamTint[0]'],dusk.beamTint)}}
   return p
  };

@@ -289,7 +289,7 @@ void main(){
  vec3 v=mix(dim,lit,sun);
  float sat=smoothstep(.26,.64,max(col.r,max(col.b,col.g))-min(col.r,min(col.b,col.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.12-.08*sat);
- v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ v=mix(v*mix(shadeTint,sunTint,sun),haze,.39*walk*smoothstep(16.,48.,d));
  if(night>.0){
   // Faces and clothes take the lamp as one soft wash; the hero never gets lost.
   vec3 beam=lampLight(world,u,u);

@@ -158,7 +158,13 @@ const scenes=(()=>{
    [[0,'Пам’ятаєш, які тут тополі були?'],[1,'Пам’ятаю. І пух. Ми ним у червні чхали хором.'],[0,'А я за ним сумую.'],[1,'За пухом?'],[0,'За тим червнем.']]]});
  }
  // ---- Somebody in the river, once in a visit
- const diver={state:'wait',look:0,clock:0};
+ // Three rounds in a circle: he asks, he bargains, he finds and loses it all,
+ // and so he has every reason to begin again.
+ const diver={state:'wait',look:0,clock:0,rest:55},diverRounds=[
+  ['Чувак! Ей, чувак! Іди сюди.','Можеш, будь ласка, допомогти? Я тут шукаю золото.','Принеси мені Біг Мак меню. Не бургер, чуєш? Саме меню, з картоплею і колою.','І я покажу, де воно тут лежить.','Я його вимиваю. Тут реально є золото!','Усе. Мене тут не було.'],
+  ['Чувак! Це знову я. Ну що, приніс?','Ні? Спокійно. Може, черга. Може, в них переоблік.','А я, поки чекав, намив. Оце золото. А оце кришечка, вона за компанію.','Колу бери без льоду. Мені тут і так прохолодно.','І соус, кисло-солодкий! За соус покажу ще одне місце. Там срібло.','Тихо! Хтось іде. Я камінь.'],
+  ['Чувак! Меню вже не треба. Я знайшов!','Отакий самородок! Пішов із ним по Біг Мак сам.','Кажуть: «Здачі із золота нема». Уявляєш?','Я образився і кинув його назад у річку. На розплід.','Тепер знову голодний і знову шукаю. І де кинув, не пам’ятаю.','Давай так: ти мене не бачив. Зараз пірну й почну спочатку.']
+ ].map(r=>r.map(l=>[0,l]));
  function makeDiver(){
   const p=someone('Чувак із річки',47.4,30,0,.93,{build:2,style:1,hair:'5d4630',beard:3,glasses:0,top:0,upper:'e6a278',skin:2,carry:2,legs:2,lower:'3b7496'},{lift:-3,hidden:true,
    props:bind=>{
@@ -171,27 +177,31 @@ const scenes=(()=>{
   // Rings on the water around him.
   for(let k=0;k<3;k++){for(let i=0;i<20;i++){const q=(j,r)=>[r*cos(j*TAU/20),0,r*sin(j*TAU/20)];quad(q(i,1),q(i+1,1),q(i+1,.9),q(i,.9),'d9f4ee')}
    own(diver.h,()=>{if(diver.state==='wait'||diver.state==='done')return tiny;const f=(time*.42+k/3)%1,r=.34+f*1.15,m=basis(p.n,p.forward,p.floor+.03+.004*k);return combined(m,frame(mul(X,r),Y,mul(Z,r)))})}
-  diver.scene=scene({id:'diver',cast:[p],r:8,rest:1e9,ready:Infinity,scripts:[[[0,'Чувак! Ей, чувак! Іди сюди.'],[0,'Можеш, будь ласка, допомогти? Я тут шукаю золото.'],[0,'Принеси мені Біг Мак меню. Не бургер, чуєш? Саме меню, з картоплею і колою.'],[0,'І я покажу, де воно тут лежить.'],[0,'Я його вимиваю. Тут реально є золото!'],[0,'Усе. Мене тут не було.']]],done:()=>{diver.state='sink';diver.clock=0}});
-  try{if(sessionStorage.getItem('bakhmut-diver'))diver.state='done'}catch(e){}
+  diver.scene=scene({id:'diver',cast:[p],r:8,rest:1e9,ready:Infinity,scripts:diverRounds,done:()=>{
+   // Whoever leaves before the point hears the same round next time.
+   if(talk.line<3)diver.scene.turn--;
+   diver.state='sink';diver.clock=0;try{sessionStorage.setItem('bakhmut-diver',String(diver.scene.turn%3))}catch(e){}
+  }});
+  try{diver.scene.turn=(+sessionStorage.getItem('bakhmut-diver')||0)%3}catch(e){}
  }
  function advanceDiver(dt){
   const d=diver,p=d.p;d.clock+=dt;
   if(d.state==='wait'){
    if(!mode||(d.look-=dt)>0)return;d.look=.35;
    // Any water will do: the river or the pond, a few steps ahead of the hero.
-   for(const a of [.45,-.45,.65,-.65,.9,-.9,1.15,-1.15])for(const far of [3.2,3.9,4.7]){
+   for(const a of [.45,-.45,.65,-.65,.9,-.9,1.15,-1.15])for(const far of [3.2,3.9,4.7,5.6,6.5]){
     const n=unit(add(player.n,rot(player.forward,player.n,a),far/R)),x=R*atan2(n[0],n[1]),z=R*Math.asin(n[2]);
     if(!waterAt(x,z,-.55)||walker.support(n)>.2||blockers.some(b=>dot(b.n,n)>.985&&abs(dot(sub(n,b.n),b.right))*R<b.w+.5&&abs(dot(sub(n,b.n),b.back))*R<b.d+.5))continue;
-    p.n=n;p.floor=walker.support(n);d.state='rise';d.clock=0;try{sessionStorage.setItem('bakhmut-diver','1')}catch(e){}return
+    p.n=n;p.floor=walker.support(n);d.state='rise';d.clock=0;return
    }
    return
   }
-  if(d.state==='done'){p.lift=-3;p.hidden=true;return}
+  if(d.state==='done'){p.lift=-3;p.hidden=true;if(d.clock>d.rest){d.state='wait';d.look=0}return}
   p.hidden=false;p.forward=onPlane(sub(player.n,p.n),p.n);
   const up=-1.1+.018*sin(2.3*time);
   if(d.state==='rise'){const f=clamp(d.clock/.75);p.lift=-2.1+(up+2.1)*(smooth(f)+.16*sin(PI*f)*f);if(d.clock>1){d.state='talk';d.scene.ready=0}}
   else if(d.state==='talk'){p.lift=up;if(away(p.n)>13){d.state='sink';d.clock=0;d.scene.ready=Infinity}}
-  else if(d.state==='sink'){p.lift=up-1.2*smooth(d.clock/.8);if(d.clock>1.1)d.state='done'}
+  else if(d.state==='sink'){p.lift=up-1.2*smooth(d.clock/.8);if(d.clock>1.1){d.state='done';d.clock=0}}
  }
  // ---- An old lady and her pigeons
  const flock=[];
@@ -417,8 +427,8 @@ const scenes=(()=>{
  }
  // ---- One conversation at a time --------------------------------------------
  const talk={scene:null,line:0,clock:0,who:null,shown:false,w:0,h:0};
- // After dark most neighbours have other things on their mind.
- const words=s=>dusk.level>.5&&s.night?s.night:s.scripts;
+ // At sunset, after dark and at dawn neighbours have other things on their mind.
+ const words=s=>(dusk.level>.5?s.night:s[dusk.part])||s.scripts;
  function hush(){if(talk.shown){$('#talk').hidden=true;talk.shown=false}talk.who=null}
  function speak(){
   const s=talk.scene,[who,text]=talk.words[talk.line],p=s.cast[who];
@@ -429,7 +439,7 @@ const scenes=(()=>{
  function converse(dt){
   if(!mode||closet.open){if(talk.scene){talk.scene.ready=0;talk.scene=null}hush();return}
   let best=null;
-  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&!(s.only==='night'&&dusk.level<.6)&&(!best||s.d<best.d))best=s}
+  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&!(s.only==='night'&&dusk.level<.6)&&(!best||s===diver.scene||best!==diver.scene&&s.d<best.d))best=s}
   const s=talk.scene;
   // Walking away ends it politely; the next visit brings the next topic.
   if(s&&s.d>s.r+2.6)finishTalk(3);
