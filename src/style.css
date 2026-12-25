@@ -245,3 +245,45 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
  #recollection #memoryWindow{mask-image:none;text-overflow:ellipsis}
  #recollection #memoryLine{width:auto;white-space:inherit;text-overflow:ellipsis;overflow:hidden;transform:none!important}
 }
+
+/* The postal bag: a small order slip with a compass needle, stamps and toasts. */
+#mail{position:absolute;top:calc(var(--top) + 82px);left:var(--space);gap:12px;padding:9px 15px 9px 11px;background:var(--paper);border:1.6px solid var(--ink);border-radius:7px 14px 9px 16px;box-shadow:1px 3px 0 var(--ink);rotate:.6deg;text-align:left;max-width:min(330px,70vw)}
+#mail:hover,#mail:focus-visible,#album:hover,#album:focus-visible{background:#ffdb75}
+#mail span{display:grid;gap:2px}
+#mail small{font:750 10px M,Arial;letter-spacing:.06em;color:#a13e2b}
+#mail b{font:820 14px/1.15 M,Arial;letter-spacing:-.02em}
+#mail em{font:750 12px M,Arial;color:#53746a;white-space:nowrap;margin-left:auto}
+#mailArrow{width:25px;height:25px;flex:none;fill:var(--sun);stroke-width:1.7}
+#mail.done #mailArrow{display:none}
+#album{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:calc(var(--space) + 156px);gap:9px;padding:12px 14px;background:var(--paper);border:1.6px solid var(--ink);box-shadow:1px 3px 0 var(--ink);border-radius:8px 14px 8px 13px;rotate:1deg;font-weight:820}
+#toast{position:absolute;top:var(--top);left:50%;translate:-50% 0;display:flex;align-items:center;gap:15px;min-width:255px;max-width:min(420px,46vw);padding:12px 20px 13px 13px;background:var(--paper);border:1.7px solid var(--ink);border-radius:9px 19px 10px 16px;box-shadow:2px 4px 0 var(--ink);animation:unfold .34s cubic-bezier(.2,.8,.28,1) both;pointer-events:none}
+#toast span{display:grid;gap:3px}#toast small{font:780 10.5px M,Arial;letter-spacing:.05em;color:#a13e2b}
+#toast b{font:850 17px/1.15 M,Arial;letter-spacing:-.035em}#toast em{font:560 13.5px/1.38 M,Arial}
+#toast .mini,#toast .seal{flex:none;width:58px;height:62px;display:grid;place-items:center;rotate:-5deg;border:1.4px solid var(--ink);font:700 27px M,Arial}
+#toast .seal{border-radius:50%;height:54px;width:54px;background:#f6c13f}
+.stampArt{stroke:var(--ink);stroke-width:1.35;fill:none;stroke-linecap:round;stroke-linejoin:round;width:46px;height:46px}
+dialog:has(.album){width:min(690px,94vw)}
+.letter{background:#fff;border:1.5px solid var(--ink);border-radius:5px 12px 6px 10px;padding:14px 18px;margin:4px 0 17px;background-image:repeating-linear-gradient(115deg,#d1493a 0 9px,transparent 9px 18px,#2f7fc1 18px 27px,transparent 27px 36px);background-size:100% 5px;background-repeat:no-repeat}
+.letter small{font-weight:750;color:#a13e2b;font-size:12px}
+#story .letter p{font:700 23px/1.2 C,cursive;margin:8px 0}.letter span{font-size:13px;color:#4e605c}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:11px}
+.postage{--edge:#fffdf6;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:12px 7px 10px;text-align:center;min-height:128px;position:relative;isolation:isolate;filter:drop-shadow(0 1px 0 #24383d) drop-shadow(0 0 .6px #24383d)}
+.postage:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 5px 5px,transparent 2.6px,var(--edge) 2.9px) -5px -5px/10px 10px}
+.postage:after{content:"";position:absolute;inset:6px;z-index:-1;background:var(--tone,#e6e0cf)}
+.postage b{font:800 11.5px/1.15 M,Arial;letter-spacing:-.02em}.postage small{font:600 10px/1.25 M,Arial;color:#43544f}
+.postage.lost{opacity:.72}.postage.lost .stampArt{opacity:.4}
+button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):hover{rotate:2deg}
+#wipe{font-size:12px;color:#a13e2b;text-decoration:underline;text-underline-offset:3px;margin-top:10px}
+@media(max-width:1180px) and (pointer:fine){#guide{bottom:90px}}
+@media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){
+ #album{top:calc(var(--top) + 70px);bottom:auto;left:calc(var(--L) + 113px);font-size:14px;padding:10px 11px;min-height:43px}
+ #mail{top:calc(var(--top) + 122px);left:var(--L);padding:7px 11px 7px 8px;gap:9px;max-width:62vw}
+ #mail b{font-size:13px}#mailArrow{width:21px;height:21px}
+ .stamps{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+ #toast{top:calc(var(--top) + 184px);left:var(--L);translate:none;max-width:min(380px,calc(100vw - var(--L) - var(--R)))}
+}
+@media(pointer:coarse) and (orientation:landscape){#guide{top:calc(var(--top) + 182px)}}
+@media(max-height:510px) and (orientation:landscape){
+ #album{top:calc(var(--top) + 62px)}#mail{top:calc(var(--top) + 113px)}
+ #toast{top:var(--top);left:50%;translate:-50% 0;max-width:38vw}
+}

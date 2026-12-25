@@ -17,13 +17,14 @@ function bounds(b){
  b.horizon=sqrt(max(0,outer2-R*R))
 }
 function partition(){
- const counts=new Int32Array(16384),cells=[];
- for(const b of staticBatches)for(let j=0;j<b.data.length;j+=18)counts[cellKey(b.data,j)]+=18;
- for(let i=0;i<counts.length;i++)if(counts[i])cells[i]={data:new Float32Array(counts[i]),at:0,pose:()=>I};
+ // Near-field details use a second set of cells, above bit 14 of the key.
+ const counts=new Int32Array(32768),cells=[];
+ for(const b of staticBatches)for(let j=0;j<b.data.length;j+=18)counts[cellKey(b.data,j)+(b.fine?16384:0)]+=18;
+ for(let i=0;i<counts.length;i++)if(counts[i])cells[i]={data:new Float32Array(counts[i]),at:0,pose:()=>I,fine:i>=16384};
  for(const b of staticBatches){
    let a=b.data;
    for(let j=0;j<a.length;j+=18){
-     const cell=cells[cellKey(a,j)],out=cell.data,start=cell.at;
+     const cell=cells[cellKey(a,j)+(b.fine?16384:0)],out=cell.data,start=cell.at;
      for(let k=0;k<18;k++)out[start+k]=a[j+k];
      cell.at+=18
    }
@@ -33,7 +34,12 @@ function partition(){
  for(const b of cells)if(b){bounds(b);staticBatches.push(b)}
  for(const b of dynamicBatches)bounds(b)
 }
+function nearby(b){
+ if(!b.fine)return true;
+ return cam.walk>.6&&len(sub(b.mid,cam.eye))-b.radius<(phone?19:27)
+}
 function inFrame(b,m){
+ if(!nearby(b))return false;
  const p=m===I?b.mid:transform(m,b.mid),r=b.radius,v=sub(p,cam.eye),z=dot(v,cam.ez);
  if(z+r<=.08)return false;
  const [fx,fy,ox,oy]=cam.lens;
@@ -58,6 +64,7 @@ function inFrame(b,m){
  return len(v)-r < a+sqrt(max(0,h*h-R*R))+1
 }
 function sunVisible(b,lx,ly,region){
+ if(b.fine&&(cam.walk<.98||len(sub(b.mid,mul(player.n,R)))-b.radius>(typeof soft!=='undefined'&&soft?6:13)))return false;
  if(cam.walk<.98)return true;
  if(dot(b.mid,player.n)+b.radius<=8)return false;
  // Discard whole cells beyond the moving shadow map, including a small

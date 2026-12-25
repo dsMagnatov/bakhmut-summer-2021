@@ -189,42 +189,6 @@ function shopDetails(label,c){
  }
  for(let s of [-1,1])rod([-.015+.201*s,1.67,2.079],[0,1.84,2.071],.009,iron,4)
 }
-function upperRoof(h){return 3.79+floorPitch*floor(h/2)}
-function flatsAbove(h,paint){
-  const y=3.79,rows=floor(h/2);
-  h=upperRoof(h)-y;
-  box(0,y+h*.5,0,5.47,h,3.91,stucco(paint));
-  box(0,y+h+.053,0,5.68,.143,4.18,iron);
-  box(0,y+h+.221,-.15,5.34,.261,3.73,'94a4a1');
-  for(let side of [0,PI])object(local(0,0,0,0,side),()=>{
-    retrace(-2.691,y+.041,-2.687,y+h-.06,1.964,.021);
-    retrace(-2.694,y+.066,2.714,y+.048,1.963,.019);
-    for(let t of [-1,0,1]){
-     for(let k=0;k<rows;k++){
-      const a=t*1.627,u=y+1.42+floorPitch*k;
-      panel(a,u,1.963,1.193,1.573,paper);panel(a,u,1.974,1.036,1.397,glass);
-      panel(a-.17,u,1.994,.061,1.401,walkway);panel(a,u+.37,1.997,1.051,.061,walkway);
-      box(a,u-.76,2.061,1.29,.121,.321,paper);
-      // Sill returns and interrupted frame strokes, slightly past the mitre.
-      retrace(a-.632,u-.795,a+.586,u-.79,2.227,.015);
-      retrace(a-.612,u+.782,a+.636,u+.794,1.981,.019);
-      const jamb=a+(t===1?1:-1)*.589;
-      retrace(jamb,u+.817,jamb,u-.636,1.981,.017);
-      if(!side&&t===0&&k===0){
-        box(a,u-.654,2.17,1.21,.27,.43,'966a50');blooms(a,u-.5,2.25,1.27,'ed5753',7)
-      }
-     }
-    }
-    if(!side){
-      box(2.371,4.35,2.114,.717,.547,.41,'deded1');
-      circle(2.332,4.35,2.337,.21,glass);
-      for(let k=-2;k<=2;k++)panel(2.332,4.35+.072*k,2.349,.37,.025,'bfc5bf')
-    }
-  });
-  for(let i=0;i<3;i++){
-    let u=-1.98+i*.267;box(u,y+h+.579,.1,.197,.74,.27,'737e7b')
-  }
-}
 function umbrella(x,z,col){
  place(x,z,()=>{
    cyl(0,1.49,0,.054,2.91,wood,7);
@@ -286,8 +250,7 @@ function shopping(){
  umbrella(x+3.52,1.29,'bd5046');
  planter(x-3.62,-2.58,1.61,gold);planter(x+3.62,-7.01,-1.53,'ef774e');
  sidewalkBoard(x-2.77,.71,.42,'ХЛІБ','275453');sidewalkBoard(x+2.61,-13.03,-.61,'АПТЕКА',slate);
- apartment(-24.53,-8.88,8.41,7.32,PI/2,'efc392');
- house(-24.63,6.89,1.65);
+ merchantHouse(-24.6,-8.95,PI/2);tradeHouse(-24.65,6.95,PI/2);
  topTalivka();
  tree(-15.49,4.19,4.15,1);
  for(let s of [-1,1]){

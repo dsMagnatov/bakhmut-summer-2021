@@ -420,7 +420,7 @@ const residents=(()=>{
      {path:[.67,1.14,3.51,1.67],stride:1.421});
    addPerson('basket',30.51,5.44,0,.876,'337872','825440','553834','bun',
      {path:[-6.38,1.04,4.46,3.68],stride:1.39,trim:'e9c676'});
-   addPerson('dog',parkX-.41,.24,0,.965,'3b7496','a77d51','443634','cap',
+   addPerson('dog',parkX,.24,0,.965,'3b7496','a77d51','443634','cap',
      {path:[-4.62,1.188,3.77,2.61],stride:1.54,trim:'ded3af',stripes:true});
    addPerson('traveller',...railPoint(stationX-2.25,1.54),1.985,.944,'b9593c','38495b','583525','crop');
    addPerson('coffee',flowerX+1.48,-26.84,2.54,.897,'f3dfb1','9f5045','77442d','bob',{trim:'c76a50'});

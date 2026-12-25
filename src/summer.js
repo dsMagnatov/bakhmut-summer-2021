@@ -338,14 +338,14 @@ function wheat(x,z){
 }
 function country(){
  const x=fieldX;
- patch(x-12.47,x+13.25,17,39.76,.039,'d9b862',.88);
- patch(x-4.31,x+1.064,17,40,.057,'c99349',.85);
+ patch(x-12.47,x+13.25,23.3,39.76,.039,'d9b862',.88);
+ patch(x-4.31,x+1.064,23.3,40,.057,'c99349',.85);
  for(let j=-4;j<11;j++){
    let u=x+j*1.187;
-   patch(u,u+.473,17,39.74,.058,j<1?'e6ba62':'e3af47',.79);
-   for(let k=0;k<37;k++){
-     let v=17.28+k*.612;
-     if(j<1||j<5&&v>20.43){
+   patch(u,u+.473,23.4,39.74,.058,j<1?'e6ba62':'e3af47',.79);
+   for(let k=0;k<26;k++){
+     let v=23.7+k*.612;
+     if(j<1||j<5&&v>24.9){
        place(u,v,()=>{for(let t=0;t<4;t++){
           let p=rand(-.44,.43);tri([p,.036,0],[p+.043,.063,0],[p+.14,rand(.12,.33),.084],'ffe299')
        }});continue
@@ -356,18 +356,18 @@ function country(){
  }
  for(let j=0;j<7;j++){
    let u=x-11.87+j*1.1;
-   for(let k=0;k<20;k++)sunflower(u+rand(-.31,.29),17.79+k*1.111+rand(-.17,.17));
+   for(let k=0;k<14;k++)sunflower(u+rand(-.31,.29),24.2+k*1.111+rand(-.17,.17));
    finish()
  }
- patch(x-5.86,x-3.64,17,39.79,.066,'97ad54',1);
+ patch(x-5.86,x-3.64,20.4,39.79,.066,'97ad54',1);
  for(let j=0;j<336;j++){
-   let u=x+pick([rand(-5.92,-3.51),rand(4.77,13.41)]),v=rand(17.39,39.39);
+   let u=x+pick([rand(-5.92,-3.51),rand(4.77,13.41)]),v=rand(23.6,39.39);
    place(u,v,()=>{
      tuft(0,.034,0,.482);poppy(0,.046,0,rand(.43,1.03),j%11?pick(['ed4032','ff5546','dc3531']):white)
    },rand(0,PI))
  }
- for(let j of [-1,1])for(let k=0;k<11;k++){
-   let u=x+j*2.29,v=17.53+1.999*k;
+ for(let j of [-1,1])for(let k=0;k<8;k++){
+   let u=x+j*2.29,v=23.9+1.999*k;
    patch(u-.102,u+.114,v,v+.93,.073,'ba853e',.83)
  }
  for(let j of [0,1,2,3])place(x+6.11+(j%2)*2.94,25.88+floor(j/2)*4.55,()=>{
@@ -375,7 +375,7 @@ function country(){
    for(let v of [-.43,.43])rod([0,.781,v],[0,.781,v+.061],.84,'a37642',12);
    for(let r of [.694,.53,.42,.31,.19,.093])rod([0,.781,.73],[0,.781,.797-r*.082],r,r===.694||r===.42||r===.19?'ffc958':'cb9040',12)
  },-.463);
- finish();combineHarvester(x+2.25,21.36);finish();
+ finish();combineHarvester(x+3.9,27.2);finish();
  for(let k=0;k<21;k++)wheat(x+rand(3.56,4.72),rand(25.86,32.12));
  for(let j of [-1,1])for(let k=0;k<26;k++){
    place(j*rand(4.5,12.1),worksZ+rand(4.9,5.98),()=>{

@@ -1,5 +1,5 @@
 const spawnCoords=[-2,9.12],spawn=normal(...spawnCoords);
-const player={n:spawn,forward:onPlane(mul(Z,-1),spawn),dir:onPlane(mul(Z,-1),spawn),gait:0,step:0,jump:0,vy:0};
+const player={n:spawn,forward:onPlane(mul(Z,-1),spawn),dir:onPlane(mul(Z,-1),spawn),gait:0,step:0,jump:0,vy:0,floor:0};
 let time=0,avatar=I;
 const heroScale=.917;
 const heroSize=frame(mul(X,heroScale),mul(Y,heroScale),mul(Z,heroScale));
@@ -197,10 +197,11 @@ const walker=(()=>{
      const v=sub(mul(n,R+h),a),u=dot(e,v),w=dot(f,v);
      if(u>=-.005&&w>=-.005&&u+w<=1.005)height=h
    }
-   return height
+   const x=R*atan2(n[0],n[1]),z=R*Math.asin(n[2]);
+   return max(height,hillAt(x,z),railDeck(x,z))
  }
  // Pause to notice a familiar skyline or check the time between walks.
- const sights=[surface(0,-3.65,10.74),surface(parkX,-10.85,8),
+ const sights=[surface(-7.9,-7.05,9.5),surface(parkX,-10.85,8),
    surface(...railPoint(stationX,-2.44),6.46),surface(stationX+8,-27,10.6)];
  let floorY,run,turn,air,landing,rest,launch,pace,watch,look,up;
  function attention(dt){
@@ -293,6 +294,7 @@ const walker=(()=>{
        f.y=max(f.y,limit)+soft*soft/(4*margin+.00001)
      }else height=min(height,f.y-f.hipY+reach)
    }
+   p.floor=floorY;
    avatar=combined(basis(p.n,p.dir,floorY+p.jump),heroSize);
    const part=(name,parent,...a)=>joints[name]=combined(parent,local(...a));
    part('waist',avatar,sway,height,0,0,twist,-.043*sin(p.step+.26)*move);

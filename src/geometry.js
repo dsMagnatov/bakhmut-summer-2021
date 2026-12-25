@@ -30,7 +30,18 @@ function local(x,y,z,ax=0,ay=0,az=0){
 function basis(n,f,h=0){
  const z=mul(onPlane(f,n),-1);return frame(cross(n,z),n,z,mul(n,R+h))
 }
+// The upper park stands on a terrace above the lower one. Everything placed
+// with at() rises with it. Two flights of steps connect the levels.
+const hill={x0:-40.35,x1:-31.45,z0:-15,z1:-4.8,h:2.7,south:[-35.2,1.36,-1.5],north:[-38,1.1,-18.1]};
+function hillAt(x,z){
+ const q=hill;
+ if(x<q.x0||x>q.x1||z<q.north[2]||z>q.south[2])return 0;
+ if(z>=q.z0&&z<=q.z1)return q.h;
+ const [u,w,e]=z>q.z1?q.south:q.north,a=z>q.z1?q.z1:q.z0;
+ return abs(x-u)<=w?q.h*clamp((e-z)/(e-a)):0
+}
 function at(x,z,h=0,a=0){
+ h+=hillAt(x,z);
  const u=normal(x,z),e=[cos(x/R),-sin(x/R),0],s=cross(e,u);
  return frame(rot(e,u,a),u,rot(s,u,a),mul(u,R+h))
 }
@@ -40,7 +51,7 @@ function object(m,fn){const save=base;base=combined(base,m);fn();base=save}
 function place(x,z,fn,a=0,h=0){object(at(x,z,h,a),fn)}
 function solid(x,z,w,d,h,turn=0){
  let m=at(x,z,0,turn);
- blockers.push({n:normal(x,z),right:m.slice(0,3),back:m.slice(8,11),w:w/2,d:d/2,h})
+ blockers.push({n:normal(x,z),right:m.slice(0,3),back:m.slice(8,11),w:w/2,d:d/2,h:h+hillAt(x,z)})
 }
 const cache={};
 function rgb(c){if(typeof c!=='string')return c;if(!cache[c])cache[c]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255);return cache[c]}
@@ -89,6 +100,10 @@ function patch(x1,x2,z1,z2,y,c,step=1.65){
  }
 }
 function finish(pose=null,center=null,range=0){
+ // Near-field parts share the pose of a moving mesh. In the static town they
+ // stay in a separate batch, so distant blocks can skip them.
+ if(pose&&fine.length){for(const v of fine)buffer.push(v);fine=[]}
+ if(!pose&&fine.length){staticBatches.push({data:new Float32Array(fine),pose:()=>I,center,range,fine:true});fine=[]}
  if(!buffer.length)return;
  let b={data:new Float32Array(buffer),pose:pose||(()=>I),center,range};
  (pose?dynamicBatches:staticBatches).push(b);buffer=[];return b

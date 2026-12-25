@@ -22,11 +22,12 @@ const notes=[
  {p:southEnd.axis(0,5.26),r:8.8,title:'Два будинки, одна історія',text:'На Чайковського, 105 і 107 у 2020 році з’явилися парні мурали. Батько посадив сина на плечі, а мама підняла доньку у вінку. Ці дві ілюстрації передають сюжети оригіналів. Більшість інших малюнків у мініатюрі вигадані.',ref:'Спогади й світлини · МеморіДім',url:'https://saltway.in.ua/natalya-tkachenko-murali-na-samoloti/'},
  {p:normal(-80,-36.27),r:5.14,title:'Поміж літер',text:'На Леваневського, 117 у серпні 2021 року Ян Птушко створив мурал про те, як легко повірити яскравій картинці. Придивись до двох слів, TRUE і FAKE. У цій мініатюрі вони складені заново, за мотивами оригіналу.',ref:'Відкриття муралу · Вільне радіо',url:'https://freeradio.com.ua/true-fake-v-bakhmuti-prezentuvaly-prosvitnii-mural-z-prykhovanym-sensom/'}
 ];
+notes.push(...landmarkNotes);
 // Arrival viewpoints are on walkable ground. Angles follow the local horizon.
 const stops=[
  ['Площа Свободи',...spawnCoords,0,.143,5.42],
  ['Вокзал Бахмут II',...railPoint(stationX-3.94,7.33),1.555,.123,5.88],
- ['Нижній парк',parkX+.66,2.98,-.028,.104,6.12],
+ ['Нижній парк',parkX+1.36,3.05,.09,.104,6.12],
  ['Центральний ринок',marketX,3.04,0,.176,5.26],
  ['Міст через Бахмутку',52,.61,.93,.439,5.72],
  ['Алея Єднання',4.23,-14.83,1.55,.24,4.39],
@@ -36,7 +37,7 @@ const stops=[
  ['Квіткова кав’ярня',flowerX-1.15,-25.08,-.174,.015,5.22],
  ['Двір із гойдалками',yardX-.91,5.12,-.043,.255,6.67],
  ['Заміна труб',-.21,worksZ+4.26,.118,.582,6.06],
- ['Поле за містом',fieldX-1.86,29.67,-.023,.301,6.33],
+ ['Поле за містом',fieldX-3.6,31.9,-.1,.3,6.33],
  ['Кінотеатр «Перемога»',-80.33,-23.61,1.58,.073,5.61],
  ['Будинок із колонами',-18.13,9.64,-.962,-.062,7.56],
  ['За площею',16.81,15.41,-2.32,.108,6.09],
@@ -45,16 +46,20 @@ const stops=[
  ['Родинні мурали',...southEnd.look(.64,.822,0,7.14),-.179,7.89],
  ['Поміж літер',-76.54,-35.41,1.41,-.156,4.39]
 ];
-function arrive(i){
- const [,x,z,turn,t,d]=stops[i],p=player;
+function arriveAt(n,turn,t,d){
+ const p=player;
  clearInputs();goal=null;memory=-1;
- p.n=i===0?spawn:normal(x,z);p.dir=p.forward=rot(onPlane(mul(Z,-1),p.n),p.n,turn);
- p.jump=p.vy=p.step=p.gait=0;walker.reset();tilt=t;dist=arm=W<H&&i>=10&&i<=12?[8.21,7.22,7.92][i-10]:d;
+ p.n=n;p.dir=p.forward=rot(onPlane(mul(Z,-1),p.n),p.n,turn);
+ p.jump=p.vy=p.step=p.gait=0;walker.reset();tilt=t;dist=arm=d;
  resetReading();
+}
+function arrive(i){
+ const [,x,z,turn,t,d]=stops[i];
+ arriveAt(i===0?spawn:normal(x,z),turn,t,W<H&&i>=10&&i<=12?[8.21,7.22,7.92][i-10]:d)
 }
 // Diagram in walking coordinates, north at the top. Landmark pins are anchored
 // to the buildings rather than to the viewing positions in front of them.
-const guidePoints=[[0,3],[stationX+2,-4],[parkX,-11],[marketX,-3],[52,0],[2,-15],[stationX+8,-28],[wineryX,-12],[laneX,-3.89],[flowerX,-30],[yardX,1],[0,worksZ],[fieldX,25],[-90.92,-23.79],[-13.55,8.11],[22.67,21.25],northEnd.pos(-2,-.71),southEnd.pos(-5.68,.42),southEnd.pos(0,6.552),[-80,-36.27]];
+const guidePoints=[[0,3],[stationX+2,-4],[parkX,-11],[marketX,-3],[52,0],[2,-15],[stationX+8,-28],[wineryX,-12],[laneX,-3.89],[flowerX,-30],[yardX,1],[0,worksZ],[fieldX,29],[-90.92,-23.79],[-13.55,8.11],[22.67,21.25],northEnd.pos(-2,-.71),southEnd.pos(-5.68,.42),southEnd.pos(0,6.552),[-80,-36.27]];
 function walkMap(){
  // Fit a whole circumference so the streets that cross the map seam
  // emerge on the opposite side at exactly the same height.
@@ -84,6 +89,8 @@ function walkMap(){
  plan+='<path d="M5 -7L76 -22L89 -11L25 0Z" fill="#5cb7bd"/><path fill="none" stroke="#fffbee" stroke-width="5" d="M60 -9L59 18M50 172L49 184L59 199L140 199L179 194L203 179M49 184L75 181L101 172"/><path fill="#c7ac90" d="M66 178h9v26h-9zM82 178h9v26h-9z"/>';
  const onMap=screenX(px(lon))>4&&screenX(px(lon))<356&&py(lat)>-9&&py(lat)<188;
  if(active<0&&onMap)plan+='<circle fill="#d54b32" stroke="#fff" stroke-width="2" cx="'+px(lon)+'" cy="'+py(lat)+'" r="5"/>';
+ // Found stamps are coloured, the rest wait as small open rings.
+ for(const [i,f] of finds.entries())if(abs(f[4])<45)plan+='<circle cx="'+px(f[3]).toFixed(1)+'" cy="'+py(f[4]).toFixed(1)+'" r="3.6" stroke="#24383d" stroke-width="1.1" fill="'+(album.found.has(i)?'#'+f[6]:'#fffbee99')+'"/>';
  plan+='</g></svg>';
  const inset={16:[35,-8],17:[30,192],18:[79,192],19:[74,12]};
  const pins=guidePoints.map(([x,z],i)=>{
@@ -109,19 +116,24 @@ function destinations(){
   '<button data-stop="'+i+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+name+'<small>'+details[i]+'</small></span><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>').join('')+'</div><p class="scaleNote">Відстані скорочено. Зупинки й крамниці розташовано приблизно. Мурали у місцях 19 і 20 створено за мотивами реальних робіт. Решту малюнків вигадано.</p>');
  dialog.scrollTop=0
 }
-$('#places').onclick=destinations;
+$('#places').onclick=destinations;$('#mail').onclick=$('#album').onclick=openAlbum;
 $('#story').onclick=e=>{
- const item=e.target.closest('[data-stop]');
+ if(e.target.id==='wipe'){album.found.clear();album.letter=0;saveAlbum();paintMail();openAlbumAgain();return}
+ const item=e.target.closest('[data-stop],[data-find]');
  if(!item)return;
- dialog.close();arrive(+item.dataset.stop);blend=1;start=time-1.43;idle=false;
+ dialog.close();
+ if(item.dataset.find!==undefined){const [x,z,...view]=finds[+item.dataset.find][8];arriveAt(normal(x,z),...view)}
+ else arrive(+item.dataset.stop);
+ blend=1;start=time-1.43;idle=false;
  $('#guide').style.opacity=0
 };
+function openAlbumAgain(){dialog.close();openAlbum()}
 function openPanel(k,title,content){
  goal=null;clearInputs();$('#kicker').textContent=k;$('h2').textContent=title;$('#story').innerHTML=content;dialog.showModal()
 }
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні веди пальцем зліва для руху, справа для огляду. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні веди пальцем зліва для руху, справа для огляду. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять чотири зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
 $('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p><hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;
@@ -200,7 +212,7 @@ function go(active){
  for(const s of ['#route','#ingame','#back','#reset'])$(s).hidden=!active;
  $('#enter').disabled=active;
  $('#intro').inert=active;
- if(active){start=time;moveHome();reading.entryDelay=1.75;$('#guide').style.opacity=1}
+ if(active){start=time;moveHome();paintMail();reading.entryDelay=1.75;$('#guide').style.opacity=1}
  else{resetReading();homeAngle=-.118;homeTilt=.411;blend=0}
 }
 function moveHome(){arrive(0)}
@@ -219,6 +231,7 @@ window.addEventListener('keydown',e=>{
  if(dialog.open)return;
  if(e.code==='Escape'&&mode)go(false);
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
+ if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
  if(!mode){if(e.code==='Enter'&&e.target===document.body)go(true);return}
  if(e.code==='Space'&&e.target?.closest?.('#recollection'))return;
  if(e.code==='ShiftLeft'||e.code==='ShiftRight'){held.add(e.code);return}
@@ -299,12 +312,12 @@ function resolve(n){
   if(gx>0&&gz>0)n=unit(add(n,gx<gz?b.right:b.back,(gx<gz?(dx<0?-gx:gx):(dz<0?-gz:gz))/R));
  }
  const lat=Math.asin(n[2])*R,lon=atan2(n[0],n[1])*R;
- if(lon>westBank-.09&&lon<eastBank+.09&&abs(lat)<51&&!crossings.some(([z,h])=>abs(lat-z)<h-.19))
+ if(lon>westBank-.09&&lon<eastBank+.09&&abs(lat)<51&&!footings.some(([z,h])=>abs(lat-z)<h-.19))
   n=normal(lon<52?westBank-.09:eastBank+.09,lat);
  return shoreCollision(n)
 }
 function update(dt,readingDelta=dt){
- advanceTrolley(dt);
+ advanceTrolley(dt);wheelTurn+=dt*.118;
  residents.advance(dt);
  const k=x=>held.has(x)?1:0,p=player;
  if(mode&&!dialog.open){
@@ -328,14 +341,23 @@ function update(dt,readingDelta=dt){
    p.vy-=16.5*dt;p.jump=max(0,p.jump+p.vy*dt);if(!p.jump)p.vy=0;
    walker.advance(dt,covered,yaw,wasInAir&&!p.jump);
    if(idle&&(time-start>8||lastMove>start+.3)){idle=false;$('#guide').style.opacity=0}
+   discover(dt);
    let distTo=notes.map(n=>len(sub(p.n,n.p))*R);
    memory=distTo.findIndex((x,i)=>x<notes[i].r);
+   // Smaller, building-sized stories take over from the wide neighbourhood ones.
+   for(let i=16,best=1;i<notes.length;i++)if(distTo[i]/notes[i].r<best){best=distTo[i]/notes[i].r;memory=i}
    if(Math.asin(p.n[2])*R< -11.99&&distTo[6]<notes[6].r)memory=6;
    if(distTo[14]<notes[14].r&&distTo[14]<distTo[13])memory=14;
    if(distTo[15]<notes[15].r)memory=15;
    updateReading(memory,readingDelta);
    let lat=Math.asin(p.n[2])*R,lon=atan2(p.n[0],p.n[1])*R;
    let area=lat< -48.2?'Північний ставок':
+    hillAt(lon,lat)>1.5?'Верхній парк':
+    lon>58&&lon<83&&lat>8.5&&lat<25?'Забахмутка':
+    lon>109&&lat<-9.5&&lat>-25?'Біля заводу «Цветмет»':
+    lon>17&&lon<33&&lat>27.5&&lat<38?'Вулиця Маріупольська':
+    lon>-46&&lon<8&&lat<-26&&lat>-37?'Вулиця Ціолковського':
+    lon<-91&&lat<-36.78&&lat>-43?'Благовіщенський храм':
     lat>45.3?(memory===14?'Чайковського · 105 і 107':'Сквер Дружби'):
     abs(lon+79)<3.93&&lat< -22?'Вулиця Леваневського':
     abs(lon-52)<7.36?'Набережна Бахмутки':
@@ -401,7 +423,7 @@ function camera(dt){
  const f=1/Math.tan((tall?.92:.86)*.5);
  const radius=tall?min(.415*asp,.246):min(.275*asp,.412);
  const D=sqrt(1+pow(f/(2*radius),2))*(R+6.7);
- let to=mul(p.n,R+1.075+p.jump*.43),eye1=mul(home,D),eye2=add(to,walkDir,mode?cameraRange(to,walkDir,dt):dist);
+ let to=mul(p.n,R+1.075+p.floor+p.jump*.43),eye1=mul(home,D),eye2=add(to,walkDir,mode?cameraRange(to,walkDir,dt):dist);
  const eye=lerp(eye1,eye2,w),aim=lerp(O,to,w),ez=unit(sub(aim,eye));
  const guide=unit(lerp(hr,p.n,w)),ex=unit(cross(ez,guide)),ey=cross(ex,ez);
  // Use the local east and north of the town, independent of camera yaw.
@@ -438,4 +460,4 @@ window.addEventListener('pagehide',clearInputs);
 document.addEventListener?.('visibilitychange',()=>{clearInputs();last=0;goal=null});
 board.addEventListener('webglcontextlost',e=>e.preventDefault());
 board.addEventListener('webglcontextrestored',()=>location.reload());
-city();figure();visitors();initGPU();fit();requestAnimationFrame(loop)
+city();figure();visitors();initGPU();paintMail();fit();requestAnimationFrame(loop)

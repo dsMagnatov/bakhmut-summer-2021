@@ -2,8 +2,8 @@
 const milk='f5f2e3',butter='e3d7b9',apricot='d8ad93',red='df4941',gold='ffbd32',blue='398ac2',iron='384e52',ink='283e42',glass='50767c',wood='ad623c',jade='418578',rust='a94635',water='4abbb7';
 const asphalt='728d8d',walkway='d6d9c9',stone='b5a497',white='fffdf2';
 const half=R*PI;
-const parkX=-35.2, yardX=-94, fieldX=-36, worksZ=28, eastBank=56,westBank=48;
-const crossings=[[-21,2.44],[0,1.86]];
+const parkX=-35.2, wheelX=-35.9, yardX=-94, fieldX=-36, worksZ=28, eastBank=56,westBank=48;
+const crossings=[[-21,2.44],[0,1.86]],footings=[...crossings,[30.6,1.62]];
 function land(){
  // Leave a real opening in the shell for the district heating trench.
  const grass='89ba8c';
@@ -21,190 +21,149 @@ function land(){
  finish();
 }
 function cylAt(x,z,h,c){rod(surface(x,z,.04),surface(x,z,h),.055,c,5)}
+// Palace of Culture, Freedom Square. Asymmetric as in the 1926 design by Rybkin
+// and Akimov: a clock tower, a low hall with arched windows, a portico between
+// two loggias and a three-storey right wing.
+function balustrade(x,y,z,w,c){
+ box(x,y+.05,z,w,.1,.2,c);box(x,y+.62,z,w,.1,.22,c);
+ for(const s of [-1,1])box(x+s*(w/2-.07),y+.33,z,.14,.6,.18,c);
+ detail(()=>{const n=Math.round(w/.21);for(let i=1;i<n;i++)lathe(x-w/2+w*i/n,y+.09,z,[[.05,0],[.075,.17],[.035,.36],[.055,.48]],c,6)})
+}
+function wreath(x,y,c){for(let i=0;i<12;i++){const a=i*TAU/12,b=a+TAU/12,p=(t,r)=>[x+r*sin(t),y+r*1.15*cos(t),.04];quad(p(a,.13),p(b,.13),p(b,.21),p(a,.21),c)}for(const s of [-1,1])tri([x,y-.22,.05],[x+s*.17,y-.36,.05],[x+s*.03,y-.38,.05],c)}
+// An open loggia: a deep recess with a slab and a turned balustrade on every level.
+function loggia(o,levels,c,t,depth=.95){
+ reveal(o,c,depth);panel(o.x,o.y+o.h/2,-depth+.01,o.w,o.h,tint(c,.72));
+ for(const y of levels){
+  box(o.x,y,-depth/2+.03,o.w,.14,depth+.1,t);balustrade(o.x,y+.06,.02,o.w,t);
+  object(local(o.x,0,-depth+.03),()=>{const g={x:0,y:y+.1,w:o.w*.5,h:1.75,kind:'three'};panel(0,g.y+g.h/2,0,g.w,g.h,'4a666d');stub(0,g.y+g.h/2,0,.05,g.h,.05,t);for(const s of [-1,1])stub(s*g.w/2,g.y+g.h/2,0,.07,g.h,.06,t);stub(0,g.y+g.h,0,g.w+.1,.07,.06,t)})
+ }
+}
 function palace(){
- const cx=0,cz=-8.2;
- solid(cx,cz,17.8,7.4,6.6);solid(0,-4.45,9,3,6.7);
+ const cx=0,cz=-8.2,c='cbb59c',t='f8f0e0',st='85736a',roof='ab6350',wall=stucco(c),base=.62;
+ solid(cx,cz,17.8,7.4,6.6);solid(0,-4.45,9,3,6.7);solid(-7.85,-7.2,2.2,6.2,8.6);
+ const belt=(L,y)=>{stub(0,y,0,L+.12,.13,.14,t);stub(0,y-.15,0,L+.04,.07,.08,t)};
  place(cx,cz,()=>{
-   box(0,2.36,0,17.5,6,7,'dccab6');
-   box(0,-.18,0,17.85,1.6,7.18,'a28a7c');
-   box(0,5.46,0,17.9,.34,7.4,milk);box(0,5.72,0,17.95,.22,7.42,'a4614c');
-   tileRoof(0,0,17.99,7.52,5.78,1.17,'b76752');
-   for(let i=-7;i<=7;i++){
-    let x=i*1.13;
-    for(let s of [1,-1]){
-     if(s===1&&abs(i)<4)continue;
-     for(let y of [1.29,3.92]){
-       panel(x,y,3.51*s,.81,1.77,milk);panel(x,y,3.53*s,.64,1.57,glass);
-       panel(x,y+.27,3.55*s,.66,.073,milk);panel(x,y,3.55*s,.045,1.55,milk)
-     }
-    }
-   }
-   for(let s of [-1,1]){
-    for(let i=-2;i<=2;i++)for(let y of [1.28,3.86])box(s*8.76,y,1.27*i,.05,1.66,.74,glass);
-    box(6.4*s,2.53,3.61,4.8,.17,.38,'fae8c6');
-    for(let x of [4.8,8.39])box(x*s,2.75,3.59,.35,5,.35,milk);
-    box(s*6.58,1.25,3.63,1.11,1.89,.14,iron);
-    box(s*6.58,2.46,3.9,2.97,.15,1.15,milk);
-    for(let i=0;i<=10;i++)box(s*6.58-1.4+.28*i,2.8,4.43,.093,.61,.08,milk)
-    box(s*6.58,3.11,4.43,2.96,.095,.14,milk);
-   }
-   box(0,2.74,3.63,8.34,5.36,.29,'b7937e');
-   for(let x of [-2.54,0,2.54]){
-     box(x,1.55,3.82,1.65,2.37,.14,butter);
-     box(x,1.52,3.9,1.45,2.25,.08,'40595e');
-     box(x,1.38,3.96,.08,2.04,.08,wood);
-     box(x,2.24,3.96,1.47,.076,.08,wood);
-     box(x,4,3.86,1.41,1.59,.18,glass);
-     box(x,4,3.98,.09,1.61,.06,'fae8c6');
-   }
-   for(let i=0;i<5;i++)box(0,.345-i*.095,5.12+i*.26,9.45+i*.134,.29,.64,i%2?walkway:'dfc7a1');
-   for(let s of [-1,1])for(let j of [1.29,3.73]){
-     let x=j*s;
-     cyl(x,2.9,5,.266,4.87,milk,10,.214);
-     for(let y of [.56,.77,5.06,5.25])box(x,y,5,.602,.175,.61,milk)
-   }
-   box(0,5.44,4.36,8.92,.47,2.3,butter);box(0,5.73,4.37,9.15,.18,2.45,milk);
-   box(0,6.17,4.08,8.69,.89,2.91,'dbc5b2');
-   for(let z of [5.58,2.9])tri([-4.55,6.51,z],[0,8.73,z],[4.55,6.51,z],milk);
-   tri([-4.02,6.57,5.61],[0,8.41,5.61],[4.02,6.57,5.61],'dbc5b2');
-   retrace(-4.52,5.714,4.541,5.705,5.61,.019);
-   retrace(-4.427,5.284,4.429,5.277,5.519,.023);
-   for(const side of [-1,1]){
-     retrace(.013,8.636,side*4.272,6.592,5.599,.024);
-     retrace(side*3.914,5.777,side*3.918,6.581,5.728,.02);
-   }
-   for(let i=0;i<18;i++){
-    let a=i*PI/18,b=a+PI/18;
-    let pt=(t,r,z)=>[r*cos(t),5.81+r*.66*sin(t),z];
-    tri([0,5.81,5.647],pt(a,2.69,5.647),pt(b,2.69,5.647),glass);
-    quad(pt(a,2.69,5.67),pt(a,3.02,5.67),pt(b,3.02,5.67),pt(b,2.69,5.67),milk)
-   }
-   for(let i=-3;i<=3;i++){
-    let h=1.73*sqrt(1-(i*.27)**2);
-    panel(i*.728,5.81+h/2,5.697,.091,h,milk)
-   }
-   for(let s of [-1,1]){
-     box(3.82*s,6.17,5.57,.37,.95,.3,milk);
-     quad([0,8.87,5.82],[s*4.7,6.61,5.82],[s*4.7,6.61,1],[0,8.87,1],'a95e4c');
-     rod([0,8.81,5.87],[s*4.7,6.55,5.87],.115,milk,5)
-   }
-   // Tower and four clock faces
-   box(0,7.39,3.12,3,3.1,3.15,apricot);
-   object(local(0,3.47,2.52),()=>{
-   box(0,7.04,.6,3,2.72,3.15,'dbcabe');box(0,8.48,.6,3.36,.27,3.47,milk);
-   for(let i=0;i<4;i++)object(local(0,0,.6,0,i*PI/2),()=>{
-      for(let s of [-1,1]){
-        box(1.27*s,7.1,1.58,.22,2.53,.19,milk);
-        retrace(1.212*s,6.137,1.223*s,8.331,1.682,.021)
-      }
-      retrace(-1.62,8.425,1.63,8.416,1.742,.022);
-      rod([0,7.27,1.57],[0,7.27,1.69],.938,iron,28);
-      rod([0,7.27,1.7],[0,7.27,1.735],.817,white,28);
-      for(let j=0;j<12;j++)rod([sin(j*PI/6)*.68,7.27+.68*cos(j*PI/6),1.75],[sin(j*PI/6)*.765,7.27+.765*cos(j*PI/6),1.75],.025,iron,4);
-      rod([0,7.27,1.77],[-.37,7.52,1.77],.046,ink,5);rod([0,7.27,1.77],[.51,7.58,1.77],.037,ink,5)
+  // Right wing.
+  object(local(6.52,0,0),()=>{
+   const w=4.76,d=7,H=7.35,F=2.72;
+   plinth(w,d,base,st);
+   faces(w,d,(L,i)=>{
+    if(i===3)return;
+    const us=i===1?[-2.85,-1.95,-1.12,1.12,1.95,2.85]:[-1.78,-.6,.6,1.78],ops=[];
+    for(const x of us)ops.push({x,y:1,w:.6,h:1.32,kind:'sash'},{x,y:3.22,w:.62,h:1.5,kind:'three'},{x,y:5.6,w:.62,h:1.12,kind:'three'});
+    const open={x:0,y:3.02,w:1.36,h:3.75,arch:.35},shop={x:0,y:.3,w:1.1,h:2.05,kind:'door',plain:1};
+    skin(L,base-.02,H,i===1?[...ops,open,shop]:ops,wall);
+    for(const o of ops){fitWindow(o,c,.2);if(o.y<1.5)stub(o.x,o.y+o.h+.12,0,.84,.09,.07,t)}
+    courses(L,base,F-.1,i===1?[...ops,shop]:ops,.27,tint(c,.8));belt(L,F);
+    if(i===1){loggia(open,[3.02,5.18],c,t);leafDoor(shop,-.14,'8f3f3a');surround(shop,t,.12,.08)}
+    const gaps=[];for(let k=0;k<=us.length;k++){const a=k?us[k-1]:-L/2-.25,b=k<us.length?us[k]:L/2+.25;gaps.push(...(b-a>2?[a+.44,b-.44]:[(a+b)/2]))}
+    for(const u of gaps)pilaster(u,F+.12,H-.34,.24,t,.09);
+    detail(()=>{for(const x of us)wreath(x,5.18,t)});
+    cornice(L,H,t,.42)
    });
-   object(local(0,8.65,.6,0,PI/4),()=>cyl(0,.74,0,2.56,1.41,'ac624f',4,.19));
-   cyl(0,11.25,.6,.046,2.31,iron,6);
+   gableRoof(w,d,H+.06,1.25,roof,c,.45,.36,2.9)
+  });
+  // Assembly hall between the tower and the portico.
+  object(local(-5.6,0,0),()=>{
+   const w=2.7,d=6.6,H=6,F=2.72;plinth(w,d,base,st);
+   faces(w,d,(L,i)=>{
+    if(i%2)return;
+    const us=[-.84,0,.84],ops=us.flatMap(x=>[{x,y:1,w:.56,h:1.2,kind:'three'},{x,y:3.3,w:.56,h:1.85,arch:true,kind:'tall',key:1,edge:.1}]);
+    skin(L,base-.02,H,ops,wall);for(const o of ops){fitWindow(o,c,.2);if(o.arch)surround(o,t,.1,.07)}
+    courses(L,base,F-.1,ops,.27,tint(c,.8));belt(L,F);cornice(L,H,t,.34);
+    detail(()=>{for(const u of [-.42,.42])for(let k=0;k<5;k++)tri([u-.07,3.4+k*.3,.03],[u+.07,3.4+k*.3,.03],[u,3.62+k*.3,.03],t)})
    });
+   gableRoof(w+.5,d,H+.06,1.1,roof,c,.3,.36,0)
+  });
+  // Clock tower: rusticated shaft and a white lantern with four dials.
+  object(local(-7.9,0,.35),()=>{
+   const w=2.05,d=2.3,H=7.7;plinth(w,d,base,st);
+   faces(w,d,(L,i)=>{
+    const ops=[{x:0,y:1.1,w:.5,h:1.3,kind:'three'},{x:0,y:3.5,w:.5,h:1.55,kind:'three'},{x:0,y:5.7,w:.5,h:1,kind:'three'}];
+    skin(L,base-.02,H,ops,wall);for(const o of ops){fitWindow(o,c,.18);surround(o,t,.09,.05)}
+    courses(L,base,2.62,ops,.27,tint(c,.8));belt(L,2.72);
+    for(const s of [-1,1])stub(s*(L/2-.17),5,0,.24,4.4,.06,tint(c,1.06));cornice(L,H,t,.36)
+   });
+   gableRoof(w,d,H+.05,.5,'b4543f',c,.3,.36,1.1);
+   box(0,H+.42,0,1.75,.34,1.75,'a94f3c');box(0,H+1.28,0,1.6,1.5,1.6,t);
+   for(let i=0;i<4;i++)object(local(0,H+1.33,0,0,i*PI/2),()=>{
+    rod([0,0,.8],[0,0,.86],.62,iron,24);rod([0,0,.86],[0,0,.885],.54,white,24);
+    for(let j=0;j<12;j++)rod([sin(j*PI/6)*.42,.42*cos(j*PI/6),.895],[sin(j*PI/6)*.5,.5*cos(j*PI/6),.895],j%3?.014:.025,iron,4);
+    rod([0,0,.905],[-.24,.17,.905],.034,ink,5);rod([0,0,.905],[.35,.2,.905],.026,ink,5);
+    tri([-1.02,.88,.98],[1.02,.88,.98],[0,1.42,.98],t);box(0,.86,.9,2.04,.1,.2,t);
+    for(const s of [-1,1])quad([s*1.1,.84,1.04],[0,1.46,1.04],[0,1.46,0],[s*1.1,.84,0],'a94f3c')
+   });
+   rod([0,H+2.7,0],[0,H+4.35,0],.04,iron,5)
+  });
+  // Central block: two bays with loggias embrace the columns.
+  const H=7.55;
+  for(const s of [-1,1])object(local(s*3.42,0,1.05),()=>{
+   const w=1.64,d=7.9;plinth(w,d,base,st);
+   faces(w,d,(L,i)=>{
+    if(i===2)return;
+    if(i){skin(L,base-.02,H,[],wall);belt(L,2.72);cornice(L,H,t,.36);return}
+    const open={x:0,y:2.98,w:1.04,h:4},low={x:0,y:1,w:.86,h:1.3,kind:'three'};
+    skin(L,base-.02,H,[open,low],wall);fitWindow(low,c,.18);stub(0,2.42,0,1.1,.09,.07,t);
+    courses(L,base,2.62,[low],.27,tint(c,.8));belt(L,2.72);loggia(open,[2.98,5.2],c,t,.9);
+    for(const q of [-1,1])pilaster(q*.67,2.86,H-.34,.2,t,.09);cornice(L,H,t,.36)
+   })
+  });
+  object(local(0,0,3.35),()=>{
+   const ops=[-1.55,0,1.55].flatMap(x=>[{x,y:.55,w:1.02,h:2.35,kind:'door',plain:1},{x,y:3.5,w:.98,h:1.3,kind:'three'}]);
+   skin(5.24,.3,5.6,ops,stucco(tint(c,1.03)));
+   for(const o of ops)if(o.plain){leafDoor(o,-.16,'b98a50');surround(o,t,.15,.09);stub(o.x,o.y+o.h+.24,0,1.44,.1,.2,t)}else{fitWindow(o,c,.18);surround(o,t,.1,.06)}
+   for(const u of [-.775,.775])pilaster(u,.4,5.3,.26,t,.09)
+  });
+  // Entablature, the great half-round window and a curved gable.
+  box(0,5.5,4.2,5.3,.44,1.75,t);box(0,5.24,5.02,5.3,.1,.16,tint(t,.93));box(0,5.77,4.32,5.4,.1,2,t);
+  detail(()=>{for(let i=0;i<24;i++)box(-2.5+i*5/23,5.62,5.13,.1,.12,.1,t)});
+  object(local(0,0,4.98),()=>{
+   const o={x:0,y:5.84,w:3.7,h:1.85,arch:true};
+   const top=x=>7.5+1.62*(1-(x/2.75)**2*.55-abs(x)/2.75*.45);
+   for(let i=0;i<22;i++){const a=-2.72+i*5.44/22,b=a+5.44/22;
+    const low=x=>abs(x)<1.85?5.84+sqrt(max(0,1.85**2-x*x)):5.82;
+    quad([a,low(a),0],[b,low(b),0],[b,top(b),0],[a,top(a),0],wall);
+    quad([a,top(a),.22],[b,top(b),.22],[b,top(b),-2.4],[a,top(a),-2.4],roof);
+    quad([a,top(a)-.2,.2],[b,top(b)-.2,.2],[b,top(b)+.02,.2],[a,top(a)+.02,.2],t);
+    quad([a,top(a)-.2,.2],[b,top(b)-.2,.2],[b,top(b)-.2,0],[a,top(a)-.2,0],tint(t,.8))
+   }
+   archEdge(o,(p,q)=>quad([...p,0],[...q,0],[...q,-.28],[...p,-.28],tint(c,.75)));surround({...o,h:1.86},t,.26,.1);
+   for(let i=0;i<16;i++){const a=PI*i/16,b=a+PI/16;tri([0,5.84,-.27],[1.85*cos(a),5.84+1.85*sin(a),-.27],[1.85*cos(b),5.84+1.85*sin(b),-.27],i%5===2?'5d8088':'4a6c76')}
+   for(let i=1;i<9;i++){const x=-1.85+i*3.7/9,h=sqrt(1.85**2-x*x);stub(x,5.84+h/2,-.27,.07,h,.06,t)}
+   for(const y of [6.42,7])stub(0,y,-.27,2*sqrt(1.85**2-(y-5.84)**2),.06,.06,t);
+   detail(()=>{for(const s of [-1,1])for(let k=0;k<4;k++)orb(s*(.3+k*.2),8.02-k*.1,.05,.12,.1,.06,t,6,4);orb(0,8.12,.06,.2,.26,.08,t,8,5)})
+  });
+  tileRoof(0,-.6,5.5,7.2,7.35,1.1,roof);
+  // The stage block closes the courtyard side, facing the alley of ash trees.
+  object(local(0,0,-3.5,0,PI),()=>{
+   const ops=[-1.7,0,1.7].flatMap(x=>[{x,y:3.4,w:.9,h:2.6,arch:true,kind:'tall',edge:.1},x?{x,y:1,w:.8,h:1.3,kind:'three'}:{x,y:.34,w:1.1,h:2,kind:'door',plain:1}]);
+   skin(5.3,-.3,7.35,ops,wall);
+   for(const o of ops)if(o.plain){leafDoor(o,-.14,'7a5a44');surround(o,t,.12,.08)}else{fitWindow(o,c,.2);surround(o,t,.1,.06)}
+   courses(5.3,base,2.62,ops,.27,tint(c,.8));belt(5.3,2.72);for(const u of [-.85,.85])pilaster(u,2.86,7,.24,t,.09);cornice(5.3,7.3,t,.36)
+  });
+  for(let i=0;i<5;i++)box(0,.345-i*.095,5.05+i*.26,5.5+i*.6,.29,.64,i%2?walkway:'dfc7a1');
+  for(const s of [-1,1]){
+   box(s*2.62,.5,5.3,.36,.9,1.2,st);box(s*2.62,.98,5.3,.46,.1,1.3,t);
+   for(const j of [.79,2.3]){
+    const x=j*s;
+    lathe(x,.42,4.72,[[.36,0],[.36,.12],[.31,.18],[.33,.26],[.27,.34],[.265,1.7],[.22,4.02],[.27,4.08],[.24,4.14],[.33,4.44],[.29,4.46]],t,12);
+    box(x,.38,4.72,.74,.14,.74,t);box(x,4.94,4.72,.72,.12,.72,t);box(x,5.1,4.72,.6,.22,.6,t);
+    detail(()=>{for(let k=0;k<8;k++){const a=k*TAU/8;tri([x+.24*cos(a-.24),4.56,4.72+.24*sin(a-.24)],[x+.24*cos(a+.24),4.56,4.72+.24*sin(a+.24)],[x+.4*cos(a),4.88,4.72+.4*sin(a)],tint(t,.9))}for(let k=0;k<12;k++){const a=k*TAU/12;rod([x+.268*cos(a),.9,4.72+.268*sin(a)],[x+.226*cos(a),4.3,4.72+.226*sin(a)],.012,tint(t,.8),3)}})
+   }
+  }
  });
  finish();
  for(let i=0;i<12;i++){
-   for(let j=0;j<2;j++)panel((i+.5)*.225,15.68-(j+.5)*.64,3.12,.234,.656,j?'ffd341':'2487d2');
+   for(let j=0;j<2;j++)panel((i+.5)*.225,11.98-(j+.5)*.64,.35,.234,.656,j?'ffd341':'2487d2');
    finish(()=>{
      const wave=u=>.185*sin(time*3+u*.55)*u/12;
-     const m=local(0,0,wave(i)-i*(wave(i+1)-wave(i)));m[2]=(wave(i+1)-wave(i))/.225;
+     const m=local(-7.9,0,wave(i)-i*(wave(i+1)-wave(i)));m[2]=(wave(i+1)-wave(i))/.225;
      return combined(at(cx,cz),m)
    });
  }
 }
 
-function tree(x,z,h,type=0){
- if(waterAt(x,z,.62))return;
- const sc=h/4,canopy=pick(['59a888','5caa82','73b992','529e83','47917a','81b978']);
- place(x,z,()=>{
-   cyl(0,.29*h,0,.165*sc,h*.64,'775039',6,.10*sc);
-   leafFans(h,type,canopy);
-   if(type===1){
-    orb(0,h*.58,0,.74*sc,h*.46,.75*sc,pick(['378669','559771','498568']),7,5,.14);
-    for(let s of [-1,1])orb(.34*sc*s,h*.43,.14*sc*s,.49*sc,h*.25,.58*sc,'549476',6,4,.16);
-   }else if(type===2){
-    orb(0,h*.72,0,.93*sc,h*.358,1.18*sc,pick(['9bb561','b3c46d','92ba75']),8,5,.17)
-   }else{
-    orb(0,h*.69,0,1.44*sc,h*.385,1.43*sc,canopy,8,5,.2);
-    for(let j of [0,1,2]){
-      const dx=cos(j*2.1)*sc,dz=sin(j*2.1)*sc;
-      rod([0,h*.27,0],[dx,h*.61,dz],.076*sc,wood,4,.046*sc);
-      orb(dx,h*rand(.52,.72),dz,sc*.84,sc*.97,sc*.86,tint(canopy,rand(.82,1.12)),6,4,.17)
-    }
-   }
- });
- if(h>2.2)solid(x,z,.3,.3,h)
-}
-// The old facade templates use compressed storeys. Convert them in the
-// building's own vertical frame, keeping footprints and planted streets fixed.
-const floorPitch=2.76,seatHeight=.48;
-function levelsFor(h){return Math.round(h/1.74)}
-function flatHeight(h){return levelsFor(h)*floorPitch}
-function facadeFrame(h,build){
- object(frame(X,mul(Y,flatHeight(h)/h),Z),build)
-}
-function apartment(x,z,w,h,turn=0,paint=null,artSide=0){
- const c=paint||pick(['c2c2ae','b8a59d','ddcabc','ddd6c4','c4ccc9','ceb798']),roof=pick(['617e76','928579','9c6551','737e79']),d=4.6;
- place(x,z,()=>{
-  facadeFrame(h,()=>{
-  box(0,h/2-.32,0,w,h+.64,d,stucco(c));
-  box(0,h+.06,0,w+.26,.19,d+.25,roof);
-  box(0,h+.27,0,w-.24,.27,d-.18,'839089');
-  box(w*.21,h+.51,0,1.6,.65,1.28,roof);
-  const count=Math.floor(w/1.58),levels=levelsFor(h);
-  weatherHouse(x,z,w,h,d,c,artSide,levels,count);
-  retrofit(x,z,w,h,count,levels,artSide);
-  for(let i=0;i<count;i++){
-   let xx=w*((i+.5)/count-.5);
-   for(let k=0;k<levels;k++)for(let side of [-1,1]){
-    const y=(k+.54)*h/levels;
-    panel(xx,y,side*2.315,.87,.96,milk);panel(xx,y,side*2.33,.72,.8,pick([glass,iron,'739798']));
-    if(i%3===0&&k>0&&side===1)summerBalcony(xx,y,paint?'60b3bd':pick([milk,apricot,'7eacaa']),abs(Math.round(x*13+z*17))+i*3+5*k);
-    if(side===1)panel(xx+.08,y,2.36,.062,.81,milk)
-   }
-  }
-  for(let s of [-1,1])if(s!==artSide)object(local(s*w/2,0,0,0,s*PI/2),()=>{
-   for(let k=0;k<levels;k++)for(let t of [-1,1]){
-    const y=(k+.5)*h/levels,trim=(k+t+count)%4?milk:'b7a38b';
-    panel(t,y,.012,.839,.966,trim);
-    panel(t,y,.022,.729,.837,(count+k+s*t)%3?glass:'739798');
-    panel(t+.109,y,.029,.052,.85,trim);
-    if((k+t)%2)panel(t,y+.18,.028,.731,.045,trim)
-   }
-  });
-  });
-  box(0,1.134,2.35,1.34,2.265,.21,iron);
-  panel(0,1.2,2.462,1.17,2.068,'54665f');
-  panel(0,1.2,2.467,.041,2.068,ink);
-  box(.169,1.15,2.491,.045,.282,.046,milk);
-  box(0,2.373,2.67,1.97,.136,1.07,roof);
-  porch(w,2.32,true);
- },turn);
- solid(x,z,w,d+.1,flatHeight(h)+.4,turn)
-}
-
-function house(x,z,turn=0){
- const w=4.42,c=pick([apricot,'ecdbad','afd5c2','f6be8f','e1b596']),roof=pick([rust,'527d74','c96c46','718788']);
- place(x,z,()=>{
-   object(frame(X,mul(Y,1.14),Z),()=>{
-   box(0,1.04,0,w,2.65,3.5,stucco(c));box(0,.18,0,w+.12,.43,3.61,stone);
-   weatherHouse(x,z,w,2.365,3.5,c,0,1,2);
-   for(let s of [-1,1]){
-    tri([s*2.21,2.36,-1.76],[s*2.21,3.52,0],[s*2.21,2.36,1.76],c);
-    quad([-2.44,2.28,s*2.08],[2.44,2.28,s*2.08],[2.44,3.65,0],[-2.44,3.65,0],roof);
-    for(let t of [-1,1]){panel(t*1.31,1.29,s*1.76,.98,1.2,milk);panel(t*1.31,1.29,s*1.79,.79,.96,glass);panel(t*1.31,1.29,s*1.81,.069,.97,milk)}
-    box(s*2.22,1.31,0,.035,1,.85,glass);
-   }
-   box(1.43,3.17,-.71,.48,1.56,.52,'b5765b');box(0,.96,1.79,.83,1.99,.11,jade);
-   porch(w,1.79,false)
-   });
- },turn);solid(x,z,w,3.68,4.16,turn)
-}
+const seatHeight=.48;
 function lantern(x,z){
  place(x,z,()=>{
   cyl(0,1.59,0,.068,3.23,iron,6,.046);cyl(0,.39,0,.14,.74,iron,6,.08);
@@ -253,10 +212,10 @@ function fountain(){
  }
 }
 function ferris(){
- const x=parkX,z=-10.85,r=5.76,y=7,origin=at(x,z,.1,-.35);
- solid(x,z,7.1,4.1,13,-.35);
+ const x=wheelX,z=-10.6,r=5.76,y=7,origin=at(x,z,.1);
+ solid(x,z,6.3,3.9,13);
  object(origin,()=>{
-   box(0,.13,0,7.3,.48,4.23,milk);
+   box(0,.13,0,6.3,.48,4,milk);
    for(let i of [-1,1])for(let j of [-1,1]){
     rod([i*2.72,.27,j*1.63],[0,y,j*.74],.18,red,7,.13);
     rod([i*2.72,.27,j*1.63],[i*2.72,.27,-j*1.63],.144,jade)
@@ -273,12 +232,12 @@ function ferris(){
    }
    rod(pt(j,-.54),pt(j,.54),.067,iron,5)
  }
- finish(()=>combined(origin,local(0,y,0,0,0,time*.118)));
+ finish(()=>combined(origin,local(0,y,0,0,0,wheelTurn)));
  for(let j=0;j<16;j++){
    const c=[gold,red,jade,blue][j%4];
    box(0,-.62,0,.9,.42,1.2,c);box(0,.05,0,1,.12,1.29,milk);
    for(let s of [-1,1])for(let k of [-1,1])box(s*.37,-.25,k*.54,.05,.55,.05,iron);
-   finish(()=>combined(origin,local(cos(j*PI/8+time*.118)*r,y+sin(j*PI/8+time*.118)*r,0)))
+   finish(()=>combined(origin,local(cos(j*PI/8+wheelTurn)*r,y+sin(j*PI/8+wheelTurn)*r,0)))
  }
 }
 
@@ -300,7 +259,7 @@ function bus(){
  finish(()=>trolleyPose(trolleyDistance));
 }
 function city(){
- land();palace();fountain();ferris();bus();tower();bazaar();roseWalk();river();street();winery();gardens();
+ land();palace();fountain();park();ferris();bus();tower();bazaar();roseWalk();river();street();winery();gardens();
  for(let s of [-1,1]){
   for(let z of [-2,1.6,5.3,8.64]){
     if(z!==8.64)roses(7.31*s,z);
@@ -316,7 +275,7 @@ function city(){
  patch(parkX-1.55,parkX+1.55,-9,9.96,.08,walkway,1);
  for(let j=0;j<44;j++){
    const a=rand(-44.6,-28.7),b=rand(-14.82,9);
-   if(abs(a+29.58)<1.79||abs(b)<2||abs(a-parkX)<3.54||Math.hypot(a-parkX,b+10.85)<6.6)continue;
+   if(abs(a+29.58)<1.79||abs(b)<2||abs(a-parkX)<3.54||b<-1.2)continue;
    tree(a,b,rand(3,5.5),j%4===0)
  }
  bench(parkX-3,1.41,PI);bench(parkX+2.58,1.41,PI);lantern(parkX+1.28,1.47);

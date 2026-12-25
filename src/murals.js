@@ -1,52 +1,8 @@
-// Short bands of exterior insulation follow individual apartments. Each
-// window is a real opening with a reveal, a drip edge and a deeper sill.
-let insulationCount=0,tagIndex=0;
-function retrofit(x,z,w,h,columns,floors,artSide){
- const n=abs(Math.round(47*x+13*z)),bay=w/columns,dy=h/floors;
- const colors=['f4b780','fce6b0','e4e8de','9fcdc5','e5937c','dfbf8f','b9cbdb'];
- const corners=[];
- for(const s of [1,-1]){
-  if((n+s+3)%5===0&&s<0&&x!==11.85)continue;
-  for(let a=0;a<((floors>=5&&n%3)||(floors===4&&s===1&&n%2)?2:1);a++){
-   const k=1+((n+5+s+2*a)%(floors-1)),i0=(n+3+s+3*a)%(columns-1),bays=(n+a)%4===0?1:2;
-   const col=colors[(n+3+s+3*a+(s>0&&n%7===1?4:0))%colors.length],y=(k+.54)*dy;
-   insulationCount++;
-   if(i0===0||i0+bays===columns)corners.push({side:i0===0?-1:1,k,s,col});
-   for(let j=i0;j<i0+bays;j++){
-    const u=bay*(j+.5)-w*.5,half=bay*.5,L=.454,H=.505;
-    const face=(p,q,b,d,c)=>box(u+p,y+q,s*2.338,b,d,.082,stucco(c));
-    for(const e of [-1,1]){
-     face(0,e*(dy*.48+H)/2,bay-.009,dy*.48-H,col);
-     face(e*(half+L)/2,0,half-L-.009,H*2,col)
-    }
-    box(u,y-H,s*2.39,1.02,.055,.198,white);
-    box(u,y-dy*.48,s*2.354,bay,.045,.089,tint(col,.75));
-    if((n+j+k)%4===0){
-     for(let e of [-1,1])for(const v of [-.56,0,.56])
-      panel(u+e*(half-.126),y+v,s*2.386,.05,.05,tint(col,.84))
-    }
-   }
-  }
- }
- // Continue a few apartment wraps around the corner and leave painted
- // end walls completely clear, including the two facing the boulevard.
- for(const side of [-1,1]){
-   if(side===artSide)continue;
-   const join=corners.find(p=>p.side===side);
-   const k=join?join.k:1+(n+side+2)%(floors-1);
-   const col=join?join.col:colors[(n+2+side)%colors.length];
-   const end=join?-side*join.s:(n%2?1:-1);
-   object(local(side*w/2,0,0,0,side*PI/2),()=>{
-     endWrap(end,k,dy,col,!!join);
-     if((n+side)%3===0)endWrap(-end,k,dy,col,false);
-     else if(floors>=5&&n%2===0)endWrap(-end,k===1?3:k-1,dy,colors[(n+side+5)%colors.length],false)
-   })
- }
-}
+let tagIndex=0;
 function streetTag(){
  const i=tagIndex++,str=['ДІМ','ЛІТО','ТИША','ТУТ','ВІТЕР','СНИ','ХВИЛЯ','ТЕПЛО','САД','ДАЛІ','ЛОВИ'][i%11];
  const c=['f6c153','e87b68','88c5c6','f4dcb0'][i%4];
- object(local(.42,.701,-2.38,0,PI,(i%3-1)*.118),()=>{
+ object(local(.42,.79,-2.43,0,PI,(i%3-1)*.118),()=>{
   const w=str.length*.401;
   tri([-w/2-.17,-.13,0],[w/2+.223,-.04,0],[-w/2-.42,.32,0],jade);
   sign(str,.031,0,.018,.41,ink,.92);sign(str,0,.048,.042,.41,c,.92);

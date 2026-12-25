@@ -387,7 +387,7 @@ function river(){
    }
  }
  for(let j=-40;j<39;j++){
-   if(crossings.some(([z,h])=>abs(z-j-.5)<h+.95))continue;
+   if(footings.some(([z,h])=>abs(z-j-.5)<h+.95))continue;
    for(let h of [.42,.91])rod(surface(l-.43,j,h),surface(l-.43,j+1,h),.034,iron,4);
    cylAt(l-.43,j,.93,iron);
    if(j%7===0)bench(l-1.55,j,PI/2);
@@ -418,7 +418,7 @@ function street(){
  storefront(11.73,-10.82,'ПРЕСА','476d8a',PI/2,'ВПЕРЕД');
  place(11.73,-10.82,()=>flatsAbove(4.41,'ddccb7'),PI/2);
  solid(11.73,-10.82,5.54,3.91,upperRoof(4.41)+.31,PI/2);
- apartment(11.85,-3.81,7.38,7.14,PI/2,'e2c995');
+ darkBlock(11.85,-3.9,PI/2);
  storefront(11.55,4.68,'КАВА',rust,-PI/2);
  place(4.16,3.77,()=>{
    box(0,.25,0,3.68,.35,.56,'a48878');

@@ -172,7 +172,6 @@ function friendshipSquare(){
   const a=s*PI/2,[x,z]=pos(s*3.387,10.66),t=heading(s*3.387,10.66,a);
   apartment(x,z,8.316,11.46,t,s>0?'cec4ab':'dfd2bb',s);
   place(x,z,()=>{
-   livedIn(8.316,flatHeight(11.46),s>0?3:7);
    paintedEnd(8.316,11.46,s,s>0?19:20);
    object(local(s*4.269,.646,-1.66,0,s*PI/2),()=>blueEnamel(s>0?'105':'107',.76))
   },t);

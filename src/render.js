@@ -322,7 +322,7 @@ function render(time){
  }
  // Updating the entire globe every animation frame is too costly on phones.
  // Only the hero casts into this small, moving depth target.
- const center=mul(player.n,R+1.02+player.jump);
+ const center=mul(player.n,R+1.02+player.floor+player.jump);
  const actorWindow=[dot(center,lightX)/60,dot(center,lightY)/60,37.5];
  if(walk>.55){
    gl.useProgram(shadow.p);gl.uniform3fv(shadow.shadowFrame,actorWindow);

@@ -28,6 +28,9 @@
 <footer id="note"><svg viewBox="0 0 24 24"><path d="M18 3h4v4m-1-3C11-2 1 6 2 12m4 9H2v-4m1 3c10 6 20-2 19-8"/></svg> <span>Потягни, щоб обернути місто</span></footer>
 <div id="ingame" hidden>
  <button id="places" title="Місця · M"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Місця <kbd>M</kbd></button>
+ <button id="album" title="Листи й марки · L"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 20V9m-2-2.500h2"/></svg><span id="albumCount">0/24</span> <kbd>L</kbd></button>
+ <button id="mail" title="Листи й марки · L"><svg id="mailArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"/></svg><span><small id="mailCount"></small><b id="mailTo"></b></span><em id="mailSteps"></em></button>
+ <div id="toast" role="status" hidden></div>
  <div id="guide"><span class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> Рух <em></em> Shift · Крок <em></em> Миша · Огляд <em></em> Пробіл · Стрибок</span><span class="touch">Зліва рухайся, справа оглядайся</span></div>
  <div id="pad"><i></i></div>
  <button id="jump" class="touch" aria-label="Стрибок"><svg viewBox="0 0 24 24"><path d="M4 20h16m-8-5V4m-6 6 6-6 6 6"/></svg></button>
