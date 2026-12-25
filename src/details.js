@@ -115,32 +115,7 @@ function tradeBadge(x,y,z,label,c){
   })
  })
 }
-function postMark(x,y,z,k){
- object(local(x,y,z),()=>{
-   circle(0,.088*k,0,.34*k,'ffca17',18);
-   tri([-.34*k,.084*k,0],[.32*k,-.051*k,0],[0,-.487*k,0],'ffca17');
-   circle(0,.086*k,.008,.147*k,slate,14);
-   quad([.03*k,.067*k,.012],[.32*k,.341*k,.012],[.42*k,.242*k,.012],[.09*k,-.031*k,.012],slate)
- })
-}
-function shopName(name,c){
- const post=name==='Укрпошта',bread=name==='Франс.уа';
- box(0,2.97,2,5.51,.75,.21,post?slate:c);
- if(post){
-   postMark(-2.11,2.998,2.133,.67);
-   sign(name,.39,3.035,2.138,.496,white,.957)
- }else if(bread){
-   sign(name,0,3.002,2.125,.504,'fff2cf',.94);
-   for(let s of [-1,1])object(local(s*2.231,2.977,2.124,0,0,-.35*s),()=>{
-     panel(0,-.034,.002,.021,.42,gold);
-     for(let k=0;k<3;k++)for(let j of [-1,1]){
-       const y=k*.115-.141;
-       tri([0,y,.008],[.096*j,y+.129,.008],[.087*j,y+.044,.008],gold)
-     }
-     circle(0,.213,.01,.044,gold,7)
-   })
- }else sign(name,0,2.97,2.12,min(.47,5.25/name.length),milk)
-}
+function postMark(x,y,z,k){icon(x,y,z,.0078*k,marks.pin)}
 function shopDetails(label,c){
  // Recessed glass, striped fabric, a painted trade sign and items on the shelves.
  tradeBadge(-2.39,3.036,3.14,label,c);

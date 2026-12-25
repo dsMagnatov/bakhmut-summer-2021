@@ -95,47 +95,6 @@ function pond(){
  finish()
 }
 const tealPaint='23616d';
-function jet(){
- // Swept wings, high tailplane, round intake and a faceted aluminium skin.
- const silver='b4c3ca',dark='66859a';
- cyl(0,.224,0,2.038,.289,'aab4ae',16);
- cyl(0,.431,0,1.705,.142,'cdd0be',16);
- for(let s of [-1,1]){
-  const p=(x,y,z)=>[x,y,z*s];
-  quad(p(-1.66,.46,.463),p(.47,.46,.44),p(2.15,4.644,.16),p(1.08,3.582,.233),s>0?'508eb7':'6db9d9');
-  quad(p(-1.66,.46,.463),p(-.93,1.05,.436),p(1.08,3.582,.233),p(2.15,4.644,.16),'56a4bf')
- }
- quad([-1.66,.46,-.463],[-1.66,.46,.463],[2.15,4.644,.16],[2.15,4.644,-.16],'97d2e5');
- quad([.47,.46,-.44],[.47,.46,.44],[2.15,4.644,.16],[2.15,4.644,-.16],'3c759a');
- object(local(0,3.901,0,0,0,.546),()=>{
-  const sections=[[-3.56,.331],[-3.13,.394],[-1.75,.486],[-.56,.562],[1.52,.597],[2.77,.467],[3.124,.419]];
-  for(let i=1;i<sections.length;i++){
-   const [x,r]=sections[i-1],[u,v]=sections[i];
-   rod([x,0,0],[u,0,0],r,i%2?silver:'c5d3d6',12,v,false)
-  }
-  for(let s of [-1,1]){
-   const x=s>0?3.124:-3.56,r=s>0?.419:.331;
-   rod([x,0,0],[x+.069*s,0,0],r,'dbe6df',14);
-   rod([x+.07*s,0,0],[x+.09*s,0,0],r*.814,'26394a',14);
-   let p=(x,y,z)=>[x,y,z*s];
-   const wing=(a,b,c,d,col)=>{
-    quad(a,b,c,d,col);
-    const down=v=>add(v,Y,-.097);
-    quad(...[a,b,c,d].map(down),dark);
-    for(const [u,v] of [[a,b],[b,c],[c,d],[d,a]])quad(u,v,down(v),down(u),silver)
-   };
-   wing(p(1.46,0,.264),p(-1.47,.192,3.21),p(-2.23,.191,3.12),p(-1.19,0,.263),'c9dae0');
-   wing(p(-2.917,1.308,0),p(-3.896,1.237,1.426),p(-4.43,1.236,1.414),p(-3.793,1.296,.043),silver);
-   quad(p(-1.792,.312,.093),p(-3.666,1.98,.081),p(-4.199,1.969,.081),p(-3.31,.181,.094),silver);
-   rod(p(.564,.033,.31),p(-1.903,.24,3.095),.032,dark,4)
-  }
-  quad([-3.666,1.98,.081],[-4.199,1.969,.081],[-4.199,1.969,-.081],[-3.666,1.98,-.081],dark);
-  orb(.854,.511,0,.834,.442,.393,'45647a',12,6);
-  orb(.991,.606,0,.528,.36,.35,'729cae',9,4);
-  rod([1.01,.512,-.396],[1.01,.918,0],.028,silver,5);
-  rod([1.01,.512,.396],[1.01,.918,0],.028,silver,5)
- })
-}
 function friendshipSquare(){
  const {pos,lay,heading,here,localPoint}=southEnd;
  const paving=(i,j)=>['dbceb0','e0d2ba','dacdb6','e4d9c6'][(i*73+j*7+floor(i/5))%4];
@@ -152,9 +111,9 @@ function friendshipSquare(){
    lay(-7.02+s*1.629,-3.679,-7.02+s*1.629,3.69,.141,.121,'b57c67');
    lay(-9.511,1.09+s*1.64,-1.8,1.09+s*1.64,.141,.125,'b57c67')
  }
- here(-7.02,1.09,jet,PI-.228);
- solid(...pos(-7.02,1.09),3.38,3.23,1.9,heading(-7.02,1.09,0));
- solid(...pos(-7.02,1.09),2.47,.757,4.58,heading(-7.02,1.09,PI-.228));
+ here(-7.02,1.09,jet,PI+.87);
+ solid(...pos(-7.02,1.09),3.6,3.2,1.2,heading(-7.02,1.09,PI+.87));
+ solid(...pos(-7.02,1.09),2.47,.757,4.58,heading(-7.02,1.09,PI+.87));
  const signLoc=pos(6.12,-4.517);
  shelterStops.push({x:signLoc[0],z:signLoc[1],yaw:heading(6.12,-4.517,PI/2),
    rx:pos(8.71,-4.517)[0],rz:pos(8.71,-4.517)[1],label:'ЗАХІДНИЙ МІКРОРАЙОН'});
@@ -170,7 +129,7 @@ function friendshipSquare(){
  // Twin residential slabs. Keep the boulevard open between their end walls.
  for(let s of [-1,1]){
   const a=s*PI/2,[x,z]=pos(s*3.387,10.66),t=heading(s*3.387,10.66,a);
-  apartment(x,z,8.316,11.46,t,s>0?'cec4ab':'dfd2bb',s);
+  apartment(x,z,8.316,11.46,t,s>0?'cec4ab':'dfd2bb',s,s>0?105:107);
   place(x,z,()=>{
    paintedEnd(8.316,11.46,s,s>0?19:20);
    object(local(s*4.269,.646,-1.66,0,s*PI/2),()=>blueEnamel(s>0?'105':'107',.76))

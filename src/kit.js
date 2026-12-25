@@ -362,7 +362,7 @@ function dormer(x,y,z,s,c,wall){
  })
 }
 // Entrance of a stairwell: slab, canopy, steel door with a code lock, lamp.
-function podyizd(x,z,c,n){
+function podyizd(x,z,c,n,key){
  object(local(x,0,z),()=>{
   box(0,.06,.72,2.1,.32,1.5,'b9b2a1');box(0,-.03,1.62,1.7,.26,.42,'c7c0ae');
   const door=pick(['7c4f3d','4f6d70','5b7359','6c5a4a']);
@@ -387,7 +387,7 @@ function podyizd(x,z,c,n){
    for(const s of [-1,1])rod([s*1,1.95,.02],[s*1,2.52,1.2],.032,iron,4);
    detail(()=>{for(let i=1;i<9;i++)quad([-1.15+i*.255,2.872,.01],[-1.12+i*.255,2.872,.01],[-1.12+i*.255,2.512,1.4],[-1.15+i*.255,2.512,1.4],tint(c,.82))})
   }
-  panel(-1.02,2.16,.012,.42,.3,'356685');sign(String(n),-1.02,2.16,.02,.17,white);
+  addressPlate(-1.08,2.12,.008,'',n,false,key);
   orb(.9,2.34,.12,.09,.12,.09,'fff0be',6,4);
   if(chance(.6))for(const s of [-1,1])rod([s*.99,.2,.3],[s*.99,.95,1.5],.026,'5d7a7c',4)
  })
@@ -424,12 +424,14 @@ function plinth(w,d,y,c){
 function levelsFor(h){return Math.round(h/1.74)}
 function flatHeight(h){return levelsFor(h)*pitch}
 const floorPitch=pitch;
-function apartment(x,z,w,h,turn=0,paint=null,artSide=0){
+// Real numbers of the houses with known walls. The rest are made up.
+const knownHouses={'-86.41,-36.22':117};
+function apartment(x,z,w,h,turn=0,paint=null,artSide=0,number=knownHouses[x+','+z]||1+abs(Math.round(x*3+z))%89){
  const d=4.6,F=levelsFor(h),H=flatHeight(h);
- keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number:1+abs(Math.round(x*3+z))%89}),turn));
+ keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number,street:streetNear(...offsetPoint(x,z,turn,0,d/2))}),turn));
  solid(x,z,w,d+.1,H+.4,turn)
 }
-function flats(w,d,F,{paint,artSide=0,number=7}){
+function flats(w,d,F,{paint,artSide=0,number=7,street=''}){
  const H=F*pitch,panelled=F>=6||chance(.45),pitched=F<=5&&!artSide&&chance(.5);
  const c=paint||pick(plasters),alt=pick(enamel),trim=chance(.5)?'f0e9d6':tint(c,1.12);
  const n=max(2,Math.round(w/2.25)),bw=w/n,e=n<3?0:n===3?1:1+floor(rand(0,n-2.01));
@@ -479,8 +481,14 @@ function flats(w,d,F,{paint,artSide=0,number=7}){
    if(!ops.some(o=>abs(o.x-u)<o.w/2+.42&&o.y<k*pitch+1.6&&o.y+o.h>k*pitch+.6)&&!slabs.some(s=>abs(s[0]-u)<s[2]/2+.42))conditioner(u,k*pitch+1.1)
   }
   if(chance(.5))dish(-L/2+.4,rand(1,F-.4)*pitch,.12);
+  const house='house '+Math.round(L*100)+street+number;
+  if(i===0&&street){
+   // The address hangs between the ground and first floors, clear of balconies.
+   const free=[...Array(m).keys()].filter(j=>j!==e&&!slabs.some(s=>s[1]<4&&abs(s[0]-(j+.5)*b+L/2)<b*.6)),spots=free.length>1?[free[0],free[free.length-1]]:free.length?free:[0,m-1];
+   for(const j of spots)addressPlate((j+.5)*b-L/2,free.length?2.72:2.55,free.length?.03:.05,street,number,number%3>0,house)
+  }
   if(i===2)yellowPipe(L,2.68);
-  if(i===0){podyizd((e+.5)*b-L/2,0,alt,number);frontGarden(L,.02,(e+.5)*b-L/2)}
+  if(i===0){podyizd((e+.5)*b-L/2,0,alt,number,house);frontGarden(L,.02,(e+.5)*b-L/2)}
   if(pitched&&!end)for(const s of [-1,1])downpipe(s*(L/2-.14),H-.2);
   detail(()=>{
    // Rising damp, streaks below the sills and an occasional tangle of cable.

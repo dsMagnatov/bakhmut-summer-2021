@@ -619,8 +619,8 @@ function rasterizer(){
      const nx=(Y-y)*(r-z)-(Z-z)*(q-y),ny=(Z-z)*(p-x)-(X-x)*(r-z),nz=(X-x)*(q-y)-(Y-y)*(p-x);
      const face=nx*(bx-x)+ny*(by-y)+nz*(bz-z);
      const l=(face<0?-1:1)*(nx*sx+ny*sy+nz*sz)/sqrt(nx*nx+ny*ny+nz*nz+1e-15);
-     const crown=a[j+4]>1.9,glass=a[j+3]>1.9,k=glass?1:crown?((a[j+4]+a[j+10]+a[j+16])/3>2.5?.97:.68):l<-.03?.66:.94+.065*l;
-     const red=min(255,(glass?a[j+3]-2:abs(a[j+3]))*250*k+5),green=min(255,(crown?.47+.44*a[j+3]:abs(a[j+4]))*247*k+10),blue=min(255,(a[j+5]>1.9?a[j+5]-2:abs(a[j+5]))*241*k+(l<-.03&&!crown&&!glass?26:12));
+     const crown=a[j+4]>1.9,mural=a[j+3]>3.9,glass=a[j+3]>1.9&&!mural,k=glass?1:crown?((a[j+4]+a[j+10]+a[j+16])/3>2.5?.97:.68):l<-.03?.66:.94+.065*l;
+     const red=min(255,(glass?a[j+3]-2:mural?a[j+3]-4:abs(a[j+3]))*250*k+5),green=min(255,(crown?.47+.44*a[j+3]:abs(a[j+4]))*247*k+10),blue=min(255,(a[j+5]>1.9?a[j+5]-2:abs(a[j+5]))*241*k+(l<-.03&&!crown&&!glass?26:12));
      const color=0xff000000|red|(green<<8)|(blue<<16);
      if(min(d,e,f)<.17)cut(a,j,color);
      else drawTriangle(x0/d,y0/d,1/d,x1/e,y1/e,1/e,x2/f,y2/f,1/f,color)
@@ -735,8 +735,10 @@ void main(){
  float nearAxis=length(world-player-ray*f);
  if(paint.g>=0. && walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
  // Painted crowns stay flat. Only a shadow from well above them counts.
- bool crown=paint.g>1.9,glass=paint.r>1.9;
+ bool crown=paint.g>1.9,mural=paint.r>3.9,glass=paint.r>1.9&&!mural;
  vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
+ // Layers of a wall painting lie closer together than a shadow texel.
+ if(mural)uv.z-=.0022;
  float nl=dot(n,lz);
  float shade=texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
  // Reproject the little figure's live silhouette in the cached city light.
@@ -751,10 +753,11 @@ void main(){
  float ambient=clamp(.62+.38*dot(n,u),.1,1.);
  // Walls that barely face the sun fall into flat shade. This also keeps the
  // coarse steps of the shadow map off them.
- float key=smoothstep(.05,.115,nl);
+ float key=mural?smoothstep(.15,.22,nl):smoothstep(.05,.115,nl);
  float sun=crown?smoothstep(.055,.95,shade):key*smoothstep(.055,.95,shade);
  vec3 albedo=abs(paint);
  if(glass){albedo.r-=2.;sun=1.;}
+ if(mural)albedo.r-=4.;
  if(crown){
    // Two octaves of leaf-sized noise cut the edge between light and shade.
    // Small flecks repeat it inside each patch and dissolve with distance.
@@ -768,8 +771,8 @@ void main(){
    albedo*=mix(vec3(.62,.71,.8),vec3(1),smoothstep(.5-soft,.5+soft,lit));
  }
  bool plaster=paint.b>1.9;
- if(plaster){
-   albedo.b-=2.;
+ if(plaster||mural){
+   if(plaster)albedo.b-=2.;
    if(d<25.){
      float blotch=renderPatch(world*1.49);
      float chips=grit(floor(world*14.));
@@ -781,7 +784,7 @@ void main(){
      albedo+=((chips-.5)*.021+pepper*.012)*(1.-smoothstep(4.,13.,d));
    }
  }
- bool leaves=albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
+ bool leaves=!mural&&albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
  float localLight=crown||glass?1.:leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
  vec3 lit=albedo*vec3(1.027,1.024,.976)*localLight+vec3(.013,.018,.013);
  vec3 dim=albedo*vec3(.632,.675,.733)+vec3(.034,.039,.047)*ambient;
@@ -811,7 +814,7 @@ void main(){
  // range can carry pressure without changing the resolved MSAA coverage.
  c=vec4(v,(228.+27.*load)/255.);
  // Folds of hard surfaces are drawn from this second image. Leaves opt out.
- facet=crown||glass?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
+ facet=crown||glass||mural?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
 }`;
 const screenVS=`#version 300 es
 out vec2 uv;
@@ -1788,7 +1791,7 @@ function dormer(x,y,z,s,c,wall){
  })
 }
 // Entrance of a stairwell: slab, canopy, steel door with a code lock, lamp.
-function podyizd(x,z,c,n){
+function podyizd(x,z,c,n,key){
  object(local(x,0,z),()=>{
   box(0,.06,.72,2.1,.32,1.5,'b9b2a1');box(0,-.03,1.62,1.7,.26,.42,'c7c0ae');
   const door=pick(['7c4f3d','4f6d70','5b7359','6c5a4a']);
@@ -1813,7 +1816,7 @@ function podyizd(x,z,c,n){
    for(const s of [-1,1])rod([s*1,1.95,.02],[s*1,2.52,1.2],.032,iron,4);
    detail(()=>{for(let i=1;i<9;i++)quad([-1.15+i*.255,2.872,.01],[-1.12+i*.255,2.872,.01],[-1.12+i*.255,2.512,1.4],[-1.15+i*.255,2.512,1.4],tint(c,.82))})
   }
-  panel(-1.02,2.16,.012,.42,.3,'356685');sign(String(n),-1.02,2.16,.02,.17,white);
+  addressPlate(-1.08,2.12,.008,'',n,false,key);
   orb(.9,2.34,.12,.09,.12,.09,'fff0be',6,4);
   if(chance(.6))for(const s of [-1,1])rod([s*.99,.2,.3],[s*.99,.95,1.5],.026,'5d7a7c',4)
  })
@@ -1850,12 +1853,14 @@ function plinth(w,d,y,c){
 function levelsFor(h){return Math.round(h/1.74)}
 function flatHeight(h){return levelsFor(h)*pitch}
 const floorPitch=pitch;
-function apartment(x,z,w,h,turn=0,paint=null,artSide=0){
+// Real numbers of the houses with known walls. The rest are made up.
+const knownHouses={'-86.41,-36.22':117};
+function apartment(x,z,w,h,turn=0,paint=null,artSide=0,number=knownHouses[x+','+z]||1+abs(Math.round(x*3+z))%89){
  const d=4.6,F=levelsFor(h),H=flatHeight(h);
- keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number:1+abs(Math.round(x*3+z))%89}),turn));
+ keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number,street:streetNear(...offsetPoint(x,z,turn,0,d/2))}),turn));
  solid(x,z,w,d+.1,H+.4,turn)
 }
-function flats(w,d,F,{paint,artSide=0,number=7}){
+function flats(w,d,F,{paint,artSide=0,number=7,street=''}){
  const H=F*pitch,panelled=F>=6||chance(.45),pitched=F<=5&&!artSide&&chance(.5);
  const c=paint||pick(plasters),alt=pick(enamel),trim=chance(.5)?'f0e9d6':tint(c,1.12);
  const n=max(2,Math.round(w/2.25)),bw=w/n,e=n<3?0:n===3?1:1+floor(rand(0,n-2.01));
@@ -1905,8 +1910,14 @@ function flats(w,d,F,{paint,artSide=0,number=7}){
    if(!ops.some(o=>abs(o.x-u)<o.w/2+.42&&o.y<k*pitch+1.6&&o.y+o.h>k*pitch+.6)&&!slabs.some(s=>abs(s[0]-u)<s[2]/2+.42))conditioner(u,k*pitch+1.1)
   }
   if(chance(.5))dish(-L/2+.4,rand(1,F-.4)*pitch,.12);
+  const house='house '+Math.round(L*100)+street+number;
+  if(i===0&&street){
+   // The address hangs between the ground and first floors, clear of balconies.
+   const free=[...Array(m).keys()].filter(j=>j!==e&&!slabs.some(s=>s[1]<4&&abs(s[0]-(j+.5)*b+L/2)<b*.6)),spots=free.length>1?[free[0],free[free.length-1]]:free.length?free:[0,m-1];
+   for(const j of spots)addressPlate((j+.5)*b-L/2,free.length?2.72:2.55,free.length?.03:.05,street,number,number%3>0,house)
+  }
   if(i===2)yellowPipe(L,2.68);
-  if(i===0){podyizd((e+.5)*b-L/2,0,alt,number);frontGarden(L,.02,(e+.5)*b-L/2)}
+  if(i===0){podyizd((e+.5)*b-L/2,0,alt,number,house);frontGarden(L,.02,(e+.5)*b-L/2)}
   if(pitched&&!end)for(const s of [-1,1])downpipe(s*(L/2-.14),H-.2);
   detail(()=>{
    // Rising damp, streaks below the sills and an occasional tangle of cable.
@@ -2386,7 +2397,7 @@ function realSchool(x,z,turn){
      const o={x:0,y:.2,w:.8,h:2.1};
      object(local(0,0,.05),()=>{leafDoor(o,.03,teal);steps(0,.05,1.3,2,'a39a88',.13,.28)});
      quad([-.75,2.9,.05],[.75,2.9,.05],[.75,2.6,1],[-.75,2.6,1],teal);for(const s of [-1,1])rod([s*.66,2.1,.05],[s*.66,2.62,.9],.028,iron,4);
-     plaque(1.62,2.95,.02,'ШКОЛА 11','2f5c86',.14)
+     plaque(0,3.12,.06,'ШКОЛА 11','2f5c86',.15)
     }else for(const s of [-1,1])pilaster(s*(L/2-.14),y[0],H-.3,.26,tint(c,.88),.09)
    }});
   for(const s of [-1,1])object(local(s*(w/2+.02),H+.05,0,0,s*PI/2),()=>crown(0,.04,2));
@@ -2478,7 +2489,16 @@ function synagogue(x,z,turn){
    for(const s of [-1,1]){box(s*1.5,H+.4,.02,.44,.85,.36,red);box(s*1.5,H+.86,.02,.54,.12,.46,t)}
    gablet(0,H+.02,.12,[[1.3,.02],[1.3,.4],[1.12,.44],[1.06,.72],[.92,.92],[.74,.98],[.6,.9],[.5,.92],[.46,1.2],[.32,1.36],[.16,1.4],[.13,1.62],[0,1.72]],.3,'cfae93',t);
    conditioner(-1.02,b+.72,.02);
-   object(local(3.46,b+2.05,.18),()=>{box(0,0,0,.34,2.3,.1,'b8302f');'ПРОДУКТИ'.split('').forEach((l,k)=>sign(l,0,.98-k*.28,.056,.2,white,1))})
+   // The carved upright board and the round «24» of the shop on the corner.
+   object(local(3.42,b+1.95,.3),()=>{
+    const edge=[];for(let k=0;k<=22;k++)edge.push([.2+.035*sin(k*1.7)+(k%22?0:-.09),-1.28+k*2.56/22]);
+    const ring=[...edge,...edge.map(([u,v])=>[-u,v]).reverse()],t=triangulate([ring]);
+    for(let i=0;i<t.length;i+=3)tri([...t[i],.06],[...t[i+1],.06],[...t[i+2],.06],'f7f2e6');
+    ring.forEach((p,i)=>{const q=ring[(i+1)%ring.length];quad([...p,-.04],[...q,-.04],[...q,.06],[...p,.06],'b9302c')});
+    [...'ПРОДУКТИ'].forEach((l,k)=>write(l,0,1.03-k*.294,.065,.215,'c9282b',{sx:1.02}));
+    for(const v of [-.9,.9])rod([0,v,-.3],[0,v,-.04],.024,iron,4);
+    icon(0,1.72,.07,.0086,a=>{for(let i=0;i<16;i++)a.disk('b3262a',39*cos(i*TAU/16),39*sin(i*TAU/16),9,9,0,8);a.disk('c9282b',0,0,40);a.ring('f7f2e6',0,0,33,3.4);a.text('f7f2e6','grot','24',0,14,29,{sx:1.05})})
+   })
   });
   gableRoof(w,d,H+.05,.95,'8d8f88',c,.32,.36,d/2+.2)
  },turn);
@@ -2496,7 +2516,7 @@ function tradeHouse(x,z,turn){
     if(i===2){panel(1.7,1.25,.02,.8,2.1,'58726d');return}
     if(i)return;
     for(const u of [-2.7,-1.52,-.38,.78])pilaster(u,y[1],H-.2,.13,t,.07);
-    stub(-.95,y[1]-.32,0,3.4,.46,.1,'35566b');sign('КАНЦЛЕР',-.95,y[1]-.32,.11,.27,white);
+    stub(-.62,y[1]-.32,0,2.7,.46,.1,'35566b');sign('КАНЦЛЕР',-.62,y[1]-.32,.11,.25,white);
     const T=H+1.9;
     risalit(1.88,1.5,.3,T,.34,[{x:0,y:.3,w:.8,h:2.15,kind:'door',plain:1,frame:'2f3a3c'},{x:0,y:y[1]+.35,w:.98,h:2.35,kind:'three',frame:'f4f3ec'},{x:0,y:H+.45,w:.5,h:.8,arch:true,kind:'tall'}],c,t);
     object(local(1.88,0,.34),()=>{
@@ -2509,7 +2529,7 @@ function tradeHouse(x,z,turn){
      stub(0,T-.02,0,1.62,.14,.12,t);steps(0,.02,1.2,2,'9b988f',.13,.26)
     });
     box(1.88,H+.95,-.6,1.48,1.9,1.9,c);box(1.88,T+.02,-.6,1.6,.1,2,t);
-    plaque(-2.45,y[1]-.32,.02,'75')
+    addressPlate(-2.36,y[1]-.32,.06,'',75)
    }});
   chimney(-1.4,H+.3,-.7,.9)
  },turn);
@@ -2677,20 +2697,6 @@ function geologyHouse(x,z){
   cyl(0,H+.93,0,r-.12,.08,'8d9896',20);rod([0,H+.9,0],[0,H+3,0],.03,iron,4)
  });
  solid(x-.1,z,4.7,4.6,9.4);solid(x-3.2,z,2.9,4.6,9);solid(x+.1,z+3.1,4.8,2.9,9);finish()
-}
-function geologist(x,z,turn){
- // Bronze figure on a rough boulder beside a petrified trunk.
- place(x,z,()=>{
-  lathe(0,-.1,0,[[1.05,0],[.98,.4],[.72,1],[.5,1.6],[.34,2.05],[0,2.1]],i=>['8d9599','a2aaad','969ea2','adb5b7','a2aaad'][i-1],7,.4);
-  const b='7e8f92';
-  object(local(0,2.05,0,0,.2),()=>{
-   rod([-.12,0,0],[-.1,.62,.02],.09,b,6);rod([.2,.12,.1],[.09,.62,.02],.09,b,6);
-   box(0,.95,0,.4,.72,.26,b);rod([-.2,1.22,0],[-.4,.86,.12],.066,b,5);rod([.2,1.22,0],[.42,1,.2],.066,b,5);rod([.42,1,.2],[.3,.72,.3],.055,b,5);
-   orb(0,1.52,0,.15,.18,.16,b,7,5);box(-.05,.95,-.2,.34,.46,.18,tint(b,.85));rod([.3,.35,.3],[.3,1.02,.3],.026,'4f5a5c',4);box(.3,1.02,.3,.26,.07,.07,'4f5a5c')
-  });
-  object(local(1.7,0,.2,0,.5),()=>{rod([-.5,.26,0],[.5,.3,0],.26,'9c7a5c',9,.2);for(const s of [-1,1])rod([s*.5,.26+s*.02,0],[s*.51,.26+s*.02,0],s>0?.16:.2,'d4b48c',9);box(0,.02,0,1.3,.1,.8,stone)})
- },turn);
- solid(x,z,1.8,1.8,2.2,turn);solid(...offsetPoint(x,z,turn,1.7,.2),1.2,.6,.6,turn)
 }
 
 // Church of All Saints near the upper park: white walls, one broad gold dome.
@@ -2869,7 +2875,7 @@ function metalWorks(x,z,turn){
      stub(0,T-.42,0,W+.2,.26,.2,t);cornice(W,T,t,.42);
      // The city flag colours hang between the pilasters.
      for(const s of [-1,1]){panel(s*.71,4.6,.18,.3,1.9,'2d62b8');panel(s*.71,2.75,.18,.3,1.8,'ffd23c')}
-     leafDoor(ops[ops.length-1],-.12,'6a4a3c');box(0,2.72,.4,1.5,.1,.8,'50636a');panel(0,2.98,.1,.9,.3,'20282c');sign('16.04',0,2.98,.11,.18,'ff9d3c');
+     leafDoor(ops[ops.length-1],-.12,'6a4a3c');box(0,2.72,.4,1.5,.1,.8,'50636a');box(0,2.97,.72,1,.36,.1,'20282c');write('16.04',0,2.97,.775,.2,neon('ff9d3c'),{gap:16});
      gablet(0,T,.1,[[1,.02],[1,.3],[.6,.42],[.35,.72],[0,.8]],.4,c,t);circle(0,T+.36,.12,.22,t,8);
      steps(0,.05,3.4,4,'8f9a9c',.12,.28)
     });
@@ -2951,7 +2957,7 @@ function landmarks(){
  smolenskyHouse(-27.4,-37.72,E);realSchool(-11.1,-37.35,0);finish();
  synagogue(23.23,32.8,W);finish();
  gateHouse(-41.9,18.15,N);courtHouse(-33.2,18.2,N);finish();
- geologyHouse(-23.95,18.5);geologist(-24.2,25.4,E);
+ geologyHouse(-23.95,18.5);geologist(-23.05,25.2,E);saltCossack(31.9,12.6,-.42);
  allSaints(-40.2,-26.25,0);finish();
  annunciation(-103.8,-37.02,E);yellowBelfry(-94.6,-39.05,E);churchSquare();finish();
  saintNicholas(70.95,17.93,N);whiteBelfry(65.72,17.45,N);finish();
@@ -2959,51 +2965,6 @@ function landmarks(){
  railBridge();finish();postalService()
 }
 
-// Sign lettering in the same world space as the buildings. The grid is 4 by 6.
-// Stroke pairs are connected in order. Spaces lift the pen.
-const strokes={
- M:'0600234046',O:'103041453616050110',V:'002640',
- // Separate small letters keep shop names legible at street level.
- р:'08023243453606',а:'0232434616051434',н:'0206 0444 4246',с:'421203051646',
- у:'02043545 42463718',к:'0206 420446',п:'06024246',о:'123243453616050312',
- ш:'02064642 2226',т:'0242 2226',r:'0602 04133242',o:'123243453616050312',
- m:'06021422344246 2226',a:'0232434616051434',v:'022642',u:'020516364542 4546',
- s:'4212031434453606',t:'20253646 0242',
-
- Ж:"002340 2306 2346 2026",F:'060040 0333',K:'0006 400346',Ю:'0006 0323 2040462620',Щ:'00054540 2025 3546',
- A:'062046 1434',R:'06003041423303 2346',T:'0040 2026',W:'0006234640',I:'0040 2026 0646',
- N:'06004640',E:'40000646 0333',Y:'002340 2326',
- А:'062046 1434', Б:'4000063645443303',В:'0600304142320303 033344453606',Г:'060040',
- Д:'15103035 0545 0506 4546',Е:'40000646 0333', Є:'401001051646 0333',З:'003041423344453606 1333',
- И:'00064046',І:'1030 2026 1636',Ї:'1030 2026 1636',Й:'01064146 1030',К:'0006 400346',Л:'06104046',
- М:'0600234046',Н:'0006 4046 0343',О:'103041453616050110',П:'06004046',Р:'06003041423303',С:'401001051646',
- Т:'0040 2026',У:'001343 40453606',Ф:'2026 114145150511',Х:'0046 4006', Ц:'0006363040 3646',
- Ч:'00023343 4046',Ш:'00064640 2026',Ь:'00063645443303',Я:'46401001021343 2306',
- '4':'300444 3036','9':'003041453606 040331','G':'4010010516464323','U':'000516364540','S':'40100102134344453606',
- '6':'40100105163645443303','3':'003041423323 33444606','5':'4000033344453606','.':'2526',
- '8':'1030414233030110 03334445360603','-':'0343','1':'022026 1030 0646','2':'01103041420646','0':'103041453616050110','7':'004016'
-};
-function sign(str,x,y,z,height,c,w=.88){
- const s=height/6;
- for(let i=0;i<str.length;i++){
-  const ox=x+((i-(str.length-1)/2)*6.5-2)*s*w;
-  for(const run of (strokes[str[i]]||'').split(' ')){
-   let old;
-   for(let j=0;j<run.length;j+=2){
-    let a=[ox+Number(run[j])*w*s,y+(3-Number(run[j+1]))*s,z];
-    if(old){
-      // Diagonals join the uprights inside the letter. A full square
-      // extension at both ends would leave spikes on И, К and М.
-      const dir=unit(sub(a,old)),perp=mul(cross(Z,dir),s*.54);
-      const cap=s*(dir[0] && dir[1] ? .056 : .51);
-      const b=add(old,dir,-cap),e=add(a,dir,cap);
-      quad(add(b,perp),add(e,perp),sub(e,perp),sub(b,perp),c)
-    }
-    old=a
-   }
-  }
- }
-}
 function arched(x,y,z,w,h,trim=milk,c=glass){
  const r=w/2,top=y+h-r;
  function shape(d,b,dep,col){
@@ -3047,7 +3008,7 @@ function railPoint(x,z){
 }
 function station(){
  finish();
- const start=staticBatches.length,from=blockers.length;
+ const start=staticBatches.length,from=blockers.length,names=lettering.length;
  stationModel();
  for(let s of [-1,1]){
    planter(stationX+4.69*s,5.224,-.3*s,'d9585a',1.79);
@@ -3062,9 +3023,10 @@ function station(){
  for(const b of blockers.slice(from)){
    b.n=railTurn(b.n);b.right=railTurn(b.right);b.back=railTurn(b.back)
  }
+ for(const o of lettering.slice(names))for(const k of ['at','x','y','n'])o[k]=railTurn(o[k])
 }
 function stationModel(){
- const x=stationX,z=-5.6,sand='ddc8a7',slate='4e8278',bronze='a38371';
+ const x=stationX,z=-5.6,sand='c6d0d9',slate='5b7884',bronze='8b9dab';
  patch(x-11.85,x+11.85,-11.9,9.8,.079,'d8cabb',1);
  for(let j=-5;j<=5;j++)patch(x+j*2-.04,x+j*2+.04,-3.3,10,.091,'b6aaa1',.96);
  solid(x,z,6.1,6.4,7.8);
@@ -3084,7 +3046,7 @@ function stationModel(){
       box(2.77*t,2.8,3.12,.36,5.62,.28,bronze);
       box(1.86*t,2.81,3.12,.38,5.62,.24,milk);
       for(let h of [.31,5.28])box(1.86*t,h,3.2,.64,.28,.4,milk);
-      panel(t*2.37,2.45,3.15,.53,3.21,'b59884');
+      panel(t*2.37,2.45,3.15,.53,3.21,'9db8b4');
      }
      box(0,5.64,3.15,6.39,.27,.57,milk);
      box(0,5.34,3.12,5.97,.105,.37,bronze);
@@ -3092,14 +3054,18 @@ function stationModel(){
      for(let j=-2;j<=2;j++)panel(j*.52,3.46,3.15,.059,3.12,'e2ddcc');
      for(let h of [2.06,3.45,4.75])panel(0,h,3.16,2.78,.08,milk);
      for(let j of [-1,1]){
-       panel(j*.68,.9,3.15,1.22,1.79,'815141');
+       panel(j*.68,.9,3.15,1.22,1.79,'b5813f');
        panel(j*.68,1.26,3.18,.92,.87,glass);
        box(.17*j,.92,3.23,.06,.34,.08,gold);
      }
      for(let i=0;i<3;i++)box(0,.18-.088*i,3.28+.16*i,3.74+.27*i,.22,.57,stone);
      clockDial(0,6.46,3.16,.547);
-     box(0,2.24,3.43,4.59,.74,.39,'216e77');
-     sign('БАХМУТ',0,2.24,3.637,.527,white,1.13);
+     // Six white voussoirs carry the name over the glass, as on the 2021 front.
+     [...'БАХМУТ'].forEach((l,i)=>{const a=(i-2.5)*.078,r=7.6;object(local(r*sin(a),4.74-r+r*cos(a),3.2,0,0,-a),()=>{
+      const p=(u,v,d)=>[u*(v>0?.292:.262),v*.36,d];
+      quad(p(-1,-1,.2),p(1,-1,.2),p(1,1,.2),p(-1,1,.2),'f4f6f4');for(const s of [-1,1]){quad(p(s,-1,-.1),p(s,1,-.1),p(s,1,.2),p(s,-1,.2),'b9c4cb');quad(p(-1,s,-.1),p(1,s,-.1),p(1,s,.2),p(-1,s,.2),'cfd8dc')}
+      write(l,0,0,.205,.44,'2459a3',{sx:.94,depth:.04,side:'16396f'})
+     })});
    });
  });
  for(const s of [-1,1]){
@@ -3161,9 +3127,8 @@ function storefront(x,z,label,c,turn=0,name=label,number=''){
   retrace(-2.774,3.803,2.76,3.811,1.923,.017);
   retrace(-2.75,3.583,-1.49,3.57,1.923,.013);
   shopName(name,c);
-  if(number){
-    panel(2.39,2.232,2.102,.57,.406,'36678a');sign(number,2.39,2.238,2.119,.219,white)
-  }
+  // The plate hangs clear of the awning, on the pier beside the window.
+  if(number)addressPlate(0,1.98,2.05,'',number);
   for(let i of [-1,1]){
    panel(1.68*i,1.29,1.97,1.86,2.03,glass);panel(1.68*i,1.85,1.99,1.89,.058,milk);
    panel(1.68*i,1.3,2.01,.066,2.06,milk);
@@ -3173,10 +3138,7 @@ function storefront(x,z,label,c,turn=0,name=label,number=''){
   }
   box(0,1.205,1.95,1.22,2.415,.13,iron);panel(0,1.365,2.04,1,1.73,'678584');
   box(.32,1.16,2.12,.056,.42,.074,milk);
-  if(label==='Укрпошта'){
-    box(0,2.537,2.414,5.52,.098,.87,slate);
-    box(0,2.533,2.85,5.48,.079,.042,'ffca14')
-  }else awning(0,2.63,2.12,5.35,.94,c);
+  const cloth=awningColour(name,c);if(cloth)awning(0,2.63,2.12,5.35,.94,cloth);
   retrace(.634,.264,.628,2.37,2.025,.019);
   shopDetails(label,c);sideWall(label,c);
   box(1,3.87,-.58,1.54,.47,.99,glass);
@@ -3380,14 +3342,8 @@ function street(){
  place(11.73,-10.82,()=>flatsAbove(4.41,'ddccb7'),PI/2);
  solid(11.73,-10.82,5.54,3.91,upperRoof(4.41)+.31,PI/2);
  darkBlock(11.85,-3.9,PI/2);
- storefront(11.55,4.68,'КАВА',rust,-PI/2);
- place(4.16,3.77,()=>{
-   box(0,.25,0,3.68,.35,.56,'a48878');
-   box(0,.849,0,3.58,.97,.21,'2f706f');
-   sign('БАХМУТ',0,.86,.13,.54,white,1.06);
-   for(let j of [-1,1])orb(j*.184,1.72,0,.241,.259,.16,'e44843',10,6);
-   tri([-.42,1.67,.04],[0,1.28,.04],[.42,1.67,.04],red)
- },-.28);solid(4.16,3.77,3.66,.6,1.88,-.28);
+ shoppingCentre(11.75,5.55,-PI/2);
+ loveBakhmut(2.6,3.75,-.1);
  finish()
 }
 function tower(){
@@ -3710,32 +3666,7 @@ function tradeBadge(x,y,z,label,c){
   })
  })
 }
-function postMark(x,y,z,k){
- object(local(x,y,z),()=>{
-   circle(0,.088*k,0,.34*k,'ffca17',18);
-   tri([-.34*k,.084*k,0],[.32*k,-.051*k,0],[0,-.487*k,0],'ffca17');
-   circle(0,.086*k,.008,.147*k,slate,14);
-   quad([.03*k,.067*k,.012],[.32*k,.341*k,.012],[.42*k,.242*k,.012],[.09*k,-.031*k,.012],slate)
- })
-}
-function shopName(name,c){
- const post=name==='Укрпошта',bread=name==='Франс.уа';
- box(0,2.97,2,5.51,.75,.21,post?slate:c);
- if(post){
-   postMark(-2.11,2.998,2.133,.67);
-   sign(name,.39,3.035,2.138,.496,white,.957)
- }else if(bread){
-   sign(name,0,3.002,2.125,.504,'fff2cf',.94);
-   for(let s of [-1,1])object(local(s*2.231,2.977,2.124,0,0,-.35*s),()=>{
-     panel(0,-.034,.002,.021,.42,gold);
-     for(let k=0;k<3;k++)for(let j of [-1,1]){
-       const y=k*.115-.141;
-       tri([0,y,.008],[.096*j,y+.129,.008],[.087*j,y+.044,.008],gold)
-     }
-     circle(0,.213,.01,.044,gold,7)
-   })
- }else sign(name,0,2.97,2.12,min(.47,5.25/name.length),milk)
-}
+function postMark(x,y,z,k){icon(x,y,z,.0078*k,marks.pin)}
 function shopDetails(label,c){
  // Recessed glass, striped fabric, a painted trade sign and items on the shelves.
  tradeBadge(-2.39,3.036,3.14,label,c);
@@ -4396,14 +4327,6 @@ function shelter({x,z,yaw,label}){
  for(const s of [-1,1])stopWall(s*1.49,-.111,.118,1.54,2.72);
  finish()
 }
-function blueEnamel(label,w){
- box(0,0,0,w,.48,.081,white);
- for(const a of [0,PI])object(local(0,0,0,0,a),()=>{
-  panel(0,0,.049,w-.062,.42,'275779');
-  sign(label,0,0,.063,.216,milk,.826);
-  for(const s of [-1,1])panel(s*(w*.5-.079),0,.064,.027,.037,paper)
- })
-}
 function wayfinding(){
  // Place each plate parallel to its own curb. Mount the two corner plates
  // directly in the blank masonry between the windows and cornices.
@@ -4422,39 +4345,34 @@ function wayfinding(){
 }
 function notice(q,id){
  const {x,z,yaw}=q;
- const bg=['275771','a44832','233f5b','315c62'][id];
+ const bg=['2f6fb3','63b4dd','1f2b4a','f3ead6'][id];
  place(x,z,()=>{
    for(let s of [-1,1])box(s*.84,1.4,0,.099,2.79,.092,iron);
    box(0,1.777,0,2.687,1.789,.182,paper);
    for(let turn of [0,PI])object(local(0,1.777,0,0,turn),()=>{
     panel(0,0,.105,2.57,1.68,bg);
+    const a=picture({z:.108,step:.0012,flag:signInk}),g=brush(a),clip=(c,d)=>a.fill(c,d);
     if(id===0){
-     for(let j=0;j<16;j++)object(local(-.617,.105,.121,0,0,j*PI/8),()=>{
-       tri([0,.17,0],[-.066,.525,0],[.052,.631,0],j%2?gold:'ec8152')
-     });
-     circle(-.617,.105,.136,.367,'e06747',14);
-     sign('450',-.617,.105,.15,.293,white,.82);
-     sign('ДЕНЬ',.57,.342,.139,.269,white);sign('МІСТА',.57,-.02,.139,.26,white);
-     sign('11 ВЕРЕСНЯ',0,-.619,.14,.185,'ffda86')
+     // Birthday of the city: 450 years in 2021.
+     a.rect('f4c64a',-128,-84,256,168);a.rect('2f6fb3',-128,-84,256,84);
+     for(let i=0;i<9;i++)a.put(-58,6,-PI+(i+.5)*PI/9,1,()=>a.fill(i%2?'ffd968':'fff0b8','M20 -5L62 -9L62 9L20 5Z'));
+     a.disk('fff6dc',-58,6,44);a.disk('c9302f',-58,6,38);a.text('fff6dc','grot','450',-58,17,31,{sx:1.02});a.text('fff6dc','grot','РОКІВ',-58,31,9.5,{gap:16});
+     a.text('ffffff','grot','ДЕНЬ',62,-24,33,{gap:10});a.text('1f3a63','grot','МІСТА',62,26,33,{sx:.94,gap:6});a.rect('c9302f',-128,56,256,28);a.text('ffffff','grot','БАХМУТ · 11 ВЕРЕСНЯ',0,76,13,{gap:18})
     }else if(id===1){
-     for(const u of [-.15,.15])object(local(u,.236,.126,0,0,u*1.9),()=>{
-      panel(0,0,0,.027,.68,butter);
-      for(let j=0;j<4;j++)for(let s of [-1,1])tri([0,-.138+j*.119,.01],[.162*s,j*.119,.01],[.116*s,.129+j*.119,.01],gold)
-     });
-     sign('КОРОВАЄВО',0,-.292,.153,.276,white,.816);
-     sign('БАХМУТ-ХЛІБ',0,-.616,.154,.149,'ffdf8f')
+     // The bakery's own picture: wheat, sky and the round mark of Korovaievo.
+     a.rect('63b4dd',-128,-84,256,168);clip('fbe9c0','M-128 -8C-60 -26 40 -24 128 -12L128 84L-128 84Z');clip('eab64a','M-128 10C-50 -4 60 -2 128 8L128 84L-128 84Z');clip('d69a35','M-128 34C-40 24 60 26 128 32L128 84L-128 84Z');
+     for(const s of [-1,1])for(let i=0;i<4;i++)g.ear(s*(20+i*6),-14+i*2,s<0?PI+.32-i*.17:-.32+i*.17,66);
+     a.disk('f4cf5e',0,-40,37);a.disk('4a2a24',0,-40,34);a.text('f4cf5e','hand','Короваєво',0,-34,17,{gap:0});a.pen('f4cf5e',2.6,'M-20 -22C-8 -14 8 -14 20 -22',1);
+     a.text('3a2019','grot','БАХМУТ-ХЛІБ',0,30,22,{gap:8});
+     for(const [x,y,k] of [[-84,64,.95],[-28,68,.85],[30,66,.95],[88,64,.9]])a.put(x,y,0,k,()=>marks.loaf(a))
     }else if(id===2){
-     circle(-.67,.247,.13,.451,apricot,14);
-     for(let i=0;i<5;i++)circle(-.67+.269*sin(i*TAU/5),.247+.269*cos(i*TAU/5),.141,.109,bg,7);
-     tri([-.236,.27,.14],[1.23,.69,.14],[1.23,-.084,.14],gold);
-     sign('КІНО',.686,.27,.15,.248,slate);
-     sign('ПЕРЕМОГА',0,-.452,.151,.303,white)
+     a.rect('1f2b4a',-128,-84,256,168);clip('f4d271','M-52 -14L128 -84L128 40L-40 6Z');clip('ffe9ab','M-52 -10L128 -46L128 8L-44 2Z');
+     a.disk('d9dfe4',-78,-14,44);a.disk('39466b',-78,-14,40);for(let i=0;i<5;i++)a.disk('d9dfe4',-78+23*sin(i*TAU/5),-14-23*cos(i*TAU/5),10);a.disk('d9dfe4',-78,-14,5);
+     a.text('1f2b4a','grot','КІНО',62,2,38,{gap:14});a.text('ffffff','grot','ПЕРЕМОГА',0,62,28,{sx:1.02,gap:16});a.text('f4c64a','grot','ЮВІЛЕЙНА, 10',0,78,9,{gap:14})
     }else{
-     panel(0,0,.127,2.38,1.48,'ffeecc');
-     sign('ВПЕРЕД',0,.424,.137,.314,bg,1.02);
-     panel(0,.161,.139,2.15,.04,rust);panel(-.724,-.27,.133,.72,.588,'d98954');
-     circle(-.714,-.244,.149,.165,milk,8);
-     for(let j=0;j<6;j++)panel(.406,-.026-j*.106,.139,j===5?.94:1.31,.043,bg)
+     a.rect('f3ead6',-128,-84,256,168);a.text('26241f','slab','ВПЕРЕД',0,-26,42,{sx:1.16,gap:8});a.rect('8b2f2a',-108,-18,216,4);a.text('26241f','grot','МІСЬКА ГАЗЕТА',0,-4,9,{gap:22});
+     a.rect('8fb0b8',-108,6,88,60);a.disk('f4d27a',-46,24,11);clip('5f7f6b','M-108 50C-80 34 -50 42 -20 34L-20 66L-108 66Z');clip('d9c7a6','M-94 66L-94 40L-80 28L-66 40L-66 66Z');a.rect('6a4a3a',-85,50,10,16);
+     for(let i=0;i<7;i++)a.rect('6a655a',-8,8+i*9,i===6?66:i%3?112:104,4)
     }
    })
  },yaw);
@@ -4463,7 +4381,7 @@ function notice(q,id){
 }
 function streetDetails(){
  for(let q of shelterStops)shelter(q);
- [[0,150,1],[1,26,-1],[13,43,1],[4,41,-1]].forEach(([id,i,s],n)=>notice(curb(id,i,s,.67),n));
+ [[0,147,1],[1,26,-1],[13,43,1],[4,41,-1]].forEach(([id,i,s],n)=>notice(curb(id,i,s,.67),n));
  wayfinding();roadWear()
 }
 // Road marks lie in each street's tangent frame. Bend both their rims and
@@ -4827,7 +4745,7 @@ function topTalivka(){
    for(const s of [-1,1])box(s*(w/2-.1),H+.22,0,.2,.45,d,c);box(0,H+.22,-d/2+.1,w,.45,.2,c);
    chimney(0,H,-2.6,1,'a9694f');chimney(.7,H,1.2,1,'a9694f');antenna(-.8,H,-.6)
   });
-  object(local(-3.35,4.95*1.2,-2.9,0,-PI/2),()=>{box(0,0,-.074,1.69,.312,.099,iron);blueEnamel('МИРУ 53',1.82)});
+  object(local(-3.35,4.95*1.2,-2.9,0,-PI/2),()=>{for(const s of [-1,1])rod([s*.6,0,-.34],[s*.6,0,0],.025,iron,4);blueEnamel('МИРУ 53',1.82)});
   // Rounded corner: an arcade, a dark fascia, a giant order and a stepped attic.
   const n=5,q=PI/(2*n),bay=(r,fn)=>{for(let i=0;i<n;i++)object(local(0,0,0,0,-q*(i+.5)),()=>object(local(0,0,r),()=>fn(2*r*Math.tan(q/2),i)))};
   const ring=(r,y,h,k)=>bay(r,w=>{quad([-w/2,y,0],[w/2,y,0],[w/2,y+h,0],[-w/2,y+h,0],k);tri([-w/2,y+h,0],[w/2,y+h,0],[0,y+h,-r],tint(k,1.03));tri([-w/2,y,0],[w/2,y,0],[0,y,-r],tint(k,.8))});
@@ -4839,7 +4757,8 @@ function topTalivka(){
    courses(w,.35,3,[o],.3,tint(cream,.84))
   });
   ring(3.44,3,.62,band);ring(3.56,3.6,.14,t);
-  bay(3.45,(w,i)=>{if(i===2)sign('КАВА',0,3.31,.02,.28,'f4e9cd')});
+  // The phone shop's black band with its lower-case name, as in 2021.
+  bay(3.45,(w,i)=>{if(i===0||i===2){const u=write('алл',-.36,3.3,.02,.33,'f7f7f2',{gap:6,align:0});write('о',-.33+u,3.3,.02,.33,'e5332d',{gap:0,align:0})}});
   bay(2.86,w=>{
    const ops=[1,2,3].map(k=>({x:0,y:k*F+1.02,w:.62,h:1.36,kind:'three'}));
    skin(w,3.7,11.6,ops,wall);
@@ -4904,8 +4823,13 @@ function cinema(){
   box(0,5.97,3.49,w+.21,1.043,.15,'7d3e36');
   retrace(-4.9,6.409,4.9,6.425,3.576,.019,'392f35');
   retrace(-4.96,3.063,4.96,3.051,4.803,.017,'352f36');
-  sign('ПЕРЕМОГА',.36,6,3.587,.66,'ffe7ab',1.12);
-  sign('КІНО',-3.94,5.96,3.587,.356,white);
+  // White letters stand on the roof edge, the yellow script follows them.
+  const o={depth:.13,side:'8fa0a8',back:true,align:0};
+  let q=-3.98;q+=write('КІНОТЕАТР',q,6.86,3.42,.3,neon('fdfbf2'),{...o,gap:22})+.34;write('ПЕРЕМОГА',q,7,3.42,.62,neon('fdfbf2'),{...o,gap:30});
+  for(let k=-5;k<6;k++)rod([k*.96,6.45,3.42],[k*.96,6.75,3.42],.02,iron,4);
+  // Neon on the fascia: the yellow script and the pizzeria.
+  box(3.72,5.98,3.6,2.1,.5,.09,'2a2328');icon(3.72,5.98,3.65,.01,a=>{a.pen(neon('49d27c'),3,'M-98 -20L98 -20L98 20L-98 20L-98 -20',0)});write('Піцерія',3.72,5.96,3.655,.27,neon('ff7f9c'),{face:'hand',gap:2});
+write('центр відпочинку!',-1.7,5.95,3.57,.36,neon('ffc93c'),{face:'hand',gap:3});
   for(let k=-9;k<=9;k++)circle(.534*k,2.991,4.813,.051,gold,6);
   for(let k=0;k<3;k++)box(0,.22-.096*k,3.53+.32*k,5.99+.33*k,.16,.42,walkway)
  },a);
@@ -4934,8 +4858,8 @@ function cornerHouse(){
        if(a===PI&&j)awning(1.842*j,2.695,d+.092,1.99,.7,j>0?'c7503f':jade)
      }
      if(a===-PI/2){
-       box(0,2.833,d+.212,3.29,.602,.212,'ba4336');sign('КРИЛА',0,2.85,d+.339,.397,milk);
-       panel(2.61,2.17,d+.07,.49,.36,'34638a');sign('65',2.61,2.17,d+.097,.199,milk)
+       box(0,2.833,d+.212,3.29,.602,.212,'ba4336');write('КРИЛА',.22,2.85,d+.322,.36,'fff3dc',{gap:16,depth:.05,side:'6d1f1b'});icon(-1.2,2.86,d+.33,.0086,a=>marks.wing(a,'f2c14e'));
+       addressPlate(2.62,2.17,d+.05,'',65)
      }
    });
    cyl(-2.55,4.27,-2.77,1.24,2.71,'cf956f',8);
@@ -5047,10 +4971,10 @@ function districts(){
    [-122.32,-30.47,N+.116,'ПІЦА','c44c37','Gusto','51-А'],
    [-37.5,-37.9,-.06,'КНИГИ','426c82'],
    [-60.57,19.74,N-.1,'ХЛІБ','a86446','КОРОВАЄВО'],
-   [35.76,19.76,N+.24,'ОВОЧІ','438269'],
-   [83.5,18.71,-.05,'МЕД','c18730'],
-   [105.69,-4.32,W,'КВІТИ','b95a62'],
-   [-116.09,-3.28,N+.08,'ПРОДУКТИ','517264']
+   [35.76,19.76,N+.24,'ОВОЧІ','5a1f1f','ТАВР','69'],
+   [83.5,18.71,-.05,'МЕД','237344','М’ЯСО'],
+   [105.69,-4.32,W,'ТЕХНІКА','10a14c','ROZETKA'],
+   [-116.09,-3.28,N+.08,'ПРОДУКТИ','2262b8','АТБ']
  ]){
     storefront(x,z,label,col,a,title,num);
     if(label==='ПІЦА'||label==='АТЕЛЬЄ'||label==='ОВОЧІ'){
@@ -5059,12 +4983,12 @@ function districts(){
     finish()
  }
  const blocks=[
-   [-100.61,-24.46,7.96,9.1,.068,1],[107.1,-21.25,5.69,8.83,.02,-2],
+   [-100.61,-24.46,7.96,9.1,.068,12],[107.1,-21.25,5.69,8.83,.02,-2],
    [-117.75,-17.93,10.32,10.18,E,-3],
    [-103.99,11.1,6.52,7.2,N+.195,-4],[-86.41,-36.22,5.86,8.21,.01,5],
    [-97.14,21.37,7.46,8.55,.07],[-73.43,18.94,6.46,8.8,W,6],
    [-63.15,-24.62,5.98,7.1,-.13,7],
-   [3.19,-37.56,7.11,8.1,.05,-10],
+   [3.19,-37.56,7.11,8.1,.05,-13],
    [30.35,-38.54,5.86,6.72,-.057],[69.02,-25.76,8.5,8.45,.15,-11],
    [79.81,-25.51,6.91,7.43,-.19],[93.85,-27.06,5.06,9.31,.39],
    [95.57,-10.87,8.28,7.23,E,-12],[93.79,7.14,7.82,7.68,-.21,13],
@@ -5087,7 +5011,7 @@ function districts(){
  for(const [x,z,a] of plots){house(x,z,a);finish()}
  for(const s of [-1,1]){
    // Painted panels on the tall western slabs and the workshop end wall.
-   place(yardX+s*11,-1.59,()=>paintedEnd(10.74,8.89,s,s>0?16:15),-s*PI/2);
+   place(yardX+s*11,-1.59,()=>paintedEnd(10.74,8.89,s,s>0?1:10),-s*PI/2);
    place(s*7.08,worksZ-8.11,()=>paintedEnd(8.37,8.96,s,s<0?17:18));
  }
  finish()
@@ -5366,252 +5290,918 @@ function weatherHouse(x,z,w,h,d,paint,artSide,levels,columns){
  }
 }
 
+// Outlines of the sign lettering, collected by tools/letters.py.
+// Montserrat and Lobster: SIL Open Font License. Roboto Slab: Apache License 2.0.
+// See the licences in assets.
+const typefaces={
+ grot:{'!':[86,'21 73 11 200 75 200 65 73,43 -3 30 0 20 6 13 16 11 27 13 39 20 48 30 55 43 57 56 55 67 48 73 39 75 27 73 16 67 6 56 0'],'+':[174,'65 32 65 79 17 79 17 121 65 121 65 168 109 168 109 121 157 121 157 79 109 79 109 32'],',':[81,'11 -45 25 2 17 7 10 17 8 30 10 43 17 53 28 60 41 62 53 60 64 53 71 43 63 -3 45 -45'],'-':[111,'14 61 14 102 97 102 97 61'],'.':[81,'40 -3 28 0 17 7 10 17 8 30 10 43 17 53 28 60 40 62 53 60 64 53 71 43 73 30 71 17 64 7 53 0'],'/':[119,'-10 -29 84 241 132 241 38 -29'],'0':[196,'98 -4 81 -3 66 1 52 8 40 18 30 29 21 44 15 60 11 79 10 100 11 121 15 140 21 156 30 171 40 182 52 192 66 199 81 203 98 204 114 203 129 199 143 192 156 182 166 171 175 156 181 140 185 121 186 100 185 79 181 60 175 44 166 29 156 18 143 8 129 1 114 -3,98 42 106 44 114 48 120 55 125 66 129 87 129 113 125 134 120 145 114 152 106 156 98 158 89 156 82 152 75 145 68 124 68 76 75 55 82 48 89 44'],'1':[116,'39 0 39 156 2 156 2 200 95 200 95 0'],'2':[171,'9 0 9 35 83 105 102 138 100 146 95 153 87 157 76 158 66 157 56 153 47 147 40 139 -2 162 7 174 18 184 31 193 46 199 62 203 81 204 96 203 109 201 122 197 142 184 149 175 154 166 158 155 159 143 153 114 141 96 134 88 87 45 164 45 164 0'],'3':[172,'77 -4 49 -2 35 1 22 5 10 10 -1 16 19 58 46 46 61 43 75 42 88 43 98 47 104 54 107 63 105 71 99 77 90 81 76 82 52 82 52 118 88 156 9 156 9 200 154 200 154 165 113 120 125 117 135 112 144 105 155 93 162 79 164 63 163 51 160 41 154 30 147 21 138 13 126 6 112 0 96 -3'],'4':[200,'8 38 8 75 97 200 156 200 75 83 115 83 115 117 169 117 169 83 198 83 198 38 169 38 169 0 113 0 113 38'],'5':[173,'80 -4 52 -2 38 1 25 5 13 10 2 16 23 58 49 46 64 43 78 42 91 43 101 47 108 54 110 63 107 74 95 81 85 83 17 83 27 200 154 200 154 156 74 156 71 127 103 126 119 123 132 119 152 105 159 96 166 76 167 64 166 53 163 42 158 31 150 21 141 13 129 6 115 0 99 -3'],'6':[185,'102 -4 84 -3 68 1 54 7 41 16 30 27 21 40 15 56 11 74 10 95 11 117 16 136 23 154 33 169 46 181 61 191 77 198 96 203 127 204 167 194 175 189 154 149 146 154 127 159 103 158 91 153 81 145 74 136 69 125 67 113 76 119 87 124 124 127 136 124 146 120 156 114 171 98 177 88 180 76 181 64 180 51 176 39 170 28 162 19 153 11 142 4 130 0 116 -3,99 36 113 39 123 48 126 62 124 72 118 80 110 85 99 87 84 84 74 75 71 61 78 43 91 37'],'7':[181,'40 0 108 155 55 155 55 124 7 124 7 200 172 200 172 165 102 0'],'8':[191,'95 -4 79 -3 64 -1 50 4 38 10 28 17 20 26 13 36 10 47 9 59 10 71 14 82 20 91 28 99 37 105 20 125 17 135 16 146 17 157 20 167 26 177 33 185 54 197 67 201 80 203 95 204 111 203 124 201 137 197 157 185 165 177 171 167 174 157 175 146 174 135 171 125 154 105 163 99 171 91 177 81 181 71 182 59 181 47 177 36 171 26 163 17 153 10 141 4 127 -1 112 -3,95 36 108 37 117 42 123 50 125 60 123 71 117 79 108 84 95 85 83 84 74 79 67 71 65 60 67 50 74 42 83 37,95 122 105 124 113 128 118 134 119 143 118 152 113 159 105 163 95 164 86 163 78 159 73 152 72 143 73 134 78 128 86 124'],'9':[185,'58 -4 18 6 11 11 31 51 40 46 58 41 82 42 95 47 105 55 112 64 116 74 118 87 109 81 99 76 87 74 61 73 39 80 29 86 14 102 9 112 6 124 5 136 6 149 9 161 15 172 23 181 32 189 43 196 69 203 83 204 101 203 117 199 132 193 145 184 155 173 164 160 171 144 174 126 176 105 174 83 170 64 162 46 152 31 139 19 125 9 108 2 89 -3,87 113 114 131 115 139 114 146 107 157 95 163 87 164 60 146 59 138 61 128 67 120 76 115'],':':[81,'40 93 28 95 17 102 10 113 8 125 10 139 17 149 28 155 40 157 53 155 64 149 71 139 73 125 71 113 64 102 53 95,40 -3 28 0 17 7 10 17 8 30 10 43 17 53 28 60 40 62 53 60 64 53 71 43 73 30 71 17 64 7 53 0'],'A':[225,'-4 0 84 200 140 200 229 0 170 0 154 39 69 39 54 0,137 81 112 145 86 81'],'B':[220,'20 0 20 200 122 200 146 198 166 194 181 186 192 175 198 162 201 148 200 138 193 121 173 104 187 98 195 92 202 84 206 76 209 66 210 55 208 39 201 25 189 14 173 6 153 2 128 0,76 41 123 41 136 42 146 46 151 52 153 61 151 70 146 76 136 80 123 81 76 81,76 121 115 121 127 122 136 125 142 132 143 140 142 148 136 154 127 158 115 159 76 159'],'C':[209,'120 -4 104 -3 90 -1 63 9 51 17 41 25 32 35 24 46 18 58 13 71 11 85 10 100 11 115 13 129 18 142 24 154 32 165 41 175 51 183 63 191 90 201 104 203 120 204 138 203 154 200 169 194 183 187 195 178 206 166 170 134 156 147 136 156 123 157 111 156 100 153 82 142 76 133 71 123 68 112 67 100 68 88 71 77 76 67 82 58 100 47 111 44 123 43 136 44 156 53 170 66 206 34 195 23 183 13 169 6 154 0 137 -3'],'D':[236,'20 0 20 200 115 200 136 199 155 195 173 188 188 178 201 167 212 153 220 137 225 120 226 100 225 81 220 63 212 47 201 33 188 22 173 12 155 5 136 1 115 0,77 45 112 45 133 48 157 63 166 79 169 100 166 121 162 130 157 137 133 152 112 155 77 155'],'E':[192,'20 0 20 200 177 200 177 156 76 156 76 123 165 123 165 80 76 80 76 44 181 44 181 0'],'F':[183,'20 0 20 200 177 200 177 156 77 156 77 112 165 112 165 69 77 69 77 0'],'G':[220,'120 -4 105 -3 90 -1 63 9 51 17 41 25 32 35 24 46 18 58 13 71 11 85 10 100 11 115 13 129 18 142 24 154 32 165 41 175 63 191 90 201 105 203 121 204 139 203 156 200 172 195 186 187 198 178 209 167 173 135 166 142 150 152 138 156 124 157 112 156 101 153 91 148 83 142 76 133 71 124 68 112 67 100 68 88 71 77 76 67 83 59 91 52 100 47 111 44 123 43 136 44 154 49 154 104 204 104 204 21 192 14 179 8 164 3 149 -1 135 -3'],'H':[230,'154 0 154 78 77 78 77 0 20 0 20 200 77 200 77 125 154 125 154 200 210 200 210 0'],'I':[97,'20 0 20 200 77 200 77 0'],'J':[159,'64 -4 36 -1 13 9 -6 25 25 62 33 53 50 43 60 41 74 45 82 54 85 70 85 156 16 156 16 200 141 200 141 74 139 50 132 30 121 15 106 5 87 -2'],'K':[215,'20 0 20 200 76 200 76 117 153 200 216 200 134 111 220 0 154 0 97 73 76 50 76 0'],'L':[174,'20 0 20 200 77 200 77 45 172 45 172 0'],'M':[273,'20 0 20 200 67 200 137 84 205 200 252 200 253 0 201 0 200 106 149 20 123 20 72 103 72 0'],'N':[230,'20 0 20 200 67 200 155 93 155 200 210 200 210 0 164 0 75 107 75 0'],'O':[242,'121 -4 105 -3 91 -1 77 4 64 10 52 17 41 26 32 35 24 46 13 72 11 85 10 100 11 115 13 129 24 154 32 165 41 174 52 183 64 190 77 196 91 201 105 203 121 204 137 203 151 201 165 196 178 190 190 183 210 165 224 142 228 129 231 115 232 100 231 85 224 59 210 35 200 25 190 17 178 10 165 4 151 -1 137 -3,121 43 132 44 142 47 159 58 166 67 171 76 174 88 175 100 174 112 171 124 166 133 159 142 142 153 132 156 121 157 110 156 100 153 90 148 82 142 71 124 68 112 67 100 68 88 71 76 82 58 90 52 100 47 110 44'],'P':[211,'20 0 20 200 111 200 129 199 145 196 159 191 171 184 181 176 189 166 195 154 199 141 200 126 199 112 195 99 189 87 181 77 171 68 159 61 145 56 129 53 111 52 77 52 77 0,77 97 108 97 128 100 134 105 141 114 143 126 141 138 134 148 128 152 119 155 77 155'],'Q':[242,'186 -48 174 -48 162 -46 140 -37 99 -2 88 0 64 10 52 17 41 26 32 36 24 47 18 59 13 72 11 85 10 100 11 115 13 128 18 141 24 153 32 164 41 174 52 183 64 190 77 196 91 201 105 203 121 204 137 203 151 201 165 196 178 190 190 183 200 175 209 165 217 154 224 142 228 129 231 115 232 100 231 85 228 71 224 58 217 46 209 35 200 25 190 17 178 10 187 -8 198 -6 208 -2 218 6 242 -23 227 -37 208 -45,121 43 132 44 142 47 159 58 166 67 171 77 174 88 175 100 174 112 171 124 166 133 159 142 142 153 132 156 121 157 110 156 100 153 90 148 82 142 71 124 68 112 67 100 68 88 71 77 76 67 82 58 90 52 100 47 110 44'],'R':[211,'20 0 20 200 109 200 136 198 159 191 177 180 190 165 198 147 200 126 199 112 195 99 189 87 182 77 172 69 161 63 204 0 144 0 107 53 77 53 77 0,77 97 108 97 128 100 134 105 141 114 143 126 141 138 134 148 128 152 119 155 77 155'],'S':[185,'90 -4 74 -3 58 -1 43 2 16 12 6 18 25 60 34 54 91 40 109 42 117 67 110 71 101 74 54 85 32 96 23 103 16 113 11 125 10 139 11 151 14 162 19 172 27 181 37 189 49 195 63 200 79 203 98 204 137 200 160 192 170 186 153 145 125 156 111 159 98 160 73 155 65 142 67 136 79 128 134 114 157 104 166 96 173 87 177 75 179 61 178 49 175 39 169 28 161 19 152 12 140 5 125 0 109 -3'],'T':[181,'62 0 62 155 1 155 1 200 180 200 180 155 119 155 119 0'],'U':[225,'112 -4 85 -1 62 7 43 20 29 39 21 62 18 89 18 200 75 200 75 91 76 75 79 63 85 54 93 48 102 44 113 43 124 44 133 48 141 54 146 63 149 75 151 91 151 200 206 200 206 89 203 62 195 39 181 20 163 7 140 -1'],'V':[219,'81 0 -4 200 57 200 111 70 167 200 223 200 137 0'],'W':[338,'69 0 5 200 63 200 103 72 145 200 197 200 238 71 280 200 334 200 269 0 208 0 170 122 130 0'],'X':[211,'-1 0 72 101 3 200 66 200 106 142 146 200 207 200 137 103 211 0 146 0 105 62 64 0'],'Y':[198,'71 0 71 72 -6 200 54 200 101 121 149 200 204 200 127 72 127 0'],'Z':[194,'10 0 10 35 111 155 13 155 13 200 185 200 185 165 84 45 189 45 189 0'],'«':[173,'49 21 9 78 49 134 97 134 58 78 97 21,119 21 79 78 119 134 167 134 128 78 167 21'],'·':[92,'46 49 33 51 23 58 16 68 13 82 16 95 23 105 33 112 46 114 59 112 70 105 76 95 79 82 76 68 70 58 59 51'],'»':[173,'6 21 44 78 6 134 54 134 94 78 54 21,76 21 114 78 76 134 124 134 164 78 124 21'],'Є':[205,'115 -4 100 -3 86 -1 60 9 39 25 30 35 23 46 17 58 13 71 10 85 9 100 10 115 13 129 17 142 23 154 30 165 39 175 60 191 86 201 100 203 115 204 133 203 149 200 165 194 178 187 191 178 201 166 165 134 152 147 131 156 118 157 107 156 97 153 80 142 74 133 69 120 141 120 141 78 70 78 74 67 80 58 97 47 107 44 118 43 131 44 152 53 165 66 201 34 191 23 178 13 165 6 149 0 133 -3'],'І':[99,'21 0 21 200 77 200 77 0'],'Ї':[97,'20 0 20 200 77 200 77 0,18 216 9 217 2 222 -3 229 -5 238 -3 247 2 255 9 259 18 261 27 259 34 255 39 247 41 238 39 229 34 222 27 217,79 216 70 217 63 222 58 229 56 238 58 247 63 255 70 259 79 261 87 259 95 255 100 247 101 238 100 229 95 222 87 217'],'А':[235,'1 0 90 200 145 200 234 0 175 0 159 39 75 39 59 0,143 81 117 145 91 81'],'Б':[212,'21 0 21 200 189 200 189 156 77 156 77 124 129 124 151 122 170 117 185 109 195 97 202 82 204 64 201 45 194 30 182 17 166 8 146 2 121 0,77 40 118 40 130 42 139 46 145 53 147 63 144 74 134 81 118 84 77 84'],'В':[213,'21 0 21 200 119 200 141 198 159 194 174 186 185 176 192 163 194 148 192 133 186 120 167 105 177 101 185 96 195 86 201 73 203 57 201 41 194 27 183 15 167 7 148 2 124 0,77 41 122 41 132 42 140 46 145 52 146 61 145 70 140 77 122 82 77 82,77 120 113 120 124 121 131 125 136 131 137 140 136 148 131 154 124 158 113 159 77 159'],'Г':[172,'21 0 21 200 168 200 168 155 77 155 77 0'],'Д':[242,'5 -40 5 45 20 47 27 52 33 60 46 138 48 200 209 200 209 45 236 45 236 -40 185 -40 185 0 57 0 57 -40,78 45 153 45 153 155 96 155 89 73 86 61'],'Е':[193,'21 0 21 200 178 200 178 156 77 156 77 123 166 123 166 80 77 80 77 44 182 44 182 0'],'Ж':[317,'249 0 210 77 186 77 186 0 131 0 131 77 107 77 68 0 3 0 60 105 6 200 65 200 105 122 131 122 131 200 186 200 186 122 211 122 251 200 311 200 257 105 314 0'],'З':[189,'81 -4 49 -2 34 1 21 5 -2 15 15 57 46 44 81 40 94 41 105 43 113 46 121 53 123 68 103 81 40 81 40 123 90 123 101 124 109 127 113 132 115 139 114 146 98 158 80 160 28 150 21 146 5 188 15 193 39 200 66 204 152 186 159 180 170 162 172 148 170 135 166 123 161 116 159 97 167 91 173 84 180 67 181 57 179 46 175 35 169 25 160 17 149 10 135 4 119 -1 101 -3'],'И':[234,'21 0 21 200 77 200 77 82 160 200 213 200 213 0 157 0 157 117 75 0'],'Й':[234,'21 0 21 200 77 200 77 82 160 200 213 200 213 0 157 0 157 117 75 0,117 212 98 213 83 217 72 224 64 233 60 245 58 259 96 259 98 250 101 244 108 240 117 239 126 240 133 244 137 250 138 259 176 259 174 245 170 233 162 224 151 217 136 213'],'К':[214,'148 0 102 77 77 77 77 0 20 0 20 200 77 200 77 122 104 122 151 200 211 200 148 103 211 0'],'Л':[229,'4 0 7 46 15 45 25 48 33 55 39 70 44 120 47 200 208 200 208 0 152 0 152 155 95 155 92 86 90 70 84 42 80 30 75 20 61 5 52 0'],'М':[275,'21 0 21 200 68 200 138 84 207 200 253 200 254 0 202 0 201 106 150 20 125 20 73 103 73 0'],'Н':[233,'155 0 155 78 78 78 78 0 21 0 21 200 78 200 78 125 155 125 155 200 212 200 212 0'],'О':[240,'120 -4 104 -3 90 -1 76 4 63 10 51 17 40 26 31 35 23 46 12 72 10 85 9 100 10 115 12 129 23 154 31 165 40 174 51 183 63 190 76 196 90 201 104 203 120 204 136 203 150 201 164 196 177 190 189 183 209 165 223 142 227 129 230 115 231 100 230 85 223 59 209 35 199 25 189 17 177 10 164 4 150 -1 136 -3,120 43 131 44 141 47 158 58 165 67 170 76 173 88 174 100 173 112 170 124 165 133 158 142 141 153 131 156 120 157 109 156 99 153 89 148 81 142 70 124 67 112 66 100 67 88 70 76 81 58 89 52 99 47 109 44'],'П':[231,'21 0 21 200 209 200 209 0 153 0 153 155 77 155 77 0'],'Р':[209,'21 0 21 200 113 200 130 199 146 196 160 191 172 184 183 176 191 166 197 154 200 141 202 126 200 112 197 99 191 87 183 77 172 68 160 61 146 56 130 53 113 52 78 52 78 0,78 97 109 97 129 100 136 105 142 114 144 126 142 138 136 148 129 152 120 155 78 155'],'С':[209,'119 -4 104 -3 89 -1 62 9 40 25 31 35 23 46 17 58 13 71 10 85 9 100 10 115 13 129 17 142 23 154 31 165 40 175 62 191 89 201 104 203 119 204 137 203 153 200 169 194 182 187 194 178 205 166 169 134 148 151 135 156 122 157 110 156 99 153 82 142 75 133 70 123 67 112 66 100 67 88 70 77 75 67 82 58 99 47 110 44 122 43 135 44 148 49 169 66 205 34 194 23 182 13 169 6 153 0 137 -3'],'Т':[187,'66 0 66 155 4 155 4 200 183 200 183 155 121 155 121 0'],'У':[212,'19 3 33 45 48 42 61 42 71 46 79 56 2 200 61 200 108 103 156 200 211 200 129 45 120 31 110 20 99 10 88 3 75 -2 62 -4 48 -4 34 -2'],'Ф':[276,'112 -9 112 13 94 15 78 18 64 22 47 30 33 40 22 52 14 67 10 83 8 101 10 119 14 135 22 149 33 161 47 171 64 179 94 187 112 189 112 209 164 209 164 189 182 187 198 184 213 179 229 171 243 161 254 149 261 135 266 118 268 101 266 83 262 67 254 53 244 41 230 30 214 23 199 18 182 14 164 12 164 -9,164 145 164 57 192 64 200 69 205 75 211 87 213 101 211 115 205 127 199 133 182 141,112 57 112 145 85 138 77 133 71 127 65 115 63 101 64 91 67 82 71 75 86 64'],'Х':[216,'2 0 73 102 6 200 71 200 107 146 142 200 208 200 142 105 214 0 147 0 107 59 67 0'],'Ц':[243,'21 0 21 200 77 200 77 45 154 45 154 200 210 200 210 45 237 45 237 -41 185 -41 185 0'],'Ч':[211,'91 60 65 63 44 69 27 80 14 96 7 115 5 139 5 200 60 200 60 145 61 133 65 123 70 116 77 111 87 107 98 106 133 113 133 200 189 200 189 0 133 0 133 68'],'Ш':[314,'21 0 21 200 77 200 77 45 129 45 129 200 185 200 185 45 237 45 237 200 293 200 293 0'],'Щ':[324,'21 0 21 200 77 200 77 45 129 45 129 200 185 200 185 45 237 45 237 200 293 200 293 45 319 45 319 -40 267 -40 267 0'],'Ь':[207,'21 0 21 200 77 200 77 136 124 136 146 135 165 129 180 120 191 107 198 91 200 71 198 50 190 32 178 18 161 8 140 2 116 0,77 40 112 40 125 42 135 48 141 58 144 70 141 82 135 90 125 94 112 96 77 96'],'Ю':[321,'204 -4 189 -3 174 -1 148 10 126 25 117 35 110 46 100 68 98 78 77 78 77 0 21 0 21 200 77 200 77 125 99 125 110 154 117 165 126 175 148 190 174 201 189 203 204 204 219 203 233 201 247 196 260 190 271 183 281 175 290 165 298 154 304 142 308 129 311 115 312 100 311 85 308 71 304 58 298 46 290 35 281 25 271 17 260 10 247 4 233 -1 219 -3,204 43 214 44 224 47 240 58 246 66 251 76 254 88 255 100 254 112 251 124 246 134 240 142 224 153 214 156 204 157 194 156 184 153 175 148 168 142 162 134 157 124 154 112 153 100 154 88 157 76 162 66 168 58 175 52 184 47 194 44'],'Я':[210,'133 0 133 50 102 50 69 0 10 0 51 59 38 66 28 74 20 85 14 96 11 109 9 124 11 139 14 153 20 165 29 175 39 184 52 191 66 196 82 199 99 200 189 200 189 0,133 94 133 155 100 155 85 154 75 148 69 138 67 125 69 112 75 102 85 96 99 94'],'а':[175,'110 0 110 20 104 12 97 6 88 1 77 -2 64 -3 42 0 25 8 18 14 13 21 8 32 7 45 8 58 14 70 27 82 36 86 47 89 60 91 106 91 104 101 98 109 88 114 73 116 62 115 40 108 31 103 13 139 23 145 45 153 69 157 105 156 124 150 140 140 151 126 158 108 161 86 161 0,106 63 83 63 72 62 64 59 59 47 65 36 71 33 79 32 88 33 96 36 102 42 106 50'],'б':[194,'99 -4 75 -2 64 1 44 11 22 37 17 49 11 78 73 199 95 205 170 219 178 173 113 161 69 138 87 133 100 136 115 137 129 136 142 133 153 128 163 122 172 114 183 94 186 82 187 70 186 55 182 42 176 30 167 20 157 12 144 5 131 0 115 -3,100 37 109 38 117 41 128 52 131 60 132 68 131 77 128 84 123 90 109 97 100 98 91 97 77 90 72 84 69 77 68 69 69 61 72 53 77 46 91 38'],'в':[179,'18 0 18 155 101 155 120 154 136 150 148 144 158 136 163 127 165 115 163 103 158 93 143 81 155 75 163 67 168 57 170 45 168 32 163 21 154 12 141 5 125 1 105 0,67 35 101 35 109 36 119 43 119 56 116 60 110 63 101 64 67 64,67 93 105 93 111 96 111 117 97 120 67 120'],'г':[151,'18 0 18 155 148 155 148 112 72 112 72 0'],'д':[207,'3 -32 3 43 16 44 26 53 35 101 37 155 180 155 180 43 201 43 201 -32 151 -32 151 0 54 0 54 -32,72 43 126 43 126 112 84 112 84 97 77 51'],'е':[185,'98 -3 80 -1 64 2 50 8 37 16 27 25 18 36 12 49 8 63 7 78 8 93 12 106 18 119 26 130 36 140 48 147 62 153 77 156 92 157 107 156 121 153 134 148 146 141 156 132 164 121 170 108 174 93 174 64 62 64 78 43 88 40 100 39 119 42 127 46 135 52 164 23 156 15 147 9 125 0 112 -2,61 92 124 92 109 115 102 118 92 119 83 118 75 115'],'ж':[271,'207 0 178 55 163 55 163 0 109 0 109 55 93 55 65 0 1 0 47 80 4 155 61 155 92 98 109 98 109 155 163 155 163 98 179 98 210 155 267 155 224 80 271 0'],'з':[163,'15 6 4 10 18 47 58 37 100 56 96 60 82 63 43 63 43 95 71 119 34 113 22 108 9 144 86 158 112 154 123 150 133 145 141 139 146 132 150 123 151 114 149 103 144 94 137 86 128 81 149 67 154 57 155 47 154 36 151 27 145 19 127 7 103 -1 89 -3'],'и':[205,'18 0 18 155 72 155 72 74 137 155 187 155 187 0 133 0 133 81 68 0'],'й':[205,'18 0 18 155 72 155 72 74 137 155 187 155 187 0 133 0 133 81 68 0,99 170 82 171 69 175 59 181 51 190 47 202 45 217 80 217 82 208 85 202 90 198 99 197 107 198 113 202 116 208 118 217 153 217 152 202 147 190 140 181 129 175 116 171'],'к':[191,'127 0 91 55 73 55 73 0 18 0 18 155 73 155 73 98 92 98 130 155 187 155 135 81 191 0'],'л':[194,'29 -4 3 0 5 44 23 47 34 90 36 155 176 155 176 0 122 0 122 112 83 112 81 88 81 75 76 39 54 3 43 -2'],'м':[236,'18 0 18 155 75 155 119 74 166 155 217 155 217 0 169 0 169 81 129 14 106 14 67 83 67 0'],'н':[201,'18 0 18 155 72 155 72 98 128 98 128 155 182 155 182 0 128 0 128 54 72 54 72 0'],'о':[189,'94 -3 78 -1 63 2 49 8 37 16 27 25 18 36 12 49 8 63 7 78 8 93 12 106 18 119 27 130 37 140 49 147 63 153 78 156 94 157 111 156 126 153 140 147 152 140 162 130 171 119 177 106 181 93 182 78 181 63 177 49 171 36 162 25 152 16 140 8 126 2 111 -1,94 41 103 42 111 45 118 50 123 58 126 67 127 78 126 89 123 98 118 105 111 110 103 113 95 114 86 113 78 110 71 105 66 98 63 89 62 78 63 67 66 58 71 50 78 45 86 42'],'п':[197,'18 0 18 155 178 155 178 0 124 0 124 112 72 112 72 0'],'р':[199,'116 -3 103 -2 92 1 72 13 72 -55 18 -55 18 155 70 155 70 139 75 145 91 154 116 157 129 156 142 153 154 148 165 140 174 131 181 120 187 107 190 93 192 77 190 62 187 48 181 35 174 24 165 15 154 7 142 2,104 41 113 42 121 45 127 50 132 57 136 67 137 77 136 88 127 105 121 110 113 113 104 114 96 113 88 110 81 105 76 97 73 88 72 77 73 67 76 57 81 50 88 45 96 42'],'с':[173,'96 -3 79 -1 64 2 50 8 37 15 27 25 18 36 12 49 8 63 7 78 8 93 12 106 18 119 27 130 37 140 50 147 64 153 79 156 96 157 113 156 128 153 141 146 153 138 162 127 169 115 127 93 120 103 113 109 105 113 96 114 87 113 79 110 72 105 66 98 63 89 62 78 63 67 66 57 72 50 79 45 87 42 96 41 105 42 113 46 120 52 127 62 169 40 162 28 153 17 141 9 128 2 113 -1'],'т':[159,'53 0 53 112 3 112 3 155 157 155 157 112 107 112 107 0'],'у':[183,'47 -58 34 -57 22 -54 11 -50 2 -44 21 -6 53 -14 66 -2 0 155 55 155 93 60 132 155 183 155 117 -6 111 -19 105 -29 98 -38 83 -50 62 -57'],'ф':[250,'101 -55 101 -3 75 1 53 8 35 18 20 34 10 54 7 78 10 102 20 122 35 137 53 147 75 154 101 157 101 212 149 212 149 157 174 154 195 147 213 138 229 122 239 102 243 78 239 53 229 33 213 17 195 7 174 0 149 -3 149 -55,149 117 149 37 173 43 180 48 185 54 190 64 191 78 190 91 185 101 177 109 165 114,101 37 101 118 84 114 72 109 65 101 60 91 59 78 60 65 65 54 72 46 84 40'],'х':[178,'0 0 59 77 2 155 63 155 91 116 119 155 176 155 119 79 178 0 116 0 89 41 59 0'],'ц':[203,'18 0 18 155 72 155 72 43 123 43 123 155 177 155 177 43 198 43 198 -32 148 -32 148 0'],'ч':[185,'73 46 53 48 37 53 24 61 15 72 10 88 8 107 8 155 62 155 62 111 64 99 68 92 76 88 94 87 113 93 113 155 167 155 167 0 113 0 113 55 98 49'],'ш':[282,'18 0 18 155 72 155 72 43 114 43 114 155 168 155 168 43 210 43 210 155 264 155 264 0'],'щ':[282,'18 0 18 155 72 155 72 43 114 43 114 155 168 155 168 43 210 43 210 155 264 155 264 43 285 43 285 -30 234 -30 234 0'],'ь':[177,'102 0 18 0 18 155 72 155 72 107 109 107 128 105 144 101 156 93 165 83 171 70 173 55 171 39 164 25 154 14 140 6 123 1,97 37 106 38 112 42 116 48 117 56 116 64 106 73 97 74 72 74 72 37'],'ю':[262,'170 -3 155 -1 140 2 127 8 115 15 105 25 97 36 88 56 72 56 72 0 18 0 18 155 72 155 72 101 89 101 92 111 105 130 115 140 127 147 140 153 155 156 170 157 186 156 201 153 214 147 226 140 236 130 244 119 250 107 254 93 255 78 254 63 250 49 244 36 236 25 226 15 214 8 201 2 186 -1,170 41 179 42 186 45 192 50 197 58 200 67 201 77 200 88 197 98 192 105 186 110 179 113 170 114 162 113 148 105 143 98 140 88 139 77 140 67 143 58 148 50 162 42'],'я':[182,'116 0 116 42 91 42 64 0 6 0 41 49 29 56 18 67 11 80 9 97 11 114 18 128 30 140 45 148 64 153 86 155 164 155 164 0,116 77 116 112 87 112 78 111 70 108 66 102 64 95 67 85 74 79 87 77'],'є':[172,'96 -3 79 -2 64 1 50 7 38 15 27 24 19 35 12 48 8 62 7 77 8 93 12 107 27 131 38 140 50 148 64 154 79 157 96 158 111 157 125 155 138 151 150 145 160 137 169 128 138 99 129 107 120 113 110 117 98 118 77 113 68 107 60 95 118 95 118 59 61 59 68 48 77 42 87 38 98 37 110 38 120 42 138 55 169 27 160 18 150 10 138 4 125 0 111 -3'],'і':[91,'18 0 18 155 73 155 73 0,45 172 32 174 21 180 15 190 12 201 15 212 21 221 32 228 45 230 59 228 70 222 76 213 79 202 76 190 70 180 59 174'],'ї':[89,'18 0 18 155 72 155 72 0,70 173 62 175 55 179 50 186 49 195 50 204 55 212 62 216 70 218 78 216 85 212 89 204 91 195 89 186 85 179 78 175,20 173 12 175 5 179 0 186 -1 195 0 204 5 212 12 216 20 218 28 216 35 212 39 204 41 195 39 186 35 179 28 175'],'Ґ':[172,'21 0 21 200 116 200 116 241 168 241 168 155 77 155 77 0'],'ґ':[149,'18 0 18 155 96 155 96 187 146 187 146 112 72 112 72 0'],'’':[81,'11 108 25 155 17 160 10 170 8 183 10 196 17 206 28 212 41 215 53 212 64 206 71 196 64 150 45 108'],'№':[350,'20 0 20 200 67 200 155 93 155 200 210 200 210 0 164 0 75 107 75 0,284 107 255 113 235 130 230 142 228 155 230 168 235 180 247 192 264 200 284 203 304 200 321 192 333 180 338 168 340 155 338 142 333 130 321 118 313 113,233 59 233 91 334 91 334 59,284 135 292 136 298 140 302 146 303 155 302 164 298 170 292 174 284 175 276 174 270 170 266 163 264 155 266 146 270 140 276 136']},
+ hand:{'!':[69,'46 195 87 201 49 62 26 62,9 20 10 28 15 35 22 39 30 41 38 39 45 35 49 28 51 20 49 12 45 5 38 0 30 -2 22 0 15 5 10 12'],'.':[70,'8 20 10 28 14 35 21 40 29 41 38 40 44 35 49 28 51 20 49 12 44 5 38 0 29 -1 21 0 14 5 10 12'],'Г':[107,'65 178 55 176 46 172 40 165 35 155 32 142 31 114 34 105 21 106 11 111 5 120 3 133 4 145 7 156 13 166 20 175 31 184 43 191 59 196 77 199 134 197 159 198 170 200 151 169 143 168 118 170 103 173 65 0 27 0'],'Д':[178,'-7 22 -6 31 -2 40 3 47 11 52 19 55 38 54 63 170 102 175 73 38 70 26 77 21 86 20 95 22 104 28 112 38 120 50 126 65 134 101 136 119 137 137 136 153 132 166 127 176 119 182 109 186 98 188 85 187 73 184 62 180 52 174 44 166 37 157 32 147 29 136 28 115 32 105 20 106 11 111 5 118 3 130 5 141 9 153 17 164 27 174 39 183 53 190 69 196 85 199 102 200 125 198 143 190 156 178 166 163 172 144 174 123 172 103 169 83 163 63 156 45 147 29 136 15 124 5 112 -1 100 -3 87 -2 75 4 64 13 56 4 46 -3 36 -6 25 -7 13 -5 3 1 -4 10,36 44 28 47 21 45 14 40 10 34 8 25 28 21 32 28'],'Е':[122,'2 42 12 80 18 89 25 97 42 108 51 111 39 125 36 134 35 143 38 161 48 179 55 186 73 197 83 200 93 201 104 200 113 197 121 192 127 185 130 177 131 167 130 156 126 147 119 141 112 139 105 141 99 147 104 150 110 177 96 185 82 179 77 173 70 156 69 147 71 135 76 125 84 116 96 111 87 109 71 98 54 74 50 61 48 48 50 37 55 28 62 23 74 21 92 24 101 28 117 40 123 48 129 45 121 31 110 19 97 9 82 1 67 -3 51 -5 36 -3 24 1 14 9 7 18 3 29'],'К':[169,'97 13 109 94 104 100 95 102 86 101 65 0 27 0 65 181 54 176 45 168 38 159 32 148 29 136 28 115 32 105 19 106 10 111 5 119 3 131 5 142 9 153 17 164 27 174 39 183 53 190 68 196 82 199 107 199 90 120 122 177 135 190 148 197 162 200 169 199 176 195 180 190 182 182 177 168 164 163 155 166 149 174 140 168 124 151 103 113 129 112 139 106 145 97 147 85 144 0 118 -5 106 -3 99 3'],'Н':[177,'65 181 54 176 45 168 38 159 32 148 29 136 28 115 32 105 19 106 10 111 5 119 3 131 5 142 9 153 17 164 27 174 39 183 53 190 68 196 82 199 107 199 90 120 130 120 147 199 185 199 143 0 104 0 126 100 86 100 65 0 27 0'],'С':[133,'5 61 6 80 9 101 15 122 22 142 32 161 45 177 60 190 78 197 98 200 111 199 121 196 130 191 137 184 141 175 143 164 142 154 138 146 132 141 124 140 115 141 109 147 120 178 117 183 112 186 105 187 96 185 87 179 78 168 70 154 63 138 57 119 53 100 50 81 49 63 50 50 52 40 56 32 62 26 70 23 81 21 101 24 110 28 127 40 133 48 139 45 128 25 120 17 92 1 77 -3 63 -4 45 -3 30 2 19 11 11 23 7 40'],'Ф':[210,'69 27 49 30 33 35 21 44 12 56 7 70 5 85 8 108 17 126 31 141 50 152 72 160 98 165 107 205 91 203 69 197 60 189 57 179 59 167 45 168 38 171 34 177 32 185 35 194 42 202 54 208 69 212 85 215 104 216 134 214 147 212 137 165 156 162 172 155 185 146 194 135 200 122 202 108 197 80 191 67 182 56 172 46 160 38 146 32 130 29 107 27 102 0 63 0,95 152 79 147 66 140 55 130 48 117 43 101 42 82 45 62 50 53 56 46 63 42 72 40,122 41 140 50 148 58 154 67 166 98 166 110 163 130 152 144 134 152 110 40'],'Х':[165,'86 89 66 182 54 176 45 169 37 160 31 149 28 137 26 123 30 105 18 106 9 111 3 119 2 131 3 142 8 153 16 164 26 174 38 183 51 190 66 196 81 199 106 199 117 144 148 199 167 199 122 121 147 0 105 0 91 67 52 0 36 0'],'а':[140,'-3 55 4 83 18 109 28 120 39 128 51 133 65 135 75 134 85 127 90 133 128 133 110 26 119 23 126 24 132 30 140 48 151 48 144 31 136 18 127 9 117 3 98 -2 88 0 80 5 74 12 72 23 55 5 44 0 32 -2 14 3 7 9 1 17 -2 28,71 48 84 108 73 118 63 115 54 106 44 87 38 65 36 45 37 34 40 28 49 24 56 26 63 31 68 38'],'б':[115,'-3 58 0 71 5 84 12 96 20 106 30 114 42 121 55 125 74 126 46 156 41 171 43 180 48 186 57 190 70 191 138 204 149 204 140 173 134 164 127 159 117 156 104 155 97 119 103 99 103 73 96 46 90 33 82 22 73 12 63 5 51 0 39 -1 27 0 16 4 8 10 1 19 -2 30,81 101 71 110 60 107 51 97 39 68 36 54 35 43 36 33 39 27 49 23 59 26 67 36 72 46 78 66'],'в':[120,'-4 47 1 83 14 124 21 141 29 157 38 172 51 188 65 197 79 200 95 196 105 184 108 164 106 145 99 124 86 100 97 92 109 93 131 100 145 109 148 101 139 94 121 84 103 80 101 44 96 33 90 23 83 15 74 8 64 3 53 0 41 -1 27 0 16 5 7 12 1 22 -3 33,80 60 77 75 55 93 59 98 65 101 73 102 91 155 75 177 68 168 61 154 54 136 48 116 43 95 39 75 36 46 38 33 43 26 52 23 60 24 67 29 72 35 79 51'],'е':[102,'-3 53 4 81 10 95 17 108 27 120 39 129 53 134 69 136 85 133 95 124 98 110 97 100 94 91 83 75 75 68 57 58 47 55 37 54 37 32 41 25 46 22 55 21 69 22 80 27 94 39 102 48 111 48 96 26 78 11 59 1 38 -2 26 0 16 3 7 9 1 17 -2 28,77 111 76 119 71 122 64 120 58 114 52 105 46 93 39 67 48 69 57 74 66 81 72 90 76 100'],'з':[133,'15 -41 20 -25 34 -12 57 -2 54 14 48 24 38 27 29 27 33 43 49 44 57 49 64 56 69 65 72 76 73 89 72 101 66 109 57 111 48 110 39 105 31 96 24 84 17 68 11 48 0 48 10 82 20 106 27 116 35 124 46 131 58 134 71 136 84 134 94 131 102 125 109 116 112 106 114 93 113 83 80 37 72 34 79 31 91 17 94 8 104 11 118 21 133 48 144 48 139 33 132 21 124 12 106 1 95 -3 93 -21 89 -37 81 -50 71 -59 59 -65 45 -67 33 -65 23 -60 17 -52,56 -14 41 -21 33 -29 44 -44 49 -37 54 -26'],'и':[135,'-2 30 -2 38 18 133 57 133 37 43 39 27 45 24 51 26 57 31 62 38 66 48 84 133 122 133 113 24 120 26 126 31 131 38 135 48 146 48 139 31 131 18 121 9 112 3 92 -2 82 0 74 5 69 13 66 24 60 15 47 4 37 0 26 -2 15 0 6 6 0 16'],'й':[135,'-2 30 -2 38 18 133 57 133 37 43 39 27 45 24 51 26 57 31 62 38 66 48 84 133 122 133 113 24 120 26 126 31 131 38 135 48 146 48 139 31 131 18 121 9 112 3 92 -2 82 0 74 5 69 13 66 24 60 15 47 4 37 0 26 -2 15 0 6 6 0 16,33 169 34 177 38 183 44 187 51 189 58 188 66 181 66 167 61 162 84 162 95 168 102 174 108 182 113 192 124 192 118 177 110 165 101 157 91 151 68 146 53 148 42 153 35 160'],'к':[134,'65 63 40 56 28 0 -10 0 18 133 57 133 45 81 111 136 120 134 126 128 128 118 127 111 123 105 118 102 104 102 96 114 67 84 90 84 98 79 103 71 103 27 111 24 123 29 128 36 134 48 145 48 135 26 124 11 111 1 96 -2 82 0 72 6 66 16'],'л':[149,'-10 29 -9 37 -6 44 -1 48 10 23 12 15 20 13 27 14 32 19 43 44 59 109 69 124 75 128 85 132 97 133 136 133 122 67 118 27 126 24 138 29 143 36 149 48 160 48 151 26 139 11 125 1 110 -2 97 0 87 7 81 16 79 27 85 63 97 120 88 119 75 110 70 101 62 73 59 54 48 16 41 6 32 0 21 -2 8 1 -2 7 -8 17'],'м':[221,'232 48 222 26 211 11 198 1 182 -2 169 0 159 7 153 16 151 27 151 35 156 62 164 97 116 0 84 0 77 112 61 67 52 27 47 15 41 6 32 0 21 -2 8 1 -2 7 -8 17 -10 29 -9 37 -6 44 -1 48 10 23 12 15 20 13 27 14 32 18 37 26 41 36 53 93 59 109 66 120 75 127 85 132 109 133 114 31 165 133 208 133 194 67 187 35 190 27 198 24 210 29 215 36 221 48'],'н':[135,'65 27 71 64 42 64 28 0 -10 0 18 133 57 133 45 80 75 80 87 133 123 133 109 67 102 35 105 27 113 24 125 29 130 36 135 48 146 48 137 26 126 11 112 1 97 -2 83 0 73 7 67 16'],'о':[117,'-4 41 -3 54 4 81 10 95 18 108 28 120 40 129 54 134 69 136 88 131 100 117 103 93 116 94 127 97 138 102 147 109 150 101 130 87 103 79 101 64 97 50 92 37 78 16 60 3 50 0 39 -1 27 0 16 3 8 9 1 17 -2 28,81 78 75 82 73 90 75 99 82 104 76 119 71 119 63 116 54 107 49 98 38 65 36 45 37 34 39 27 43 24 50 23 56 25 62 30 74 50'],'п':[135,'77 97 74 107 67 110 61 108 55 103 50 96 46 86 28 0 -10 0 18 133 57 133 54 119 63 128 73 133 85 134 97 133 106 127 112 118 114 104 113 87 112 24 119 26 125 30 130 37 135 48 146 48 139 30 131 17 123 8 114 3 96 -2 82 1 72 7 67 17'],'р':[125,'20 143 59 143 54 123 64 130 74 133 86 135 99 132 109 125 114 117 117 106 118 93 117 78 112 50 107 36 100 24 91 13 80 5 67 0 53 -2 38 1 30 8 16 -57 -24 -67,82 93 80 106 76 113 63 115 50 102 34 28 38 23 44 22 56 25 65 34 71 42'],'с':[102,'-3 53 4 81 10 95 18 108 27 120 39 129 53 134 68 136 82 134 91 129 96 121 98 111 97 103 94 97 89 93 74 95 77 103 70 122 62 118 54 109 38 65 36 43 37 32 41 25 46 22 55 21 69 22 80 27 94 39 102 48 111 48 96 26 78 11 59 1 38 -2 26 0 16 3 7 9 1 17 -2 28'],'т':[201,'143 97 140 107 133 110 127 108 121 103 116 96 112 86 94 0 56 0 75 92 74 107 68 110 61 109 55 104 50 96 46 86 28 0 -10 0 18 133 57 133 54 119 63 128 74 133 86 135 100 132 109 124 114 112 124 124 137 132 151 134 163 133 172 127 178 118 180 104 180 96 178 24 185 26 191 30 196 37 201 48 212 48 205 30 197 17 189 8 180 3 162 -2 148 1 138 7 133 17'],'у':[130,'12 -41 13 -31 17 -23 24 -16 43 -5 55 -1 58 13 51 6 35 -1 26 -2 15 0 6 6 0 16 -2 30 -2 38 18 133 57 133 37 43 39 27 45 24 57 30 62 37 65 46 84 133 122 133 96 10 108 15 117 22 126 37 130 48 141 48 135 33 129 22 121 13 113 6 104 1 94 -2 90 -21 85 -37 79 -49 71 -57 52 -66 42 -67 30 -65 20 -60 14 -52,53 -14 38 -21 29 -29 26 -37 44 -40 48 -32'],'х':[139,'63 45 27 0 7 0 61 61 57 91 41 111 14 61 11 48 0 48 6 71 14 91 23 109 34 123 48 132 63 135 75 132 84 125 89 115 92 103 94 83 116 113 117 121 100 135 105 145 111 148 118 149 125 147 132 133 133 124 131 112 119 92 109 80 96 66 104 29 115 24 123 26 130 31 135 38 139 48 150 48 143 31 135 18 126 9 116 3 96 -2 85 1 76 10 71 18'],'ц':[143,'64 -14 111 -1 113 9 102 0 90 -2 81 0 74 5 68 13 66 24 60 15 47 4 37 0 26 -2 15 0 6 6 0 16 -2 30 -2 38 18 133 57 133 37 43 39 27 45 24 51 26 57 31 62 38 66 48 84 133 122 133 127 24 124 5 120 -11 115 -24 109 -34 103 -41 97 -45 87 -49 76 -50 28 -63 22 -63 36 -24 43 -19 52 -15'],'ч':[135,'64 30 64 38 67 54 59 47 43 40 35 39 24 41 15 47 9 57 7 71 7 79 18 133 57 133 46 84 45 76 47 68 53 65 61 67 67 72 72 79 75 89 84 133 122 133 113 24 120 26 126 31 131 38 135 48 146 48 139 31 131 18 121 9 112 3 92 -2 81 0 72 6 66 16'],'ш':[201,'-2 30 -2 38 18 133 57 133 37 43 39 27 45 24 51 26 57 31 62 38 66 48 84 133 122 133 103 43 102 35 104 27 110 24 117 26 123 31 128 38 132 48 150 133 188 133 179 24 186 26 192 31 197 38 201 48 212 48 205 31 197 18 187 9 178 3 158 -2 148 0 140 5 134 13 132 24 126 15 113 4 103 0 92 -2 82 0 74 5 69 13 66 24 60 15 47 4 37 0 26 -2 15 0 6 6 0 16'],'ь':[119,'-2 33 0 48 18 133 57 133 48 90 84 94 93 91 100 86 105 79 108 70 109 60 108 51 101 33 95 24 88 16 78 9 67 3 53 0 38 -2 27 -1 17 2 9 7 3 14,74 58 73 66 66 75 44 71 37 39 36 32 39 24 48 21 60 27 66 34 73 50'],'я':[141,'-10 29 -9 37 -6 44 6 50 20 30 10 24 20 15 28 18 33 25 43 56 32 60 24 66 19 75 17 87 19 100 25 111 34 121 47 128 65 132 87 133 128 133 114 67 107 35 110 27 118 24 130 29 135 36 141 48 152 48 142 26 131 11 118 1 102 -2 89 0 79 7 73 16 75 57 61 55 46 12 39 5 31 0 20 -2 7 1 -2 7 -8 17,78 68 89 119 69 117 59 111 53 101 51 88 53 77 59 70'],'є':[102,'-3 53 4 81 10 95 18 108 27 120 39 129 53 134 68 136 82 134 91 129 96 121 98 111 97 103 94 97 89 93 74 95 77 103 70 122 62 119 55 110 42 80 74 80 70 64 38 64 36 43 37 32 41 25 46 22 55 21 69 22 80 27 94 39 102 48 111 48 96 26 78 11 59 1 38 -2 26 0 16 3 7 9 1 17 -2 28'],'і':[71,'23 169 25 177 30 184 36 189 45 190 53 189 60 184 64 177 66 169 64 161 60 154 53 149 45 148 36 149 30 154 25 161,-2 30 -2 38 18 133 57 133 37 43 47 24 55 26 62 31 67 38 71 48 82 48 75 31 67 18 57 9 47 3 26 -2 15 0 6 6 0 16'],'’':[63,'26 141 26 189 30 195 36 199 43 201 50 199 56 195 60 189 61 182 59 171 53 159 30 137']},
+ slab:{'І':[102,'5 0 5 28 26 33 26 167 5 172 5 200 95 200 95 172 74 167 74 33 95 28 95 0'],'А':[206,'3 0 3 28 17 30 77 200 129 200 189 30 203 28 203 0 128 0 128 28 141 31 135 52 71 52 65 31 78 28 78 0,81 86 125 86 105 147 100 146'],'В':[187,'5 0 5 28 26 33 26 167 5 172 5 200 96 200 119 198 139 194 155 186 167 175 174 162 176 145 174 131 169 119 149 102 159 99 168 94 175 87 179 79 182 69 183 59 181 41 174 27 163 15 148 7 129 2 106 0,74 37 106 37 119 38 128 42 133 49 135 59 133 71 129 79 120 84 109 85 74 85,74 117 94 117 109 118 119 122 126 129 128 139 126 150 120 157 110 162 96 163 74 163'],'Д':[217,'7 -49 5 37 19 37 26 43 42 76 44 88 50 168 32 172 32 200 209 200 209 172 189 167 189 37 210 37 206 -49 162 -49 162 0 53 0 53 -49,74 37 141 37 141 163 98 163 88 70 80 47'],'Е':[180,'5 0 5 28 26 33 26 167 5 172 5 200 165 200 165 142 129 142 128 163 74 163 74 122 138 122 138 85 74 85 74 37 130 37 131 59 167 59 167 0'],'М':[291,'4 0 4 28 25 33 25 167 4 172 4 200 99 200 147 68 148 68 195 200 288 200 288 172 267 167 267 33 288 28 288 0 199 0 199 28 220 33 220 59 221 153 220 153 164 0 126 0 69 151 68 151 71 65 71 33 94 28 94 0'],'П':[222,'8 0 8 28 29 33 29 167 8 172 8 200 217 200 217 172 197 167 197 33 217 28 217 0 128 0 128 28 149 33 149 163 77 163 77 33 98 28 98 0'],'Р':[184,'5 0 5 28 26 33 26 167 5 172 5 200 103 200 118 199 132 196 144 192 164 178 177 158 180 146 181 134 180 121 177 109 171 99 164 90 155 82 144 76 132 71 118 69 103 68 74 68 74 33 95 28 95 0,74 105 103 105 116 107 125 113 131 122 133 133 131 145 125 155 116 161 103 163 74 163']},
+};
+
+// Smooth drawing for walls and signs. Outlines are written as SVG paths,
+// flattened once and cut into triangles, holes included.
+const meshes={};
+function traceRings(d,quality=1){
+ const rings=[],num=d.match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?|[a-zA-Z]/g)||[];
+ let ring=null,x=0,y=0,cmd='',px=0,py=0,i=0;
+ const next=()=>+num[i++],put=(a,b)=>{ring.push([a,b]);x=a;y=b};
+ const curve=(a,b,c,e,u,v)=>{
+  const X=x,Y=y,L=Math.hypot(a-x,b-y)+Math.hypot(c-a,e-b)+Math.hypot(u-c,v-e),n=max(2,min(14,Math.ceil(sqrt(L)*.62*quality)));
+  for(let k=1;k<=n;k++){
+   const t=k/n,s=1-t,A=s*s*s,B=3*s*s*t,C=3*s*t*t,D=t*t*t;
+   ring.push([A*X+B*a+C*c+D*u,A*Y+B*b+C*e+D*v])
+  }
+  px=c;py=e;x=u;y=v
+ };
+ while(i<num.length){
+  if(/[a-zA-Z]/.test(num[i]))cmd=num[i++];
+  const rel=cmd===cmd.toLowerCase(),ox=rel?x:0,oy=rel?y:0;
+  switch(cmd.toUpperCase()){
+   case 'M':ring=[];rings.push(ring);put(ox+next(),oy+next());cmd=rel?'l':'L';px=x;py=y;break;
+   case 'L':put(ox+next(),oy+next());px=x;py=y;break;
+   case 'H':put(ox+next(),y);px=x;py=y;break;
+   case 'V':put(x,oy+next());px=x;py=y;break;
+   case 'C':{const a=[0,1,2,3,4,5].map(k=>next()+(k%2?oy:ox));curve(...a);break}
+   case 'S':{const a=[0,1,2,3].map(k=>next()+(k%2?oy:ox));curve(2*x-px,2*y-py,...a);break}
+   case 'Q':{const a=[0,1,2,3].map(k=>next()+(k%2?oy:ox)),X=x,Y=y;curve(X+(a[0]-X)*2/3,Y+(a[1]-Y)*2/3,a[2]+(a[0]-a[2])*2/3,a[3]+(a[1]-a[3])*2/3,a[2],a[3]);px=a[0];py=a[1];break}
+   case 'T':{const X=x,Y=y,qx=2*x-px,qy=2*y-py,u=ox+next(),v=oy+next();curve(X+(qx-X)*2/3,Y+(qy-Y)*2/3,u+(qx-u)*2/3,v+(qy-v)*2/3,u,v);px=qx;py=qy;break}
+   case 'Z':x=ring[0][0];y=ring[0][1];break;
+   default:throw Error('Path '+cmd)
+  }
+ }
+ return rings.map(r=>r.filter((p,k)=>{const q=r[(k+1)%r.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>1e-4})).filter(r=>r.length>2||r.length===2)
+}
+const ringArea=r=>r.reduce((s,p,i)=>{const q=r[(i+1)%r.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2;
+const turn3=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+const within=(p,a,b,c)=>turn3(a,b,p)>=0&&turn3(b,c,p)>=0&&turn3(c,a,p)>=0;
+function insideRing(p,r){
+ let c=false;
+ for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;
+ return c
+}
+// Join a hole to its outline with a bridge from its rightmost point.
+function bridge(outer,hole){
+ let h=0;for(let i=1;i<hole.length;i++)if(hole[i][0]>hole[h][0])h=i;
+ const p=hole[h];let best=Infinity,at=-1,hit=null;
+ for(let i=0;i<outer.length;i++){
+  const a=outer[i],b=outer[(i+1)%outer.length];
+  if((a[1]<=p[1])===(b[1]<=p[1]))continue;
+  const x=a[0]+(p[1]-a[1])*(b[0]-a[0])/(b[1]-a[1]);
+  if(x>=p[0]-1e-9&&x<best){best=x;hit=[x,p[1]];at=a[0]>b[0]?i:(i+1)%outer.length}
+ }
+ if(at<0)return outer;
+ let q=outer[at],flat=Infinity;
+ const tri=turn3(p,hit,q)>0?[p,hit,q]:[p,q,hit];
+ for(let i=0;i<outer.length;i++){
+  const v=outer[i];
+  if(v===outer[at]||v[0]<p[0]||!within(v,...tri))continue;
+  const slope=abs(v[1]-p[1])/(v[0]-p[0]+1e-9);
+  if(slope<flat){flat=slope;at=i}
+ }
+ return [...outer.slice(0,at+1),...hole.slice(h),...hole.slice(0,h+1),...outer.slice(at)]
+}
+function clipEars(ring,out){
+ const v=ring.slice();let start=0;
+ const same=(p,q)=>p[0]===q[0]&&p[1]===q[1];
+ while(v.length>3){
+  const n=v.length;let cut=-1,spare=-1,least=Infinity;
+  for(let k=0;k<n;k++){
+   const j=(start+k)%n,a=v[(j+n-1)%n],b=v[j],c=v[(j+1)%n],s=turn3(a,b,c);
+   // Points on a straight run and the tips of zero-width spurs go first.
+   if(abs(s)<1e-7){cut=j;break}
+   if(s<0)continue;
+   let clear=true;
+   for(let m=0;m<n&&clear;m++){
+    const p=v[m];if(same(p,a)||same(p,b)||same(p,c)||!within(p,a,b,c))continue;
+    // Only a corner that bends inwards can block an ear.
+    if(turn3(v[(m+n-1)%n],p,v[(m+1)%n])<=1e-9)clear=false
+   }
+   if(clear){
+    // A bridge visits its ends twice. The diagonal must leave each of them inside the outline.
+    const inner=(o,at)=>{const f=v[(at+n-1)%n],g=v[at],h=v[(at+1)%n];return turn3(f,g,h)>=0?turn3(g,o,f)>=-1e-9&&turn3(g,h,o)>=-1e-9:!(turn3(g,o,h)>1e-9&&turn3(g,f,o)>1e-9)};
+    if(inner(c,(j+n-1)%n)&&inner(a,(j+1)%n)){cut=j;break}
+    if(spare<0)spare=j
+   }
+   if(s<least&&spare<0){least=s;spare=j}
+  }
+  if(cut<0)cut=spare<0?start%n:spare;
+  const a=v[(cut+n-1)%n],b=v[cut],c=v[(cut+1)%n];
+  if(turn3(a,b,c)>1e-7)out.push(a,b,c);
+  v.splice(cut,1);start=(cut+1)%v.length
+ }
+ if(v.length===3&&turn3(...v)>1e-7)out.push(...v)
+}
+function triangulate(rings){
+ const list=rings.filter(r=>r.length>2&&abs(ringArea(r))>1e-6),out=[];
+ const depth=list.map((r,i)=>list.reduce((n,o,j)=>n+(i!==j&&insideRing(r[0],o)?1:0),0));
+ list.forEach((r,i)=>{
+  if(depth[i]%2)return;
+  let ring=ringArea(r)>0?r:r.slice().reverse();
+  const holes=list.filter((o,j)=>depth[j]===depth[i]+1&&insideRing(o[0],r)).map(o=>ringArea(o)<0?o:o.slice().reverse());
+  holes.sort((a,b)=>max(...b.map(p=>p[0]))-max(...a.map(p=>p[0])));
+  for(const h of holes)ring=bridge(ring,h);
+  clipEars(ring,out)
+ });
+ return out
+}
+function pathMesh(d,quality=1){return meshes[d+quality]||(meshes[d+quality]=triangulate(traceRings(d,quality)))}
+// Wall paint keeps its own drawing: the outline pass leaves it alone.
+function paintFlag(c){const [r,g,b]=rgb(c);return [r+4,g,b]}
+// A picture plane. x runs right and y runs down, in hundredths of a metre.
+// Every new shape lies a hair in front of the last one.
+function picture({x=0,y=0,z=0,scale=.01,step=.0005,flag=paintFlag}={}){
+ let depth=z,m=[1,0,0,1,0,0];
+ const to=(p,q)=>[x+(m[0]*p+m[2]*q+m[4])*scale,y-(m[1]*p+m[3]*q+m[5])*scale,depth];
+ const emit=(c,t)=>{depth+=step;const k=flag(c);for(let i=0;i<t.length;i+=3)tri(to(...t[i]),to(...t[i+2]),to(...t[i+1]),k)};
+ const art={
+  fill(c,d){emit(c,pathMesh(d))},
+  poly(c,...p){const r=[];for(let i=0;i<p.length;i+=2)r.push([p[i],p[i+1]]);emit(c,triangulate([r]))},
+  rect(c,u,v,w,h){art.poly(c,u,v,u+w,v,u+w,v+h,u,v+h)},
+  disk(c,u,v,r,s=r,a=0,n=0){
+   const k=n||max(8,min(46,Math.round(4+sqrt(max(r,s))*2.9))),ring=[];
+   for(let i=0;i<k;i++){const t=i*TAU/k,p=r*cos(t),q=s*sin(t);ring.push([u+p*cos(a)-q*sin(a),v+p*sin(a)+q*cos(a)])}
+   emit(c,triangulate([ring]))
+  },
+  ring(c,u,v,r,w,n=28){
+   const t=[];for(let i=0;i<n;i++){const a=i*TAU/n,b=(i+1)*TAU/n,p=(s,q)=>[u+s*cos(q),v+s*sin(q)];t.push(p(r-w/2,a),p(r+w/2,a),p(r+w/2,b),p(r-w/2,a),p(r+w/2,b),p(r-w/2,b))}
+   emit(c,t)
+  },
+  // A brush stroke. Shape 0 keeps its width, 1 thins at both ends,
+  // 2 thins towards the end, 3 swells like a comma.
+  pen(c,w,d,shape=1){
+   const all=[];
+   for(const r of traceRings(d.replace(/[zZ]/g,''),1.1)){
+    const n=r.length,L=[],R=[];
+    for(let i=0;i<n;i++){
+     const a=r[max(0,i-1)],b=r[min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=n>1?i/(n-1):0;
+     const k=w/2*(shape===0?1:shape===1?max(.08,sin(PI*t)**.7):shape===2?max(.05,1-t*t):max(.05,sin(PI*min(1,t*1.02)**.62)));
+     L.push([r[i][0]-(b[1]-a[1])/l*k,r[i][1]+(b[0]-a[0])/l*k]);R.push([r[i][0]+(b[1]-a[1])/l*k,r[i][1]-(b[0]-a[0])/l*k])
+    }
+    for(let i=1;i<n;i++)all.push(R[i-1],R[i],L[i],R[i-1],L[i],L[i-1])
+   }
+   emit(c,all)
+  },
+  text(c,face,str,u,v,h,{sx=1,gap=0,align=.5}={}){
+   const s=h/200,w=textWidth(face,str,gap)*s*sx;let q=u-w*align;
+   const t=[];
+   for(const ch of str){const g=glyph(face,ch);for(const p of g.mesh)t.push([q+p[0]*s*sx,v-p[1]*s]);q+=(g.advance+gap)*s*sx}
+   // The letters are stored with y upwards, so their triangles turn over.
+   for(let i=0;i<t.length;i+=3){const k=t[i+1];t[i+1]=t[i+2];t[i+2]=k}
+   emit(c,t)
+  },
+  // Draw a group moved, turned and scaled. A negative scale mirrors it.
+  put(u,v,a,k,fn,ky=abs(k)){
+   const old=m,c=cos(a),s=sin(a),n=[c*k,s*k,-s*ky,c*ky,u,v];
+   m=[old[0]*n[0]+old[2]*n[1],old[1]*n[0]+old[3]*n[1],old[0]*n[2]+old[2]*n[3],old[1]*n[2]+old[3]*n[3],old[0]*u+old[2]*v+old[4],old[1]*u+old[3]*v+old[5]];
+   fn();m=old
+  },
+  get depth(){return depth}
+ };
+ return art
+}
+const glyphs={};
+function glyph(face,ch){
+ const key=face+ch;if(glyphs[key])return glyphs[key];
+ const g=typefaces[face][ch]||(face!=='grot'&&typefaces.grot[ch]);
+ if(!g)return glyphs[key]={advance:ch===' '?66:0,mesh:[],rings:[]};
+ const rings=g[1].split(',').map(r=>{const n=r.split(' ').map(Number),p=[];for(let i=0;i<n.length;i+=2)p.push([n[i],n[i+1]]);return p});
+ return glyphs[key]={advance:g[0],mesh:triangulate(rings),rings}
+}
+function textWidth(face,str,gap=0){let w=-gap;for(const ch of str)w+=glyph(face,ch).advance+gap;return w}
+
+// Lettering and shop signs. Names, shapes and colours follow photographs of
+// Bakhmut before 2022. The marks are redrawn here in the flat style of the town.
+const lettering=[];
+// Lit letters: painted evenly, without shade.
+function neon(c){const [r,g,b]=rgb(c);return [r+2,g,b]}
+const signInk=c=>rgb(c);
+// Real letterforms in one flat layer, or raised when `depth` is given.
+function write(str,x,y,z,h,c,{face='grot',sx=1,gap=8,align=.5,depth=0,side,back=false,turf=null,always=false}={}){
+ const s=h/200,w=textWidth(face,str,gap)*s*sx,left=x-w*align,floorY=y-h/2;let q=left;
+ // Small print is only worth drawing for a reader standing near it.
+ const near=h<.13&&!back&&!always?detail:fn=>fn();
+ near(()=>{for(const ch of str){
+  const g=glyph(face,ch),at=(p,d)=>[q+p[0]*s*sx,floorY+p[1]*s,d];
+  for(let i=0;i<g.mesh.length;i+=3){
+   tri(at(g.mesh[i],z+depth),at(g.mesh[i+1],z+depth),at(g.mesh[i+2],z+depth),c);
+   if(back)tri(at(g.mesh[i],z),at(g.mesh[i+2],z),at(g.mesh[i+1],z),c)
+  }
+  if(turf)detail(()=>{for(const r of g.rings)for(let i=0;i<r.length;i++){
+   const a=r[i],b=r[(i+1)%r.length],L=Math.hypot(b[0]-a[0],b[1]-a[1])*s;if(b[0]-a[0]<abs(b[1]-a[1])*.35)continue;
+   for(let k=0;k*.06<L;k++){const t=(k+.5)*.06/max(.06,L),p=at([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],z+rand(.02,depth));tri([p[0]-.02,p[1],p[2]],[p[0]+.02,p[1],p[2]],[p[0]+rand(-.03,.03),p[1]+rand(.03,.07),p[2]],turf[k%2])}
+  }});
+  if(depth)for(const r of g.rings)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];quad(at(a,z),at(b,z),at(b,z+depth),at(a,z+depth),side||tint(c,.7))}
+  q+=(g.advance+gap)*s*sx
+ }});
+ lettering.push({str,at:transform(base,[left+w/2,y,z+depth]),x:base.slice(0,3),y:base.slice(4,7),n:base.slice(8,11),w,h});
+ return w
+}
+// The older call: a board of a given room for every letter.
+function sign(str,x,y,z,height,c,w=.88){
+ const h=height*1.06,natural=textWidth('grot',str,10)*h/200,room=str.length*height*1.083*w;
+ write(str,x,y,z,h,c,{sx:clamp(room/natural,.74,1.1),gap:10})
+}
+function icon(x,y,z,k,fn){fn(picture({x,y,z,scale:k,step:.0025,flag:signInk}))}
+function signBoard(x,y,z,w,h,d,c,rim=tint(c,.82)){box(x,y,z,w,h,d,rim);panel(x,y,z+d/2+.004,w-.05,h-.05,c);return z+d/2+.008}
+const marks={
+ // Ukrposhta: a location pin around a post horn.
+ pin(a){a.fill('f2b51d','M0 50C-10 28 -34 14 -34 -14C-34 -36 -18 -50 0 -50C18 -50 34 -36 34 -14C34 14 10 28 0 50Z');a.disk('ffffff',0,-15,17);a.pen('f2b51d',8,'M-22 4C-6 14 14 4 12 -14C10 -24 -4 -24 -6 -14',0)},
+ raif(a){a.rect('ffe500',-30,-30,60,60);a.pen('1b1b1b',9,'M-19 21L16 -14',0);a.pen('1b1b1b',9,'M19 21L-16 -14',0);a.fill('1b1b1b','M10 -22L24 -8L22 -20Z');a.fill('1b1b1b','M-10 -22L-24 -8L-22 -20Z')},
+ atb(a){a.rect('ffffff',-52,-52,104,104);a.rect('1c55a8',-45,-45,90,90);a.ring('ffffff',0,0,36,6);a.pen('ffffff',8,'M-38 14C-8 40 34 24 42 -14',2);a.pen('ffffff',8,'M38 -14C8 -40 -34 -24 -42 14',2);a.fill('1c55a8','M-40 -13L40 -13L40 13L-40 13Z');a.text('ffffff','grot','АТБ',0,11,25,{sx:1.05,gap:4});a.text('d9302f','grot','АТБ',0,10,23,{sx:1.05,gap:6})},
+ clock24(a){a.disk('d9dfe6',0,0,46);a.disk('ffffff',0,0,42);for(let i=0;i<24;i++){const t=i*TAU/24;a.pen('5a6b80',i%2?1.4:2.6,`M${37*cos(t)} ${37*sin(t)}L${41*cos(t)} ${41*sin(t)}`,0)}a.text('c9302f','grot','24',0,11,23,{sx:1.15});a.text('274c86','grot','ПРАЦЮЄМО',0,-19,7.4,{sx:.95});a.text('274c86','grot','ЦІЛОДОБОВО',0,26,6.6,{sx:.9})},
+ fox(a){a.fill('d8322c','M-30 -30C-12 -34 6 -26 12 -10C26 -18 30 -4 24 8C18 26 2 34 -10 30C-28 24 -34 4 -26 -6C-34 -12 -36 -22 -30 -30Z');a.fill('ffffff','M-14 -6C-4 -14 10 -4 6 8C2 18 -12 16 -10 6C-10 2 -8 0 -4 2C-6 -4 -10 -4 -14 -6Z')},
+ mill(a,c='ffffff'){a.fill(c,'M-9 30L-6 -6L6 -6L9 30Z');for(let i=0;i<4;i++)a.put(0,-8,i*PI/2+.5,1,()=>{a.pen(c,2.6,'M0 0L30 0',0);a.poly(c,8,1,29,1,29,10,8,8)});a.fill(c,'M-9 -6L0 -16L9 -6Z')},
+ wheat(a,c='ffffff'){a.pen(c,2.6,'M-34 14C-14 10 10 2 34 -14',1);for(let i=0;i<7;i++){const t=i/7,x=-20+t*50,y=11-t*23;for(const s of [-1,1])a.put(x,y,-.45+s*.7,1,()=>a.fill(c,'M0 0C4 -5 12 -5 16 0C12 5 4 5 0 0Z'))}},
+ cross(a,c='2f9c55'){a.poly(c,-13,-38,13,-38,13,-13,38,-13,38,13,13,13,13,38,-13,38,-13,13,-38,13,-38,-13,-13,-13);a.pen('ffffff',4.5,'M0 -22L0 24',0);a.pen('ffffff',4,'M-10 -12C12 -14 12 0 0 0C-12 2 -10 14 9 12',1)},
+ loaf(a){a.fill('c4813c','M-38 16C-44 -8 -22 -22 0 -22C22 -22 44 -8 38 16C20 24 -20 24 -38 16Z');a.fill('e0a45a','M-30 2C-24 -14 -10 -18 2 -18C16 -18 28 -10 30 0C10 -8 -14 -8 -30 2Z');for(const x of [-16,0,16])a.pen('8f5526',4,`M${x-6} 10C${x-4} 0 ${x+2} -6 ${x+7} -12`,1)},
+ trident(a,c){
+  a.fill(c,'M0 -40C7 -28 8 -14 6 -2C5 8 7 13 13 15L13 20L-13 20L-13 15C-7 13 -5 8 -6 -2C-8 -14 -7 -28 0 -40Z');
+  for(const s of [-1,1])a.put(0,0,0,s,()=>{a.fill(c,'M29 -36L29 20L11 20L11 15L23 15L23 4C19 4 16 7 15 12L10 12C11 3 15 -2 21 -3C20 -14 21 -26 29 -36Z');a.fill(c,'M0 40C2 32 12 32 13 20L8 20C7 26 2 27 0 32Z')},1)
+ },
+ cup(a,c='ffffff'){a.fill(c,'M-24 -8L20 -8C20 14 12 24 -2 24C-16 24 -24 14 -24 -8Z');a.ring(c,22,4,9,4.4,16);for(const x of [-12,-1,10])a.pen(c,3.6,`M${x} -14C${x-6} -22 ${x+6} -26 ${x} -36`,1)},
+ bull(a,c='f6efe2'){a.fill(c,'M-30 -20C-26 -8 -18 -6 -12 -8C-6 -14 6 -14 12 -8C18 -6 26 -8 30 -20C34 -2 24 6 14 4C14 16 8 26 0 28C-8 26 -14 16 -14 4C-24 6 -34 -2 -30 -20Z')},
+ wing(a,c='ffffff'){a.fill(c,'M-30 18C-34 -8 -12 -28 26 -30C16 -22 14 -16 20 -14C10 -10 8 -4 13 -1C4 1 2 6 5 10C-6 8 -18 12 -30 18Z')},
+ rosette(a,c='ffffff',d='f2b51d'){for(let i=0;i<8;i++)a.put(0,0,i*TAU/8,1,()=>a.fill(i%2?c:tint(c,.88),'M4 0C12 -12 28 -12 34 0C28 12 12 12 4 0Z'));a.disk(d,0,0,8)}
+};
+// Everything in front of the plain wall above a shop window. The board of a
+// shop is 5.5 wide with its middle at 2.97, its face lies about 2.1 out.
+const brands={
+ 'Укрпошта':{awning:'slate',board(){
+  // The light box stands on the front edge of the black canopy.
+  const z=signBoard(0,3.09,2.72,3.9,.74,.3,'f7f7f2','c9ccc8');icon(-1.6,3.09,z,.0056,marks.pin);write('УКРПОШТА',.22,3.085,z+.004,.34,'33383d',{sx:.98,gap:10});
+  box(0,2.98,2,5.51,.74,.2,'2d62b5');for(const s of [-1,1]){box(s*2.36,2.98,2.02,.8,.74,.2,'e9b424');box(s*2.62,1.29,2.09,.12,2.57,.14,s<0?'2d62b5':'e9b424')}
+  box(0,2.52,2.42,5.52,.44,.92,'2b2e31');write('ROZETKA',0,2.52,2.89,.23,'f7f7f2',{sx:1.42,gap:16})
+ }},
+ 'Франс.уа':{awning:'2a3166',board(){
+  box(0,2.97,2,5.51,.75,.21,'20222b');icon(-1.62,2.99,2.115,.0068,a=>marks.mill(a));write('Франс.уа',.1,2.95,2.12,.36,'ffffff',{face:'hand',gap:0});
+  write('пекарня',-2.2,2.83,2.12,.085,'ffffff');write('кав’ярня',2.1,2.97,2.12,.115,'ffffff')
+ }},
+ 'АПТЕКА 61':{awning:'2f9c55',board(){
+  const z=signBoard(0,2.97,2,5.51,.75,.21,'f7f5ee','d8d4c8');icon(-2.05,2.97,z,.0068,a=>marks.cross(a));write('АПТЕКА',.2,2.97,z,.46,'d0312d',{sx:1.06,gap:12,depth:.05,side:'98201f'});write('№61',2.28,2.86,z,.16,'2f9c55')
+ }},
+ 'Aroma Kava':{awning:'3a3038',board(){box(0,2.97,2,5.51,.75,.21,'2a2328');icon(-2.05,2.98,2.115,.0068,a=>marks.cup(a,'e8c9a0'));write('AROMA KAVA',.26,2.97,2.12,.36,'f6efe2',{gap:18})}},
+ 'ДАЛІВІЯ':{awning:'b15c61',board(){box(0,2.97,2,5.51,.75,.21,'7f3240');write('Далівія',0,2.95,2.12,.42,'fbeedd',{face:'hand',gap:2});for(const s of [-1,1])icon(s*2.05,2.98,2.115,.0072,a=>marks.rosette(a,'f3b6b4'))}},
+ 'ВПЕРЕД':{awning:'39414b',board(){const z=signBoard(0,2.97,2,5.51,.75,.21,'f1ead8','3a3733');write('ВПЕРЕД',0,3.02,z,.42,'26241f',{face:'slab',sx:1.12,gap:6});write('ГАЗЕТИ  ЖУРНАЛИ  ЛИСТІВКИ',0,2.7,z,.075,'8b2f2a',{gap:14})}},
+ 'КОРОВАЄВО':{awning:'d9a441',board(){
+  box(0,2.97,2,5.51,.75,.21,'4a2a24');for(const s of [-1,1])icon(s*2.02,2.97,2.115,.008,a=>marks.wheat(a,'e9bf55'));write('Короваєво',0,2.95,2.12,.42,'f3cf63',{face:'hand',gap:2})
+ }},
+ 'Gusto':{awning:'c44c37',board(){box(0,2.97,2,5.51,.75,.21,'8d2f28');write('GUSTO',-.5,2.97,2.12,.42,'fff3dc',{gap:22});write('ПІЦЕРІЯ',1.86,2.86,2.12,.15,'f2c14e')}},
+ 'КНИГИ':{awning:'426c82',board(){box(0,2.97,2,5.51,.75,.21,'2c4a5e');write('КНИГИ',.3,2.97,2.12,.42,'f6ecd6',{gap:26});icon(-1.8,2.98,2.115,.0075,a=>{a.fill('f6ecd6','M0 -18C-12 -28 -28 -26 -38 -22L-38 20C-26 16 -12 16 0 26Z');a.fill('e2d2b0','M0 -18C12 -28 28 -26 38 -22L38 20C26 16 12 16 0 26Z')})}},
+ // The butcher's oval board from Nezalezhnosti, 69.
+ 'ТАВР':{awning:'5a1f1f',board(){
+  box(0,2.97,2,5.51,.75,.21,'e4dcc6');icon(0,2.98,2.11,.01,a=>{const o=k=>`M${-118*k-6} ${-20}C${-112*k} ${-33} ${-60} ${-37} 0 ${-37}C60 -37 ${112*k} -33 ${118*k+6} -20L${118*k+6} 20C${112*k} 33 60 37 0 37C-60 37 ${-112*k} 33 ${-118*k-6} 20Z`;a.fill('4a1c1b',o(1));a.put(0,0,0,.95,()=>a.fill('f3ead6',o(1)),.88);a.put(0,0,0,.92,()=>a.fill('5e2220',o(1)),.8)});
+  write('ТАВР',.3,2.985,2.135,.36,'f3ead6',{sx:1.06,gap:16,depth:.03,side:'32110f'});icon(-.86,2.99,2.135,.0058,a=>marks.bull(a))
+ }},
+ 'М’ЯСО':{awning:'2f7d4a',board(){box(0,2.97,2,5.51,.75,.21,'237344');write('СВІЖЕ М’ЯСО ТА КОВБАСА',.3,2.97,2.115,.225,'f49bb0',{sx:.94,gap:8,depth:.04,side:'a8475f'})}},
+ 'ROZETKA':{awning:'00a046',board(){box(0,2.97,2,5.51,.78,.21,'10a14c');panel(0,2.97,2.11,5.36,.56,'25282a');write('ROZETKA',0,2.97,2.12,.35,'f7f7f2',{sx:1.42,gap:16});for(const s of [-1,1])box(s*2.62,1.29,2.09,.14,2.57,.14,'10a14c')}},
+ // The discount supermarket: a corrugated blue band, a round clock, a white cube.
+ 'АТБ':{awning:null,board(){
+  box(0,3.2,2.1,5.62,1.24,.42,'2262b8');detail(()=>{for(let i=-27;i<28;i++)panel(i*.1,3.2,2.314,.03,1.22,'1b529e')});
+  box(0,2.62,2.42,5.62,.1,.9,'dfe4e6');box(1.7,3.26,2.36,1.12,1.12,.16,'dfe4e6');icon(1.7,3.26,2.445,.0104,marks.atb);box(-1.7,3.24,2.34,1.12,1.12,.1,'1b4f9c');icon(-1.7,3.24,2.395,.0112,marks.clock24)
+ }}
+};
+function shopName(name,c){
+ const b=brands[name];if(b){b.board();return}
+ box(0,2.97,2,5.51,.75,.21,c);sign(name,0,2.97,2.12,min(.47,5.25/name.length),milk)
+}
+function awningColour(name,c){const b=brands[name];return b?b.awning==='slate'?null:b.awning:c}
+// Blue enamel with a small «вулиця» over the name, as on Vasylia Pershyna.
+const streetNames={};
+function blueEnamel(label,w){
+ if(!streetNames.МИРУ)for(const [n] of roads)if(n)streetNames[n.toUpperCase()]=n;
+ const [,upper,num]=label.match(/^(.*?)(?:\s(\d+))?$/),name=streetNames[upper]||(upper==='ТОРГОВА'?'Торгова':null);
+ box(0,0,0,w,.52,.07,'f3f1e6');
+ for(const a of [0,PI])object(local(0,0,0,0,a),()=>{
+  panel(0,0,.0385,w-.05,.47,'1f5a96');panel(0,0,.041,w-.11,.41,'f3f1e6');panel(0,0,.0435,w-.13,.39,'1f5a96');
+  if(name){
+   const text=num?name+', '+num:name,room=w-.3,fit=min(1,room/(textWidth('grot',text,5)*.2/200));
+   write('вулиця',0,.115,.048,.075,'ffffff',{gap:12,always:true});write(text,0,-.06,.048,.2,'ffffff',{sx:max(.74,fit),gap:5})
+  }else write(label,0,0,.048,min(.27,(w-.2)/(textWidth('grot',label,8)/200)),'ffffff');
+  for(const s of [-1,1])disc(s*(w/2-.085),0,.046,.014,'f3f1e6')
+ })
+}
+function disc(x,y,z,r,c){circle(x,y,z,r,c,6)}
+// Address on a wall. White plates came with the newer numbering, blue ones are older.
+function addressPlate(x,y,z,street,num,blue=true,key=''){
+ const first=lettering.length;
+ const text=street?street+', '+num:String(num),h=.17,w=max(.62,textWidth('grot',text,5)*h/200*.9+.24),c=blue?'1f5a96':'f7f5ec',ink2=blue?'ffffff':'23262a';
+ box(x,y,z+.02,w,street?.46:.4,.045,blue?'f3f1e6':'23262a');panel(x,y,z+.045,w-.05,street?.41:.35,c);
+ if(street){write('вулиця',x,y+.1,z+.05,.066,ink2,{gap:12});write(text,x,y-.05,z+.05,h,ink2,{sx:.9,gap:5})}
+ else write(text,x,y,z+.05,.24,ink2);
+ if(key)for(const o of lettering.slice(first))if(o.h>.1)o.key=key
+}
+// The street a facade looks at, for its address.
+function streetNear(x,z){
+ const p=normal(x,z);let best=9.5,name='';
+ for(const [n,w,line] of roads){
+  if(!n)continue;
+  for(const [u,v] of line){const d=len(sub(normal(u,v),p))*R-w;if(d<best){best=d;name=n}}
+  for(let i=1;i<line.length;i++)for(let k=1;k<5;k++){const t=k/5,q=normal(line[i-1][0]+(line[i][0]-line[i-1][0])*t,line[i-1][1]+(line[i][1]-line[i-1][1])*t),d=len(sub(q,p))*R-w;if(d<best){best=d;name=n}}
+ }
+ return name
+}
+// The shopping centre at Nezalezhnosti, 67, on the corner of the square.
+function shoppingCentre(x,z,turn){
+ const w=8.3,d=4.5,F=2.75,H=3*F+.45,wall=stucco('e8a862'),pale=stucco('ecd3a2');
+ place(x,z,()=>keyed(x,z,()=>{
+  plinth(w,d,.35,'7b4a3f');
+  faces(w,d,(L,i)=>{
+   const n=i%2?2:5,b=L/n,ops=[];
+   for(let j=0;j<n;j++){
+    const u=(j+.5)*b-L/2,door=!(i%2)&&j===2;
+    ops.push(door?{x:u,y:.3,w:1.2,h:2.15,kind:'door',plain:1,frame:'f4f3ec'}:{x:u,y:.55,w:b*.72,h:1.85,kind:'shop',plain:1,frame:'f4f3ec'});
+    for(const k of [1,2])ops.push({x:u,y:k*F+.95,w:b*.6,h:1.5,kind:'plastic',frame:'f7f6ef'})
+   }
+   skin(L,.3,H,ops,wall);for(const o of ops)fitWindow(o,'e8a862',.2);
+   for(const k of [1,2])stub(0,k*F+.38,0,L+.02,.74,.03,pale);
+   for(const s of [-1,1])for(let k=0;k<17;k++)stub(s*(L/2-.14),.6+k*.47,0,.3,.2,.05,k%2?'b05a45':'f1dfbd');
+   cornice(L,H,'f1e6cf',.3);
+   if(i%2){
+    // The bank turns the corner with its blue band.
+    if(i===3)return;
+    const v=signBoard(0,F+.36,.1,L-.3,.62,.2,'1f4fa0');icon(-1.45,F+.36,v,.0062,marks.raif);write('Райффайзен',.32,F+.46,v+.004,.17,'ffffff',{gap:6});write('БАНК АВАЛЬ',.32,F+.22,v+.004,.17,'ffffff',{sx:.96,gap:6});return
+   }
+   const c=j=>(j+.5)*b-L/2,y1=F+.36,y2=2*F+.38;
+   let v=signBoard(c(0),y1,.09,b-.1,.6,.18,'1f4fa0');icon(c(0)-.54,y1,v,.0056,marks.raif);write('Райффайзен',c(0)+.2,y1+.09,v+.004,.115,'ffffff',{gap:5});write('БАНК АВАЛЬ',c(0)+.2,y1-.11,v+.004,.115,'ffffff',{sx:.95,gap:5});
+   v=signBoard(c(1),y1,.09,b-.1,.6,.18,'f7f5ee','cfccc0');write('АПТЕКА',c(1)+.18,y1,v,.23,'d0312d',{gap:10,depth:.04,side:'98201f'});icon(c(1)-.6,y1,v,.0046,a=>marks.cross(a));
+   v=signBoard(c(3),y1,.09,b-.1,.6,.18,'2fb9dc');write('ЗЛАТА',c(3),y1,v,.26,'1c2126',{sx:1,gap:10,depth:.05,side:'0f1316'});
+   v=signBoard(c(4),y1,.09,b-.1,.6,.18,'f28a2b');write('ДИСКОНТ',c(4),y1+.09,v,.16,'ffffff',{gap:8});write('ЦЕНТР',c(4),y1-.12,v,.16,'ffffff',{gap:12});
+   v=signBoard(c(2)+.05,y2,.1,b*2.55,.74,.2,'f7f5ee','cfccc0');write('МІДА',c(2)+.05,y2+.08,v,.33,'c8262f',{face:'slab',sx:1.18,gap:10,depth:.05,side:'8a1a20'});write('ЗАПОРІЗЬКА ВЗУТТЄВА ФАБРИКА',c(2)+.05,y2-.25,v,.095,'2b3a5c',{gap:10});write('фірмова',c(2)-1.45,y2+.12,v,.075,'5a6478');write('крамниця',c(2)+1.55,y2+.12,v,.075,'5a6478');
+   // Arched canopy over the common entrance and the shop's own plate.
+   for(let k=0;k<8;k++){const p=j=>[c(2)+.95*cos(PI*(1-j/8)),2.55+.42*sin(PI*j/8)],[a,e]=p(k),[g,h]=p(k+1);quad([a,e,.02],[g,h,.02],[g,h,.95],[a,e,.95],'d9c9a4');quad([a,e-.05,.95],[g,h-.05,.95],[g,h,.95],[a,e,.95],'8a7a5c')}
+   addressPlate(c(2)-1.14,1.72,.02,'',67)
+  });
+  quad([-w/2,H,-d/2],[w/2,H,-d/2],[w/2,H,d/2],[-w/2,H,d/2],'9a8f80');box(0,H+.2,0,w-.2,.4,d-.2,'e8a862');box(1.6,H+.75,-.4,1.8,.8,1.5,'c9b08a');
+  // The white pylon of the electronics shop stands at the kerb.
+  object(local(-w/2-.05,0,d/2+.75),()=>{box(0,1.45,0,.86,2.7,.16,'cfd2cf');for(const a of [0,PI])object(local(0,1.45,0,0,a),()=>{panel(0,0,.085,.8,2.62,'f8f7f2');icon(0,.62,.09,.0092,marks.fox);write('ФОКСТРОТ',0,.1,.092,.11,'d8322c',{sx:.98,gap:3});write('ТЕХНІКА',0,-.32,.092,.095,'2b2e31');write('ДЛЯ ДОМУ',0,-.5,.092,.095,'2b2e31')})})
+ }),turn);
+ solid(x,z,w,d,H,turn);solid(...offsetPoint(x,z,turn,-w/2-.05,d/2+.75),.9,.24,2.8,turn)
+}
+// «Я ♥ Бахмут»: letters of artificial grass and a red heart with a trident.
+function loveBakhmut(x,z,turn){
+ const grass='4e9a3c',shade='2f6a2c';
+ keyed(x,z,()=>place(x,z,()=>{
+  const slab=[];for(let i=0;i<18;i++){const a=i*TAU/18;slab.push([2.62*cos(a),.62*sin(a)+.05*sin(a*3)])}
+  for(let i=0;i<18;i++){const a=slab[i],b=slab[(i+1)%18];tri([0,.115,0],[b[0],.1,b[1]],[a[0],.1,a[1]],'eee9dc');quad([a[0],-.1,a[1]],[b[0],-.1,b[1]],[b[0],.1,b[1]],[a[0],.1,a[1]],'cfc7b4')}
+  const o={depth:.3,side:shade,back:true,gap:0,turf:['68b54e','3b7d31']};
+  write('Я',-2.02,.7,-.15,1.16,grass,o);
+  let q=-.12;for(const [i,l] of [...'БАХМУТ'].entries()){const h=.86-i*.022,w=textWidth('grot',l)*h/200;write(l,q+w/2,.1+h/2,-.14,h,grass,{...o,depth:.27});q+=w+.035}
+  const heart='M0 54C-16 34 -58 14 -58 -20C-58 -44 -40 -56 -24 -56C-12 -56 -4 -50 0 -40C4 -50 12 -56 24 -56C40 -56 58 -44 58 -20C58 14 16 34 0 54Z',k=.0082,ring=traceRings(heart)[0];
+  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],p=(r,d)=>[-.92+r[0]*k,.72-r[1]*k,d];quad(p(a,-.13),p(b,-.13),p(b,.13),p(a,.13),'a3202a')}
+  for(const s of [0,PI])object(local(-.92,.72,0,0,s),()=>icon(0,0,.13,k,a=>{a.fill('dd2f34',heart);a.put(0,-8,0,.92,()=>marks.trident(a,'3f8a35'))}));
+  for(const s of [-1,1])rod([-.92+s*.16,.06,0],[-.92+s*.16,.42,0],.028,'c22b30',5);
+ },turn));
+ solid(x,z,5.1,.7,1.9,turn)
+}
+
+// Monuments. Every body is a smooth skin drawn over cross-sections, so a
+// figure or a fuselage keeps an even outline from all sides.
+// `spine` holds the centres, `girth` the half-widths across and in depth.
+function tube(spine,girth,c,n=12,caps=true,ref=Z){
+ const rings=spine.map((p,i)=>{
+  const a=spine[max(0,i-1)],b=spine[min(spine.length-1,i+1)],t=unit(sub(b,a));
+  let u=cross(ref,t);u=len(u)<.05?unit(cross(X,t)):unit(u);
+  const v=unit(cross(t,u)),[r,q]=Array.isArray(girth[i])?girth[i]:[girth[i],girth[i]];
+  return Array.from({length:n},(_,k)=>{const e=k*TAU/n;return add(add(p,u,r*cos(e)),v,q*sin(e))})
+ });
+ const paintAt=(i,k)=>typeof c==='function'?c(i,k):c;
+ for(let i=1;i<rings.length;i++)for(let k=0;k<n;k++){const j=(k+1)%n;quad(rings[i-1][k],rings[i-1][j],rings[i][j],rings[i][k],paintAt(i-1,k))}
+ if(caps)for(const [i,p] of [[0,spine[0]],[rings.length-1,spine[spine.length-1]]])for(let k=0;k<n;k++)tri(p,rings[i][k],rings[i][(k+1)%n],paintAt(max(0,i-1),k))
+}
+// A round-ended limb through any number of joints.
+function limb(joints,r,c,n=10){
+ const pts=[],w=[];
+ for(let i=0;i<joints.length;i++){
+  if(i){const a=joints[i-1],b=joints[i];pts.push(lerp(a,b,.5));w.push((r[i-1]+r[i])/2*1.03)}
+  pts.push(joints[i]);w.push(r[i])
+ }
+ tube(pts,w,c,n);for(const i of [0,joints.length-1])orb(...joints[i],r[i],r[i],r[i],c,n,6)
+}
+function ellipsoid(x,y,z,a,b,d,c,n=16,m=10){orb(x,y,z,a,b,d,c,n,m)}
+// ---- The MiG-17 on its pylon, Druzhby square ------------------------------
+// Set as in the photographs: nose high, belly to the crossroads, wings swept.
+function jet(){
+ const skin='c3ccd1',light='d9e0e2',shade='93a1ab',seam='76858f',steel='5d7f99',edge='86a6ba';
+ // Low stepped base, granite and flower beds.
+ box(-.1,.02,0,3.8,.2,3.5,'a9a89f');box(-.1,.16,0,3.3,.12,3,'c9c6b8');
+ for(const s of [-1,1]){box(.1,.2,s*1.56,2.6,.22,.28,'8c8b84');blooms(0,.34,s*1.56,2.3,s<0?'f3c63a':'3f78b8',12)}
+ // The pylon: a wide front leg and a narrow rib behind it.
+ const leg=(b,t,h,lean,c)=>{
+  const p=(y,x,z)=>{const k=y/h;return [lean+(1-k)*b[2]+k*t[2]+x*(b[0]+(t[0]-b[0])*k)/2,.2+y,z*(b[1]+(t[1]-b[1])*k)/2]};
+  const f=(x,z)=>[p(0,x,z),p(h,x,z)];const [a,A]=f(1,-1),[d,D]=f(1,1),[e,E2]=f(-1,1),[g,G]=f(-1,-1);
+  quad(a,d,D,A,c);quad(d,e,E2,D,tint(c,.86));quad(e,g,G,E2,tint(c,.74));quad(g,a,A,G,tint(c,.86));
+  for(const [m,M] of [[a,A],[d,D],[e,E2],[g,G]])rod(m,M,.026,edge,5);
+  for(let i=1;i<6;i++){const y=h*i/6;rod(p(y,1.012,-1),p(y,1.012,1),.012,tint(c,.72),4)}
+ };
+ leg([1.05,2.5,.75],[.34,.72,-.18],4.35,0,steel);leg([1.3,.62,-1],[.4,.3,-.62],3.75,0,tint(steel,.9));
+ // The plaque and the flowers people used to bring.
+ object(local(-1.62,.62,0,0,-PI/2),()=>{
+  object(frame(X,unit([0,1,-.42]),unit([0,.42,1])),()=>{box(0,0,0,1.66,.62,.07,'3f4a50');panel(0,0,.037,1.58,.54,'2e383d');write('КУРСАНТАМ',0,.13,.042,.12,'e6c877',{gap:12});write('БАХМУТСЬКОГО АЕРОКЛУБУ',0,-.08,.042,.075,'e6c877',{gap:8})})
+ });
+ for(let i=0;i<7;i++){const z=-.9+i*.3;object(local(-1.66+.14*(i%2),.23,z+(z<0?-.32:.32),0,i),()=>{rod([0,0,0],[.02,.3,0],.012,'4e8a55',4);daisy(.02,.32,.02,.09,['f6d14a','4f86c6','f4efe0'][i%3])})}
+ // Along the fuselage x runs to the nose, y to the canopy, z to the wing tip.
+ object(local(-.2,4.86,0,0,0,1.02),()=>{
+  const S=[[-3.02,.3,.3,.06],[-2.8,.36,.37,.05],[-2.2,.43,.46,.03],[-1.4,.5,.54,.01],[-.5,.56,.6,0],[.5,.58,.62,0],[1.4,.55,.59,-.01],[2.2,.5,.53,-.02],[2.8,.44,.46,-.03],[3.1,.4,.41,-.03]],n=20;
+  tube(S.map(s=>[s[0],s[3],0]),S.map(s=>[s[2],s[1]]),(i,k)=>i%3===1?light:skin,n,false,Z);
+  // Panel joints, the air intake with its splitter, the jet pipe.
+  for(const i of [1,3,5,7]){const [x,a,b,y]=S[i];for(let k=0;k<n;k++){const e=k*TAU/n,f=(k+1)*TAU/n,q=(t,d)=>[x+d,y+b*1.004*sin(t),a*1.004*cos(t)];quad(q(e,0),q(f,0),q(f,.02),q(e,.02),seam)}}
+  const hoop=(x,y,r,R,c,d)=>{for(let k=0;k<n;k++){const e=k*TAU/n,f=(k+1)*TAU/n,p=(t,q,s)=>[x+s,y+q*sin(t),q*cos(t)];quad(p(e,r,0),p(f,r,0),p(f,R,d),p(e,R,d),c)}};
+  hoop(3.17,-.03,.33,.41,light,-.07);hoop(3.17,-.03,.3,.33,shade,0);
+  for(const [x,y,r,c,k] of [[3.02,-.03,.33,'27323b',1],[-2.98,.06,.27,'2b3238',-1]])for(let j=0;j<n;j++){const e=j*TAU/n,f=(j+1)*TAU/n;tri([x,y,0],[x,y+r*sin(e),r*cos(e)],[x,y+r*sin(f),r*cos(f)],c)}
+  hoop(-3.02,.06,.27,.3,shade,0);box(3.1,-.03,0,.1,.64,.05,shade);
+  rod([3.12,.36,0],[3.95,.44,0],.018,'e6e9e6',5,.008);
+  // Bubble canopy with its frame and the spine behind it.
+  const glassAt=(x,r,h)=>Array.from({length:9},(_,k)=>{const e=PI*k/8;return [x,.5+h*sin(e),r*cos(e)]});
+  const C=[[2.12,.12,.02],[1.86,.27,.3],[1.45,.33,.44],[1,.33,.45],[.55,.29,.36],[.1,.2,.2],[-.6,.1,.12]].map(a=>glassAt(...a));
+  for(let i=1;i<C.length;i++)for(let k=1;k<9;k++)quad(C[i-1][k-1],C[i-1][k],C[i][k],C[i][k-1],i>4?skin:k>2&&k<6?'5c8196':'41637a');
+  for(const i of [1,2,4])for(let k=1;k<9;k++)rod(C[i][k-1],C[i][k],.018,light,4);
+  rod(C[0][4],C[1][4],.018,light,4);
+  // A tapering surface with a bevelled edge: wings, tailplane and fins.
+  const blade=(top,c,under)=>{
+   const m=top.length,q=top.reduce((s,p)=>add(s,p[0],1/m),[0,0,0]),out=top.map(p=>p[0]),up=top.map(p=>add(lerp(p[0],q,.07),p[1])),dn=top.map(p=>sub(lerp(p[0],q,.07),p[1]));
+   for(const [r,k] of [[up,c],[dn,under||c]])for(let i=1;i+1<m;i++)tri(r[0],r[i],r[i+1],k);
+   for(let i=0;i<m;i++){const j=(i+1)%m;quad(out[i],out[j],up[j],up[i],tint(c,1.04));quad(out[i],out[j],dn[j],dn[i],tint(under||c,.92))}
+  };
+  for(const s of [-1,1]){
+   const P=(x,y,z)=>[x,y,z*s],T=t=>[0,t,0];
+   blade([[P(1.32,-.06,.48),T(.075)],[P(.1,-.08,1.62),T(.06)],[P(-1.16,-.12,2.86),T(.035)],[P(-1.44,-.13,3.04),T(.028)],[P(-1.86,-.13,3.1),T(.024)],[P(-2.12,-.13,3.02),T(.024)],[P(-1.62,-.1,1.7),T(.045)],[P(-1.02,-.06,.5),T(.07)]],light,'b4bfc6');
+   // Three fences, the flap line and the wheel-well joint.
+   for(const [z,a,b] of [[1.02,.86,-1.24],[1.72,.12,-1.6],[2.36,-.56,-1.82]]){const y=-.06-z*.024;quad(P(a+.06,y+.03,z),P(b,y+.03,z),P(b,y+.14,z),P(a-.12,y+.19,z),shade);quad(P(a+.06,y+.03,z+.025),P(b,y+.03,z+.025),P(b,y+.14,z+.025),P(a-.12,y+.19,z+.025),shade)}
+   for(const v of [.055,-.17]){rod(P(-.72,v,.62),P(-1.28,v-.03,1.66),.009,seam,4);rod(P(-1.3,v-.03,1.76),P(-1.68,v-.05,2.7),.009,seam,4)}
+   rod(P(.2,-.17,.86),P(.2,-.17,1.3),.009,seam,4);rod(P(.2,-.17,1.3),P(-.5,-.18,1.3),.009,seam,4);
+   // The tailplane sits halfway up the fin.
+   blade([[P(-2.62,1.18,.05),T(.05)],[P(-3.36,1.16,1.02),T(.03)],[P(-3.5,1.16,1.2),T(.022)],[P(-3.78,1.16,1.24),T(.02)],[P(-3.9,1.16,1.14),T(.02)],[P(-3.4,1.18,.05),T(.045)]],light,'b4bfc6');
+   for(const z of [.3,.5])rod(P(-2.2,.1,z),P(-2.62,.08,z*.94),.01,seam,4)
+  }
+  const side=t=>[0,0,t];
+  blade([[[-1.42,.46,0],side(.07)],[[-2.36,1.22,0],side(.055)],[[-3.02,1.98,0],side(.035)],[[-3.2,2.1,0],side(.028)],[[-3.6,2.1,0],side(.025)],[[-3.7,1.98,0],side(.025)],[[-3.28,.98,0],side(.045)],[[-2.98,.36,0],side(.055)]],skin);
+  blade([[[-1.9,-.4,0],side(.035)],[[-2.4,-.62,0],side(.025)],[[-2.86,-.58,0],side(.025)],[[-2.86,-.28,0],side(.035)]],skin);
+  for(const s of [-1,1])rod([-2.96,.55,s*.062],[-3.5,1.9,s*.034],.009,seam,4)
+ })
+}
+// ---- Figures --------------------------------------------------------------
+function carvedHead(x,y,z,k,c,turn,extra){
+ object(local(x,y,z,0,turn),()=>object(frame([k,0,0],[0,k,0],[0,0,k]),()=>{
+  ellipsoid(0,.02,-.012,.098,.128,.114,c);ellipsoid(0,-.055,.022,.078,.082,.088,c);
+  tri([-.02,-.012,.118],[.02,-.012,.118],[0,.046,.112],tint(c,1.06));tri([-.02,-.012,.118],[0,-.02,.146],[0,.046,.112],tint(c,1.1));tri([.02,-.012,.118],[0,-.02,.146],[0,.046,.112],tint(c,.92));tri([-.02,-.012,.118],[.02,-.012,.118],[0,-.02,.146],tint(c,.8));
+  for(const s of [-1,1]){rod([s*.018,.05,.108],[s*.062,.052,.088],.011,tint(c,.86),6);ellipsoid(s*.036,.028,.098,.014,.009,.01,tint(c,.62),8,5);ellipsoid(s*.1,.008,-.004,.016,.032,.022,c,8,6)}
+  rod([-.024,-.062,.104],[.024,-.062,.104],.007,tint(c,.66),5);ellipsoid(0,-.112,.07,.034,.022,.026,c,9,6);extra?.(c)
+ }))
+}
+function hand(p,r,c){ellipsoid(...p,r,r*1.12,r*.86,c,10,7)}
+// The geologist in front of Donetskheolohiia, Sybirtseva, 17: silver paint,
+// hands at the chest, one boot on a higher ledge of the rock.
+function geologist(x,z,turn){
+ const c='b9c3c9',d='a3afb7',rock=['7b838b','8b939a','6d757d','969ea4','828a92'];
+ place(x,z,()=>keyed(x,z,()=>{
+  box(0,0,0,2.6,.22,2.4,'a7a69c');
+  // The boulder: a tall block with chipped facets.
+  const R0=[[1.06,.96,0],[1,.9,.5],[.9,.84,1.15],[.78,.7,1.72],[.66,.58,2.02]],n=11,ring=R0.map(([a,b,y],i)=>Array.from({length:n},(_,k)=>{const e=k*TAU/n+.2,q=1+.1*sin(k*2.7+i*1.3)+.05*sin(k*5+i*2.1);return [a*q*cos(e),y+.1+.05*sin(k*3+i),b*q*sin(e)]}));
+  for(let i=1;i<ring.length;i++)for(let k=0;k<n;k++){const j=(k+1)%n;tri(ring[i-1][k],ring[i-1][j],ring[i][j],rock[(k+i*2)%5]);tri(ring[i-1][k],ring[i][j],ring[i][k],rock[(k*2+i)%5])}
+  for(let k=0;k<n;k++)tri([0,2.16,0],ring[4][k],ring[4][(k+1)%n],rock[k%2+1]);
+  box(-.2,2.2,.24,.42,.2,.36,rock[1]);
+  object(local(0,2.14,0),()=>object(frame([1.14,0,0],[0,1.14,0],[0,0,1.14]),()=>{
+   // Boots, breeches, belt and a jacket with a turned-up collar.
+   for(const [f,k,h] of [[[-.17,.16,.26],[-.18,.62,.26],[-.11,1.02,.02]],[[.18,.02,-.05],[.17,.52,.04],[.11,1.02,0]]]){
+    limb([[f[0],f[1]+.1,f[2]],lerp(f,k,.62),k],[.07,.082,.09],d,12);limb([k,lerp(k,h,.45),h],[.098,.128,.128],c,12);
+    tube([[f[0],f[1]+.02,f[2]-.1],[f[0],f[1]+.045,f[2]+.02],[f[0],f[1]+.035,f[2]+.18]],[[.055,.05],[.062,.062],[.045,.034]],d,10);
+    tube([add(k,[0,-.07,0]),add(k,[0,-.1,0])],[[.1,.1],[.092,.092]],c,12)
+   }
+   tube([[0,.9,.01],[0,1.02,.01],[0,1.14,.01],[0,1.3,.025],[0,1.44,.02],[0,1.53,0],[0,1.58,0]],[[.225,.16],[.2,.145],[.185,.13],[.225,.15],[.245,.145],[.19,.115],[.085,.08]],c,20);
+   tube([[0,1.06,.01],[0,1.12,.01]],[[.204,.148],[.2,.144]],d,16);box(0,1.09,.155,.07,.06,.03,'d9dfe2');
+   tube([[0,1.54,.005],[0,1.68,.02]],[[.068,.066],[.062,.062]],c,12);
+   for(const s of [-1,1]){quad([s*.02,1.52,.13],[s*.12,1.6,.06],[s*.13,1.5,.12],[s*.05,1.4,.17],tint(c,1.06));stub(s*.12,1.33,.16,.1,.1,.012,d)}
+   // Both hands hold the strap of the field bag.
+   for(const s of [-1,1]){const e=[s*.36,1.19,.08],q=[s*.09,1.35+(s<0?.03:-.02),.2];limb([[s*.245,1.47,0],e,q],[.078,.066,.045],c,12);hand(q,.05,c)}
+   const strap=[[-.16,1.52,.1],[-.07,1.37,.185],[.08,1.2,.17],[.2,1.02,.1]];for(let i=1;i<4;i++)rod(strap[i-1],strap[i],.016,d,6);
+   box(.27,.92,.06,.1,.24,.2,d);box(.27,.98,.165,.09,.1,.02,'d9dfe2');
+   // The hammer hangs from the belt.
+   rod([-.25,1.04,.08],[-.27,.68,.1],.014,d,6);box(-.25,1.05,.08,.035,.04,.17,d);
+   carvedHead(0,1.78,.03,1.22,c,-.22,k=>{ellipsoid(0,.078,-.03,.104,.075,.112,tint(k,.93),14,8);for(let i=0;i<5;i++)rod([-.06+i*.03,.112,.066],[-.05+i*.035,.14,-.02],.017,tint(k,.93),6)})
+  }))
+ }),turn);
+ // The petrified trunk lies beside it.
+ object(at(...offsetPoint(x,z,turn,1.95,.3),0,turn+.5),()=>{rod([-.6,.3,0],[.55,.34,0],.27,'9c7a5c',12,.22);for(const s of [-1,1])for(let k=0;k<3;k++)rod([s*.6-.02,.3+s*.02,0],[s*(.605+k*.004),.3+s*.02,0],(s>0?.2:.25)-k*.07,['d4b48c','b08a63','e0c7a0'][k],12);box(0,.04,0,1.3,.12,.7,stone)});
+ solid(x,z,2.3,2.1,2.3,turn);solid(...offsetPoint(x,z,turn,1.95,.3),1.3,.62,.6,turn+.5)
+}
+// The salt-boiling Cossack, cast by Volodymyr Raichenko, 2018. He stands on
+// the paving itself, one hand on his hip, the other on a tied sack of salt.
+function saltCossack(x,z,turn){
+ const c='8f7359',d='6d5543',shine='a98a69';
+ patch(x-2.6,x+2.6,z-2.1,z+2.1,.1,()=>pick(['b98a78','c4968a','b07f70','bd9183']),.52);
+ place(x,z,()=>keyed(x,z,()=>{
+  for(let k=0;k<22;k++){const e=k*TAU/22;tri([0,.112,0],[.78*cos(e),.112,.66*sin(e)],[.78*cos(e+TAU/22),.112,.66*sin(e+TAU/22)],'cbbfa8')}
+  object(local(0,.11,0),()=>object(frame([1.12,0,0],[0,1.12,0],[0,0,1.12]),()=>{
+   // Soft boots and wide trousers gathered at the calf.
+   for(const [s,f,k] of [[-1,[-.17,.02,.1],[-.2,.56,.1]],[1,[.17,.02,-.03],[.18,.55,.03]]]){
+    tube([[f[0],f[1]+.035,f[2]-.1],[f[0],f[1]+.05,f[2]+.02],[f[0]+s*.015,f[1]+.04,f[2]+.17],[f[0]+s*.02,f[1]+.06,f[2]+.24]],[[.052,.045],[.062,.06],[.046,.036],[.014,.014]],d,10);
+    limb([[f[0],.08,f[2]-.03],[f[0],.34,f[2]-.01]],[.066,.085],d,12);
+    tube([[f[0],.3,f[2]-.01],[f[0]+s*.01,.38,f[2]+.01],k,[s*.15,.82,.05],[s*.1,1.04,.01]],[[.088,.086],[.15,.145],[.175,.165],[.172,.17],[.135,.14]],c,18);
+    for(const [a,b] of [[-.1,.06],[.02,.1],[.11,.03]])rod([f[0]+a*.8,.38,f[2]+.1+b*.3],[s*.13+a,.86,.12+b*.5],.012,d,5)
+   }
+   // Broad sash, loose shirt open at the neck.
+   tube([[0,.98,.01],[0,1.06,.012],[0,1.14,.012]],[[.215,.165],[.222,.17],[.212,.162]],shine,16);rod([-.13,1.04,.15],[-.17,.72,.17],.03,shine,7,.045);rod([-.09,1.04,.16],[-.1,.78,.19],.026,shine,7,.04);
+   tube([[0,1.1,.01],[0,1.24,.02],[0,1.4,.03],[0,1.52,.015],[0,1.61,0],[0,1.65,0]],[[.205,.155],[.225,.165],[.262,.17],[.268,.155],[.2,.12],[.09,.085]],c,20);
+   for(const [a,b,e,g] of [[-.12,1.44,-.06,1.18],[.13,1.42,.08,1.2],[.02,1.3,.0,1.16]])rod([a,b,.17],[e,g,.17],.009,d,5);
+   for(const s of [-1,1])rod([s*.085,1.6,.09],[0,1.4,.185],.016,shine,6);tube([[0,1.58,.005],[0,1.72,.02]],[[.088,.086],[.082,.082]],c,14);
+   // Right hand on the hip, sleeves rolled above the elbow.
+   limb([[-.27,1.53,0],[-.46,1.28,-.06]],[.09,.082],c,12);tube([[-.43,1.31,-.05],[-.47,1.27,-.062]],[[.094,.094],[.09,.09]],shine,12);limb([[-.46,1.28,-.06],[-.25,1.08,.08]],[.062,.045],c,12);hand([-.23,1.07,.09],.05,c);
+   // Left arm reaches down to the neck of the sack.
+   limb([[.27,1.53,0],[.37,1.22,.05]],[.09,.08],c,12);tube([[.36,1.26,.045],[.37,1.21,.05]],[[.092,.092],[.088,.088]],shine,12);limb([[.37,1.22,.05],[.4,.93,.17]],[.06,.044],c,12);hand([.4,.9,.18],.052,c);
+   rod([.4,.92,.18],[.5,.56,.27],.022,shine,8,.03);
+   tube([[.52,-.01,.27],[.53,.09,.28],[.53,.24,.28],[.52,.4,.28],[.5,.5,.27],[.5,.55,.27],[.5,.63,.27]],[[.2,.19],[.26,.25],[.25,.24],[.16,.155],[.06,.06],[.052,.052],[.1,.09]],c,18);
+   for(let k=0;k<9;k++){const e=k*TAU/9;rod([.52+.17*cos(e),.38,.28+.165*sin(e)],[.5+.05*cos(e),.53,.27+.05*sin(e)],.011,d,5)}tube([[.5,.515,.27],[.5,.55,.27]],[[.068,.068],[.066,.066]],shine,12);
+   carvedHead(0,1.83,.035,1.34,c,.3,k=>{
+    // Shaved head with the long lock, and a drooping moustache.
+    tube([[.02,.142,.03],[.06,.15,.05],[.104,.1,.05],[.118,.03,.04]],[[.026,.02],[.024,.018],[.02,.016],[.007,.007]],d,8);
+    for(const s of [-1,1])tube([[0,-.038,.122],[s*.036,-.046,.112],[s*.062,-.085,.09],[s*.066,-.13,.076]],[[.014,.012],[.017,.014],[.013,.011],[.004,.004]],d,8)
+   })
+  }))
+ }),turn);
+ solid(x,z,1.5,1,2.4,turn)
+}
+
+// Small lettering low on a few walls.
 let tagIndex=0;
 function streetTag(){
  const i=tagIndex++,str=['ДІМ','ЛІТО','ТИША','ТУТ','ВІТЕР','СНИ','ХВИЛЯ','ТЕПЛО','САД','ДАЛІ','ЛОВИ'][i%11];
- const c=['f6c153','e87b68','88c5c6','f4dcb0'][i%4];
- object(local(.42,.79,-2.43,0,PI,(i%3-1)*.118),()=>{
-  const w=str.length*.401;
-  tri([-w/2-.17,-.13,0],[w/2+.223,-.04,0],[-w/2-.42,.32,0],jade);
-  sign(str,.031,0,.018,.41,ink,.92);sign(str,0,.048,.042,.41,c,.92);
-  for(let n=0;n<3;n++){
-    let x=w*.5+.121+n*.104;
-    tri([x,.16,.041],[x+.068,.21,.041],[x+.15,.35+.122*sin(i+n),.041],ink)
-  }
+ const c=['f6c153','e87b68','88c5c6','f4dcb0'][i%4],shade=['b4602f','8e3b4d','2f6470','6b5a8a'][i%4];
+ object(local(.42,.79,-2.34,0,PI,(i%3-1)*.07),()=>{
+  const a=picture(),h=46,w=textWidth('grot',str,8)*h/200;
+  a.fill('2d4a55',`M${-w/2-20} 14C${-w*.2} 32 ${w*.2} 30 ${w/2+24} 8L${w/2+14} -${h+6}C${w*.1} -${h+18} ${-w*.3} -${h+2} ${-w/2-12} -${h+12}Z`);
+  for(const [u,k] of [[4,shade],[0,c]])a.text(k,'grot',str,u,u,h,{gap:8});
+  a.pen(c,4,`M${-w/2} 11C${-w*.1} 20 ${w*.3} 15 ${w/2+6} 5`,2)
  })
 }
-const wallArt=[];
-// The frame is 4.46 by 8 design units. Vector layers are flat triangles,
-// so the phone, WebGL and software renderers share exactly the same art.
-// Give the picture a taller wall without stretching the painted figures.
-function paintedEnd(w,h,side,id){
- const margin=(flatHeight(h)-h)*.5;
- object(local(0,margin,0),()=>mural(w,h,side,id))
+const wallArt=[],brickEnds=[];
+// Garden shapes shared by the paintings. Every one is built from curves.
+function brush(a){
+ const g={
+  leaf(c,d,x,y,ang,len,w){
+   a.put(x,y,ang,1,()=>{
+    a.fill(c,`M0 0C${len*.22} ${-w} ${len*.66} ${-w} ${len} 0C${len*.66} ${-w*.08} ${len*.3} ${w*.1} 0 0Z`);
+    a.fill(d,`M0 0C${len*.3} ${w*.1} ${len*.66} ${-w*.08} ${len} 0C${len*.7} ${w*.92} ${len*.24} ${w} 0 0Z`)
+   })
+  },
+  // One stroke of a loaded round brush, the way Petrykivka flowers are made.
+  drop(c,x,y,ang,len,w,bend=0){
+   a.put(x,y,ang,1,()=>a.fill(c,`M0 0C${len*.3} ${-w*.7+bend*.4} ${len*.78} ${-w+bend} ${len} ${bend}C${len*.86} ${w+bend} ${len*.3} ${w*.7+bend*.4} 0 0Z`))
+  },
+  rose(x,y,r,[deep,mid,light,pale]){
+   a.disk(deep,x,y,r*.93);
+   for(const [k,n,R] of [[0,6,1.04],[1,5,.8],[2,4,.56],[3,3,.35]])for(let i=0;i<n;i++)a.put(x,y,i*TAU/n+k*.71,1,()=>{
+    const q=r*R;
+    a.fill([mid,light][(i+k)%2],`M${q*.1} ${-q*.6}C${q*.5} ${-q*.94} ${q*1.02} ${-q*.62} ${q} 0C${q*1.02} ${q*.62} ${q*.5} ${q*.94} ${q*.1} ${q*.6}Z`);
+    a.pen(k<2?pale:light,q*.12,`M${q*.46} ${-q*.74}C${q*.97} ${-q*.56} ${q*1.03} ${q*.4} ${q*.62} ${q*.68}`,1);
+    a.pen(deep,q*.075,`M${q*.2} ${-q*.5}C${q*.62} ${-q*.42} ${q*.7} ${q*.2} ${q*.42} ${q*.5}`,1)
+   });
+   a.disk(deep,x,y,r*.13);a.pen(pale,r*.06,`M${x-r*.13} ${y}C${x-r*.12} ${y-r*.16} ${x+r*.12} ${y-r*.16} ${x+r*.12} ${y+r*.02}`,1)
+  },
+  sunflower(x,y,r,tilt=0){
+   for(let q=0;q<2;q++)for(let i=0;i<17;i++)a.put(x,y,(i+q*.5)*TAU/17+tilt,1,()=>{
+    const L=r*(q?.94:1.1)*(1+.07*sin(i*5)),w=r*.17;
+    a.fill(q?(i%2?'ffc93f':'f9b52d'):'d98a24',`M${r*.3} 0C${L*.42} ${-w*1.5} ${L*.8} ${-w} ${L} 0C${L*.8} ${w} ${L*.42} ${w*1.5} ${r*.3} 0Z`);
+    if(q)a.pen('d98a24',r*.03,`M${r*.42} 0L${L*.84} 0`,2)
+   });
+   a.disk('4a2a26',x,y,r*.46);a.disk('6d3f2b',x,y,r*.38);
+   for(let i=2;i<46;i++){const t=i*2.39996,q=r*.053*sqrt(i);a.disk(i<14?'a8763c':i%3?'3c2222':'c08a45',x+q*cos(t),y+q*sin(t),r*.027,r*.027,0,5)}
+  },
+  poppy(x,y,r,ang=0){
+   a.put(x,y,ang,1,()=>{
+    a.fill('b7302c',`M0 ${r*.5}C${-r*.9} ${r*.5} ${-r*1.24} ${-r*.36} ${-r*.66} ${-r*.76}C${-r*.3} ${-r} ${r*.3} ${-r} ${r*.66} ${-r*.76}C${r*1.24} ${-r*.36} ${r*.9} ${r*.5} 0 ${r*.5}Z`);
+    a.fill('e2473a',`M${-r*.1} ${r*.62}C${-r*.98} ${r*.66} ${-r*1.22} ${-r*.1} ${-r*.94} ${-r*.36}C${-r*.66} ${-r*.5} ${-r*.2} ${-r*.1} ${-r*.1} ${r*.62}Z`);
+    a.fill('ee5c46',`M${r*.1} ${r*.62}C${r*.98} ${r*.66} ${r*1.22} ${-r*.1} ${r*.94} ${-r*.36}C${r*.66} ${-r*.5} ${r*.2} ${-r*.1} ${r*.1} ${r*.62}Z`);
+    a.fill('f47a5b',`M0 ${r*.72}C${-r*.62} ${r*.7} ${-r*.66} ${r*.1} ${-r*.34} ${-r*.02}C${-r*.1} ${-r*.1} ${r*.1} ${-r*.1} ${r*.34} ${-r*.02}C${r*.66} ${r*.1} ${r*.62} ${r*.7} 0 ${r*.72}Z`);
+    a.disk('2f2430',0,-r*.12,r*.2,r*.15);for(let i=0;i<9;i++)a.disk('2f2430',r*.33*cos(i*TAU/9),-r*.13+r*.25*sin(i*TAU/9),r*.036,r*.036,0,5);
+    a.disk('9fb36a',0,-r*.13,r*.1,r*.07)
+   })
+  },
+  ear(x,y,ang,len,c='f0c25a',d='c98d34'){
+   a.put(x,y,ang,1,()=>{
+    for(let i=0;i<7;i++)for(const s of [-1,1])g.drop(i%2?c:d,len*(.1+i*.12),0,s*.42,len*.24,len*.055,-s*len*.02);
+    g.drop(c,len*.9,0,0,len*.24,len*.055);
+    for(let i=0;i<4;i++)a.pen(d,len*.014,`M${len*(.5+i*.14)} 0L${len*(1.05+i*.12)} ${len*(i%2?.16:-.16)}`,2)
+   })
+  },
+  swallow(x,y,k,ang=0,mirror=1){
+   a.put(x,y,ang,k*mirror,()=>{
+    a.fill('1f3049','M-6 4C-40 -18 -78 -30 -128 -26C-92 -16 -66 2 -44 22C-24 34 -8 30 2 22Z');
+    a.fill('2c4668','M2 2C6 -40 34 -80 76 -104C60 -66 56 -36 46 -8C38 8 22 14 6 12Z');
+    a.fill('24395a','M58 -6C46 -20 20 -16 -8 6C-34 24 -58 34 -92 60C-66 54 -56 54 -50 56C-60 72 -74 86 -96 104C-60 92 -34 70 -14 46C18 40 46 24 58 -6Z');
+    a.fill('f7ead2','M50 6C34 26 10 38 -12 42C-2 28 18 14 50 6Z');
+    a.fill('c4492f','M60 -4C58 6 50 12 40 13C40 4 46 -6 60 -4Z');
+    a.fill('1f3049','M56 -8L72 -3L57 1Z');a.disk('f7ead2',50,-7,2.2)
+   },k)
+  },
+  cloud(c,x,y,k){a.put(x,y,0,k,()=>a.fill(c,'M-90 20C-116 18 -112 -10 -86 -10C-84 -40 -44 -46 -32 -26C-20 -54 30 -54 36 -22C56 -38 84 -22 78 -4C106 -6 108 20 84 20Z'))},
+  star(c,x,y,r){for(const t of [0,PI/2])a.put(x,y,t,1,()=>a.fill(c,`M${-r} 0Q0 ${-r*.12} ${r} 0Q0 ${r*.12} ${-r} 0Z`))}
+ };
+ return g
 }
-function mural(w,h,side,id){
+// The picture is 446 wide. `v` is its height, `sky` and `soil` carry the
+// background on when the wall is taller, and `lift` says which end gets more.
+const paintings={
+ // Sunflowers against a steppe evening.
+ 1:{v:960,sky:'f6b45f',soil:'2e5a4c',lift:.62,draw(a,g){
+  a.rect('f9c877',0,150,446,300);a.rect('fbdc9a',0,300,446,220);
+  a.disk('fff0c4',318,330,92);a.disk('fff9e3',318,330,72);
+  a.fill('d98d63','M0 470C90 430 150 440 230 462C310 440 380 436 446 452L446 960L0 960Z');
+  a.fill('a86a5b','M0 520C80 486 170 508 250 520C330 500 400 494 446 508L446 960L0 960Z');
+  a.fill('4c7a56','M0 610C120 570 300 584 446 566L446 960L0 960Z');
+  a.fill('3a6850','M0 700C140 660 300 690 446 650L446 960L0 960Z');
+  a.fill('2e5a4c','M0 810C150 770 320 800 446 764L446 960L0 960Z');
+  for(const [x,b,y,r,t] of [[92,118,470,78,.2],[356,322,560,70,.5],[214,206,300,128,0]]){
+   a.pen('2b5b44',19,`M${b} 966C${b-12} ${y+300} ${x+16} ${y+170} ${x} ${y}`,0);
+   a.pen('5c9a5c',6,`M${b-5} 966C${b-17} ${y+300} ${x+10} ${y+170} ${x-5} ${y}`,0);
+   const q=y+r*2.05;
+   g.leaf('6fae62','478a58',x+4,q,.42,r*1.25,r*.44);g.leaf('7dbb68','4f9460',x+4,q+70,PI-.42,r*1.3,r*.46);
+   g.sunflower(x,y,r,t)
+  }
+ }},
+ // Grapes and a glass, for the cellars of the sparkling wine works.
+ 2:{v:960,sky:'3b2a4d',soil:'2a2040',lift:.5,draw(a,g){
+  a.rect('4b335c',0,0,446,520);a.disk('6a4470',224,430,250);a.disk('86567c',224,430,196);a.disk('a96a80',224,430,142);
+  a.pen('6b4b3a',22,'M-10 96C90 40 150 120 236 92C310 68 380 60 460 104',0);a.pen('9a7350',7,'M-10 90C90 34 150 114 236 86C310 62 380 54 460 98',0);
+  for(const [x,y,t,k] of [[90,96,.9,1],[372,86,2.2,1.05],[250,70,1.7,.8]])a.put(x,y,t-1.57,k,()=>{
+   a.fill('3f7c5a','M0 0C-30 -14 -66 -10 -84 14C-70 20 -72 34 -92 44C-70 56 -62 74 -66 100C-44 88 -26 96 -6 134C10 98 32 88 58 98C54 72 62 54 86 44C66 32 66 18 78 8C56 -12 24 -14 0 0Z');
+   a.fill('5fa268','M0 0C-26 -8 -56 -8 -74 14C-54 22 -40 30 -30 48C-20 74 -14 100 -6 128C-2 90 4 40 0 0Z');
+   for(const d of ['M0 4L-6 122','M-2 30L-62 16','M-3 52L-52 84','M0 30L62 14','M-1 52L46 82'])a.pen('a9cf86',4,d,2)
+  });
+  a.pen('6b4b3a',10,'M224 100C232 130 222 150 224 180',0);
+  const rows=[5,6,5,4,3,2,1];let n=0;
+  rows.forEach((k,j)=>{for(let i=0;i<k;i++){
+   const x=224+(i-(k-1)/2)*46+4*sin(n*3),y=196+j*41,c=[['4c2352','7c3f7b','b983b4'],['5a2a5e','93508a','cf9cc4'],['3f1e49','6d366f','a873a5']][n++%3];
+   a.disk(c[0],x,y,27);a.disk(c[1],x-3,y-3,22);a.pen(c[2],7,`M${x-14} ${y+2}C${x-15} ${y-11} ${x-7} ${y-17} ${x+3} ${y-16}`,1);a.disk('f2dff0',x-9,y-10,3.4)
+  }});
+  a.fill('d9a441','M150 640C150 760 176 806 214 818L214 900C190 904 168 912 164 926L284 926C280 912 258 904 234 900L234 818C272 806 298 760 298 640Z');
+  a.fill('f7d879','M162 660C164 756 186 796 224 802C262 796 284 756 286 660C246 676 204 650 162 660Z');
+  a.fill('fbe9ad','M162 660C164 690 166 706 172 724C184 716 188 690 186 658C176 656 168 658 162 660Z');
+  a.pen('fff6d6',8,'M176 654C174 720 186 770 208 790',1);a.pen('fff6d6',5,'M290 646C292 700 286 738 276 760',1);
+  for(let i=0;i<22;i++)a.disk('fffdf0',224+44*sin(i*2.7),786-i*6.2,2+i%3*1.4,2+i%3*1.4,0,7);
+  for(let i=0;i<13;i++)a.disk('f7d879',224+(70+i*4)*sin(i*2.1),636-i*9,2.4+i%3,2.4+i%3,0,7);
+  g.ear&&0
+ }},
+ // Swallows over the river at dusk.
+ 3:{v:960,sky:'2f5b7c',soil:'1f3f58',lift:.55,draw(a,g){
+  a.rect('4a7f98',0,130,446,150);a.rect('79a9ab',0,250,446,130);a.rect('f0c9a0',0,360,446,110);a.rect('f3a97b',0,440,446,90);
+  a.disk('fff1cf',150,470,70);
+  for(const [c,x,y,k] of [['8fbcbc',90,200,.9],['a9cbc2',350,270,1.15],['f8dcb4',300,400,.95]])g.cloud(c,x,y,k);
+  a.fill('5b6b87','M0 520C70 470 120 500 170 488C250 462 330 486 446 460L446 700L0 700Z');
+  a.fill('3e5674','M0 566C90 530 190 556 270 534C340 520 400 530 446 520L446 720L0 720Z');
+  a.fill('2c6b83','M0 640C140 620 300 640 446 622L446 960L0 960Z');
+  a.fill('f3c79c','M112 636C140 632 170 632 196 636C184 700 214 760 176 830C150 890 170 930 150 960L108 960C130 890 92 840 118 770C130 720 104 690 112 636Z');
+  for(let i=0;i<13;i++){const y=664+i*23,w=60+40*abs(sin(i*2));a.pen(i%2?'5b9fa9':'22546d',7,`M${(i*97)%360-10} ${y}q${w*.5} -8 ${w} 0t${w} 0`,1)}
+  for(let i=0;i<11;i++){const x=300+i*15,h=130+60*abs(sin(i*2.3));a.pen('16303f',5,`M${x} 966C${x-4} ${900-h*.4} ${x+10*sin(i)} ${900-h*.8} ${x+22*sin(i*1.7)} ${900-h}`,2);if(i%2)a.pen('5d3b2e',13,`M${x+20*sin(i*1.7)} ${900-h}l${6*sin(i)} 44`,1)}
+  g.swallow(240,186,1.35,-.3);g.swallow(120,330,1,.18,-1);g.swallow(330,350,.72,-.5);g.swallow(196,470,.5,.1,-1)
+ }},
+ // A cat keeps an eye on the roofs of the old town.
+ 4:{v:960,sky:'1f2f55',soil:'2a2440',lift:.7,draw(a,g){
+  a.rect('29406b',0,230,446,200);a.rect('3a5a80',0,400,446,170);a.rect('5b7f94',0,540,446,140);
+  a.disk('47668f',300,240,150);a.disk('f8e3b0',300,240,112);a.disk('fff3cf',290,232,96);for(const [x,y,r] of [[256,206,16],[320,262,22],[276,284,11],[338,196,12]])a.disk('f3d99a',x,y,r);
+  for(const [x,y,r] of [[60,80,9],[130,150,6],[40,260,7],[180,50,7],[410,70,8],[90,360,5],[420,420,6],[20,460,5]])g.star('fff3cf',x,y,r*1.7);
+  for(let i=0;i<5;i++){
+   const x=-20+i*104,y=640+34*sin(i*2.1),w=112,c=['6d4a63','8a5a5f','574466','a06a5b','5f4a6b'][i];
+   a.rect(c,x,y,w,340);a.fill(['b4523f','8e3f45','c66a45','9b4540','b85a42'][i],`M${x-12} ${y+4}L${x+w/2} ${y-62}L${x+w+12} ${y+4}Z`);a.fill(tint(c,.78),`M${x-12} ${y+4}L${x+w+12} ${y+4}L${x+w} ${y+18}L${x} ${y+18}Z`);
+   a.rect('54364a',x+w*.68,y-66,20,44);a.rect('7a5060',x+w*.68-4,y-72,28,10);
+   for(let q=0;q<6;q++){const u=x+18+(q%2)*46,v=y+44+floor(q/2)*88,on=(i*3+q)%3;a.rect('3a2b45',u-4,v-4,36,52);a.rect(on?'ffd27a':'48608a',u,v,28,44);a.rect('3a2b45',u+12.5,v,3,44);a.rect('3a2b45',u,v+18,28,3)}
+  }
+  a.fill('151b33','M176 604C150 604 136 580 142 552C120 520 118 470 142 428C134 402 134 372 146 340C152 356 162 368 176 374C190 370 206 370 220 374C234 366 244 354 250 338C264 370 262 404 252 430C284 476 288 540 270 588C300 600 330 594 344 566C356 540 344 516 326 520C314 524 312 538 320 546C300 548 292 520 312 504C340 486 376 516 370 562C362 612 312 632 262 620C232 622 200 620 176 604Z');
+  a.fill('26304f','M152 552C134 516 136 470 156 436C150 480 158 530 184 580C190 594 176 600 168 596C156 588 150 572 152 552Z');
+  for(const s of [-1,1])a.put(198+s*26,408,0,s,()=>{a.fill('ffd257','M-16 2C-8 -14 10 -14 18 -4C10 10 -8 12 -16 2Z');a.fill('151b33','M1 -10C6 -4 6 4 1 9C-4 4 -4 -4 1 -10Z')},1);
+  a.fill('e88a86','M190 432L206 432L198 441Z');a.pen('e9d9d0',2.4,'M186 440C160 436 140 438 118 446',2);a.pen('e9d9d0',2.4,'M186 446C162 448 146 454 128 466',2);a.pen('e9d9d0',2.4,'M210 440C236 436 256 438 278 446',2);a.pen('e9d9d0',2.4,'M210 446C234 448 250 454 268 466',2);
+  a.pen('8a93b8',4,'M150 346C146 368 146 384 150 398',1)
+ }},
+ // «Поміж літер», after the 2021 wall by Yan Ptushko on Levanevskoho, 117.
+ 5:{v:960,bare:true,lift:.6,draw(a,g){
+  const plum='5d2850',slate='333d49',steel='7f93a6',ash='56636f',lime='86c440',yolk='f2cf47',amber='ee9a2f',teal='43c4c1',pink='ef9cc0',rust='e2572f';
+  a.fill(steel,'M20 250L128 236L132 520L20 540Z');a.fill(slate,'M36 300C80 292 108 268 120 226L176 240L150 900L36 884Z');
+  a.fill(ash,'M286 60L402 88L420 700L300 690Z');a.fill(slate,'M356 74L402 88L412 420L352 380Z');a.fill(steel,'M280 190C350 170 392 220 388 300C384 380 330 420 286 400Z');
+  a.fill(yolk,'M104 26L322 36L326 250L108 240Z');a.fill(lime,'M108 60C150 20 208 30 236 74C214 120 150 150 108 132Z');a.fill('dbe04e','M208 80L322 92L324 210L220 230Z');
+  a.fill(lime,'M96 190L176 214C160 262 126 288 92 290Z');
+  a.fill(amber,'M196 226L330 216C366 300 356 420 300 500L190 460Z');a.fill(yolk,'M226 236L322 230C344 300 330 372 296 420L226 400Z');
+  a.fill(teal,'M150 300C190 284 220 312 224 360L214 470L146 452Z');a.fill('a8326e','M70 470C78 410 110 372 150 352L160 512C122 520 90 504 70 470Z');
+  a.fill(rust,'M152 252L186 258L182 520L148 500Z');
+  a.fill(teal,'M136 520L324 500L330 838L140 862Z');a.fill(lime,'M170 500C232 470 300 480 318 540C288 600 214 610 176 588Z');a.fill('c9d63f','M156 590L240 580L236 690L150 700Z');a.fill(rust,'M236 560L318 552L322 660L240 668Z');a.fill(pink,'M214 690L326 676L336 800L206 812Z');a.fill('d34a7c','M286 640L352 630L346 740L290 748Z');
+  a.fill('a8327a','M320 640C356 616 396 640 392 690C376 736 332 740 312 706Z');a.fill('b1912f','M330 716L378 700L392 776L336 768Z');
+  a.fill(lime,'M392 470L428 480L436 800L400 790Z');a.fill(yolk,'M362 120L392 128L398 260L366 246Z');
+  a.fill(amber,'M66 690C92 730 86 760 72 792C76 852 112 888 176 902L66 900Z');
+  const letter=(c,y,rot)=>a.put(222,y,rot,1,()=>a.text(plum,'grot',c,0,0,176,{sx:1.16}));
+  letter('T',214,.03);letter('R',414,-.02);letter('U',618,.02);letter('E',822,-.01);
+  // The second word crosses the first one at a slant, sprayed in grey.
+  const spray=(ch,x,y,rot,h,c)=>a.put(x,y,rot,1,()=>{
+   a.text(c,'grot',ch,0,0,h,{sx:1.12});
+   for(const [r,k] of [[1,0],[2,1]])for(let i=0;i<34;i++){
+    const t=glyph('grot',ch).mesh,j=(i*7+r*5)*3%t.length,q=j-j%3,u=.2+.6*abs(sin(i*3.1+r)),w=(1-u)*abs(sin(i*5.3)),s=h/200,A=t[q],B=t[q+1],C=t[q+2],W=textWidth('grot',ch)*s*1.12/2;
+    a.disk(k?'20262d':'e9ecec',(A[0]*u+B[0]*w+C[0]*(1-u-w))*s*1.12-W,-(A[1]*u+B[1]*w+C[1]*(1-u-w))*s,1.7+i%3*.6,1.7+i%3*.6,0,5)
+   }
+  });
+  spray('F',158,206,.5,118,'98a2a8');spray('A',214,452,.42,150,slate);spray('K',256,650,.5,138,'8d979d');spray('E',262,892,.2,120,slate);
+  a.fill(plum,'M258 858L330 846C350 884 372 916 396 944L312 938C292 914 272 886 258 858Z');
+  for(let i=0;i<26;i++)a.rect([teal,pink,'f6f3e4',lime,rust][i%5],[96,330,352,120][i%4]+13*(i%3)+(i%2)*5,[176,470,930,540][i%4]+9*floor(i/8)+(i*7)%13,7,7)
+ }},
+ // The salt halls: crystals grow out of the dark and catch a miner's lamp.
+ 6:{v:960,sky:'1c2a44',soil:'16223a',lift:.5,draw(a,g){
+  a.disk('26395a',223,520,330);a.disk('314c70',223,540,256);a.disk('42688a',223,560,186);a.disk('6d9aa9',223,580,118);a.disk('ffe9b4',223,600,56);a.disk('fff8e0',223,600,36);
+  const shard=(x,y,h,w,t,c)=>a.put(x,y,t,1,()=>{
+   a.fill(c[0],`M${-w} 0L${-w*.82} ${-h*.8}L${-w*.1} ${-h}L${-w*.16} 0Z`);a.fill(c[1],`M${-w*.16} 0L${-w*.1} ${-h}L${w*.52} ${-h*.84}L${w*.56} 0Z`);a.fill(c[2],`M${w*.56} 0L${w*.52} ${-h*.84}L${w} ${-h*.7}L${w} 0Z`);
+   a.pen('fdfbf0',w*.09,`M${-w*.14} ${-h*.03}L${-w*.1} ${-h*.97}`,1);a.pen('fdfbf0',w*.05,`M${w*.54} ${-h*.1}L${w*.52} ${-h*.8}`,1)
+  });
+  const cold=['9cc4cf','d7ebe8','6f9fb4'],rose=['dba6a4','f8dccd','b77f8c'],lilac=['a7a2cb','dcd7ec','7f7aae'];
+  for(const [x,y,h,w,t,c] of [[60,40,230,40,3.3,lilac],[200,10,190,34,3.05,cold],[330,24,270,46,2.95,rose],[410,40,170,32,3.4,cold],[120,20,150,26,2.9,rose]])shard(x,y,h,w,t,c);
+  for(const [x,y,h,w,t,c] of [[20,980,420,56,.12,cold],[428,980,470,58,-.12,lilac],[104,980,300,50,.05,rose],[352,980,330,52,-.1,cold],[170,985,210,44,-.08,lilac],[286,985,230,44,.1,rose],[228,990,140,46,0,cold]])shard(x,y,h,w,t,c);
+  a.fill('101a2e','M196 838C192 806 196 778 206 762C200 742 208 722 226 720C244 722 252 742 246 762C258 778 262 806 256 838L244 838L240 902L228 902L226 846L222 902L208 902L206 838Z');a.fill('e6a63a','M203 733C204 708 248 708 250 733C236 728 216 728 203 733Z');a.disk('fff6cf',226,722,8);
+  a.fill('ffeeb8','M226 716L196 610L256 610Z');a.pen('101a2e',9,'M250 780C268 796 274 816 270 838',0);a.pen('9a7350',5,'M272 800L268 906',0);
+  for(let i=0;i<16;i++)g.star('fdf7e2',(i*137)%430+8,250+(i*89)%430,5+i%3*4)
+ }},
+ // The city of roses.
+ 7:{v:960,sky:'f3dcc2',soil:'2f5a4e',lift:.5,draw(a,g){
+  a.rect('f7e6cf',0,140,446,360);a.disk('f1c9a5',226,390,250);a.disk('f8dfbd',226,390,196);
+  for(const [d,w] of [['M226 980C214 800 250 700 214 560C196 480 216 420 224 380',17],['M214 760C150 700 118 640 104 590',12],['M232 720C300 660 334 600 346 540',12],['M224 880C300 850 350 800 366 760',10],['M220 900C150 880 100 840 78 800',10]]){a.pen('2f5a4e',w,d,0);a.pen('5f9a6a',w*.3,d,0)}
+  for(const [x,y,t,l] of [[218,640,-.5,96],[216,690,PI+.5,96],[232,800,.3,92],[214,830,PI-.35,96],[140,690,2.4,74],[300,664,.7,76],[318,836,.8,70],[126,872,2.2,70],[222,500,-.7,78],[212,520,PI+.7,78]])g.leaf('7cb573','3f7f5f',x,y,t,l,l*.32);
+  g.rose(96,566,76,['8e2f4a','cf5a6c','e98489','f8bdb0']);g.rose(350,520,82,['b5562f','ea8a4a','f6b063','fdd79b']);g.rose(224,334,128,['7c1f35','c22f43','e2505a','f7928a']);g.rose(368,748,52,['8e2f4a','d8687a','f093a0','fbc9c2']);g.rose(74,786,50,['b98a2e','ecc04b','f7dc7c','fff0b8']);
+  for(const [x,y,t] of [[150,196,-1.9],[306,190,-1.2],[60,440,-2.2],[404,410,-.9]])a.put(x,y,t,1,()=>{a.pen('3f7f5f',7,'M-70 0C-46 6 -20 4 0 0',0);g.drop('c22f43',-6,0,0,44,17);g.drop('e2505a',-4,3,.12,36,9);g.drop('5f9a6a',-10,0,-.5,30,7);g.drop('5f9a6a',-10,0,.5,30,7)});
+  for(let i=0;i<9;i++)g.drop(i%2?'e98489':'f7b9a2',(i*173)%430+8,60+(i*61)%130,i*1.9,20,8,4)
+ }},
+ // A Petrykivka tree of life.
+ 10:{v:960,sky:'fbf3df',soil:'fbf3df',lift:.5,draw(a,g){
+  const red='c9302c',deep='8c1f2b',gold='eeb23a',leaf='3f8a55',mint='7db46a',blue='2f6fa3',navy='1f3f6b';
+  a.rect(red,0,0,446,10);a.rect(red,0,950,446,10);
+  a.fill(blue,'M150 940C160 890 130 860 140 820C176 800 270 800 306 820C316 860 286 890 296 940Z');a.fill(navy,'M140 820C176 806 270 806 306 820C300 838 146 838 140 820Z');
+  for(let i=0;i<5;i++)g.drop('f3d06a',178+i*23,880,-PI/2+(i-2)*.24,40,8);for(let i=0;i<7;i++)a.disk('fbf3df',166+i*19,908,4,4,0,8);
+  for(const s of [-1,1])a.put(223,0,0,s,()=>{
+   for(const [d,w] of [['M0 822C8 700 6 640 0 560',9],['M2 760C60 740 110 700 124 640',7],['M2 640C70 630 130 560 134 470',7],['M0 520C40 500 80 440 84 370',6],['M60 716C110 716 160 690 178 740',5]])a.pen(leaf,w,d,2);
+   for(const [x,y,t,l] of [[30,752,-.2,56],[72,724,.5,54],[104,686,-.1,52],[34,624,.3,60],[80,594,.7,58],[118,540,.2,56],[26,496,.2,52],[64,440,.6,50],[130,716,1.2,44],[150,700,-.5,40]]){g.drop(mint,x,y,t,l,11,-5);g.drop(leaf,x,y,t+.42,l*.8,9,-4)}
+   const flower=(x,y,r,c,d,n)=>{for(let i=0;i<n;i++)g.drop(i%2?c:d,x,y,i*TAU/n,r,r*.27);for(let i=0;i<n;i++)g.drop(gold,x,y,(i+.5)*TAU/n,r*.56,r*.1);a.disk(deep,x,y,r*.22);a.disk(gold,x,y,r*.12);for(let i=0;i<n;i++)a.disk(gold,x+r*1.13*cos((i+.5)*TAU/n),y+r*1.13*sin((i+.5)*TAU/n),3,3,0,6)};
+   flower(134,452,62,red,'e2553f',12);flower(124,632,44,blue,'5a97bf',10);flower(178,762,30,red,'e8743f',8);
+   for(let i=0;i<7;i++)a.disk([red,'e2553f'][i%2],96+(i%3)*15,342+floor(i/3)*15,8);
+   for(let i=0;i<9;i++)g.drop([mint,leaf][i%2],62+i*13,900-i*7,-1.2+i*.16,38,6,-4)
+  },1);
+  const big=(x,y,r)=>{for(let q=0;q<3;q++)for(let i=0;i<14;i++)g.drop([deep,red,'ef7a4a'][q],x,y,(i+q*.5)*TAU/14,r*[1,.84,.6][q],r*[.24,.19,.13][q]);a.disk(navy,x,y,r*.24);for(let i=0;i<9;i++)a.disk(gold,x+r*.17*cos(i*TAU/9),y+r*.17*sin(i*TAU/9),r*.03,r*.03,0,6);a.disk(gold,x,y,r*.07)};
+  big(223,560,56);big(223,410,104);
+  for(let i=0;i<9;i++)g.drop(i%2?gold:'e8743f',223,300,-PI/2+(i-4)*.26,86-abs(i-4)*8,9);a.disk(red,223,300,13);a.disk(gold,223,300,6);
+  for(const s of [-1,1])a.put(223+s*118,196,0,-s,()=>{
+   a.fill(navy,'M-60 24C-40 -22 10 -34 40 -20C46 -44 74 -44 80 -22L98 -16L80 -8C76 20 40 44 -4 40C-40 60 -84 66 -112 56C-90 48 -72 38 -60 24Z');
+   for(let i=0;i<5;i++)g.drop([red,gold,'5a97bf'][i%3],20,4,PI-.5+i*.24,70-i*5,8,5);a.disk(gold,66,-20,5.5);a.disk(navy,66,-20,2.4);for(let i=0;i<3;i++)g.drop(red,60,-40,-1.9+i*.36,20,4);a.pen(leaf,5,'M96 -15C116 -20 126 -34 128 -50',2);for(let i=0;i<4;i++)g.drop(mint,104+i*7,-18-i*9,-.4-(i%2)*1.6,18,4)
+  },1)
+ }},
+ // A heron in the shallows of the Bakhmutka.
+ 11:{v:960,sky:'f4d9b0',soil:'2c6f80',lift:.5,draw(a,g){
+  a.rect('f7e4c4',0,120,446,260);a.disk('ef8a5e',312,230,104);a.disk('f5a878',312,230,82);
+  for(const [x,y,k] of [[110,130,.9],[372,330,1.1]])g.cloud('fdf3df',x,y,k);
+  a.fill('9dbb9c','M0 430C80 390 170 420 250 400C330 384 400 400 446 390L446 660L0 660Z');a.fill('6a9c86','M0 500C100 462 240 490 446 456L446 700L0 700Z');
+  a.fill('63a9ab','M0 600C160 580 320 604 446 588L446 960L0 960Z');a.fill('478f98','M0 720C160 700 320 730 446 706L446 960L0 960Z');a.fill('2c6f80','M0 850C160 826 320 856 446 836L446 960L0 960Z');
+  a.disk('ef8a5e',312,668,80,16);a.disk('f5a878',312,700,56,9);a.disk('ef8a5e',312,728,66,8);
+  a.pen('d98b3f',9,'M206 640C200 720 212 790 204 868',0);a.pen('d98b3f',9,'M236 640C244 700 226 740 240 790',0);a.pen('d98b3f',6,'M204 866L178 880M204 866L232 878M240 788L262 796',2);
+  a.fill('e9eef0','M150 500C130 430 170 380 176 320C180 270 150 250 150 214C150 176 184 156 214 164C240 170 248 196 236 214C228 204 214 200 206 210C196 226 226 250 226 300C226 350 214 380 236 410C300 430 330 500 372 600C330 600 290 640 236 650C190 650 164 580 150 500Z');
+  a.fill('a9bcc9','M196 440C256 440 304 500 372 600C330 596 280 624 240 612C200 596 188 520 196 440Z');a.fill('6d879d','M226 500C270 510 320 552 372 600C336 600 290 606 256 584C234 566 224 534 226 500Z');
+  for(let i=0;i<5;i++)a.pen('41597a',7,`M${216+i*14} ${470+i*22}C${256+i*14} ${490+i*20} ${300+i*12} ${540+i*12} ${356+i*4} ${598}`,2);
+  a.fill('26324d','M176 184C190 166 216 162 232 176C206 178 190 186 146 178C120 172 110 176 92 166C118 160 150 164 176 184Z');a.fill('e9a23b','M230 184L330 204L234 212C240 204 238 192 230 184Z');a.pen('b8732a',3,'M234 199L322 204',2);a.disk('f7d24f',212,186,6.5);a.disk('1c2436',213,186,3.4);
+  a.pen('8ea3b3',4,'M166 520C156 460 176 400 190 350C200 300 176 270 174 236',1);for(let i=0;i<4;i++)a.pen('ffffff',6,`M${170+i*10} ${510+i*8}C${176+i*8} ${550+i*10} ${188+i*8} ${590+i*6} ${214+i*8} ${632}`,2);
+  for(let i=0;i<13;i++){const y=680+i*21;a.pen(i%2?'a7d3cc':'dff0e4',5,`M${(i*83)%330} ${y}q30 -7 60 0t60 0`,1)}
+  for(let i=0;i<17;i++){const l=i<9,x=l?i*11-4:350+(i-9)*13,h=230+130*abs(sin(i*2.3)),t=(l?1:-1)*(10+16*abs(sin(i)));a.pen(i%2?'2c5a4b':'4b8560',7,`M${x} 966C${x} ${880-h*.4} ${x+t*.4} ${880-h*.7} ${x+t} ${880-h}`,2);if(i%3===1)a.pen('7a4a34',15,`M${x+t} ${872-h}l${t*.2} -56`,1)}
+ }},
+ // Poppies in ripe wheat.
+ 21:{v:960,sky:'7fc4c6',soil:'7a4a2a',lift:.6,draw(a,g){
+  a.rect('a5d8cf',0,160,446,180);a.rect('d8ecd2',0,300,446,160);for(const [x,y,k] of [[120,130,1.1],[340,220,1],[230,330,.7]])g.cloud('f7f7e8',x,y,k);
+  a.fill('6fa07c','M0 420C120 380 250 420 446 380L446 960L0 960Z');a.fill('e6b04a','M0 470C140 440 300 470 446 436L446 960L0 960Z');a.fill('c98d34','M0 640C140 610 300 650 446 610L446 960L0 960Z');a.fill('9a6630','M0 800C140 770 300 810 446 770L446 960L0 960Z');
+  for(let i=0;i<21;i++){const x=(i*61)%446,y=470+(i*47)%230;a.pen('b57d2f',4,`M${x+8} 966C${x+6} ${y+260} ${x-6} ${y+140} ${x} ${y+60}`,0);g.ear(x,y+66,-PI/2+.22*sin(i*2),84)}
+  for(const [x,y,r,b,t] of [[120,520,58,150,-.15],[330,470,66,300,.14],[224,650,78,220,0],[74,760,50,90,-.2],[376,740,56,356,.2]]){a.pen('3f7a4c',7,`M${b} 966C${b+14} ${y+200} ${x-12} ${y+120} ${x} ${y+r*.5}`,0);g.leaf('6fae62','3f7a4c',(x+b)/2,y+r*2.2,-.6,r*.9,r*.2);g.poppy(x,y,r,t)}
+  a.pen('3f7a4c',5,'M196 966C190 840 170 700 186 560C190 530 206 520 214 534',0);g.drop('6f9a5a',214,528,1.4,34,13);
+  for(const [x,y,k] of [[250,250,1],[90,300,.8]])a.put(x,y,-.3,k,()=>{a.fill('f3a13b','M0 0C10 -40 52 -46 50 -18C48 0 20 6 0 0Z');a.fill('ffd27a','M0 0C-14 -36 -50 -36 -46 -12C-42 4 -16 8 0 0Z');a.fill('dd7f2c','M0 2C16 8 34 22 24 34C10 40 0 20 0 2Z');a.fill('f3a13b','M0 2C-12 10 -28 24 -20 34C-8 38 0 20 0 2Z');a.pen('4a2a26',5,'M2 -14L-2 26',1)})
+ }},
+};
+// The two family walls at Chaikovskoho 105 and 107, redrawn from photographs
+// of the 2020 originals: a mother lifting her daughter, a father with his son.
+const flesh={base:'f2b68f',light:'fcd3b0',shade:'d58a66',deep:'9c5443',lip:'c8574f',rose:'ec9379'};
+// A head in profile, looking right. The skull is 200 tall, the origin is by the ear.
+function profile(a,s,{eye='shut',child=false}={}){
+ a.fill(s.base,'M34 -94C66 -90 82 -62 82 -36C82 -27 78 -20 79 -13C83 2 95 16 104 30C107 37 101 42 91 43C87 45 86 49 88 52C95 56 97 61 92 65L86 67C93 70 94 77 88 81C83 85 84 90 85 97C85 111 71 119 54 118C34 116 18 108 6 94C-14 84 -26 50 -28 16C-30 -30 -8 -88 34 -94Z');
+ a.fill(s.shade,'M84 102C82 112 69 119 54 118C34 116 18 108 6 94C-8 86 -18 66 -23 42C-6 74 18 98 44 104C60 108 74 107 84 102Z');
+ a.fill(s.light,'M52 -74C68 -66 76 -50 76 -34C75 -24 72 -16 73 -8C77 6 88 18 95 29C82 24 70 8 64 -8C60 -22 66 -50 52 -74Z');
+ a.disk(s.rose,46,38,child?20:15,child?15:10,.2);
+ a.fill(s.lip,'M91 53C95 57 97 61 92 65L74 66C78 60 84 55 91 53Z');a.fill(s.rose,'M92 65C94 70 94 76 88 80C80 80 76 72 74 66Z');a.pen(s.deep,2.6,'M94 64C86 66 78 66 68 63',2);
+ a.pen(s.deep,3,'M92 42C86 44 82 40 83 34',1);
+ if(eye==='shut'){a.pen('4a2a2c',4.4,'M46 -6C54 3 66 3 75 -5',1);for(const d of ['M50 -1L46 6','M57 2L55 10','M65 2L66 10','M72 -1L76 6'])a.pen('4a2a2c',2.4,d,2)}
+ else{a.fill('fffaf0','M48 -8C56 -17 70 -17 76 -9C70 -2 56 0 48 -8Z');a.disk('3b2a2c',67,-9,6,7);a.disk('ffffff',69,-11,1.8);a.pen('4a2a2c',4.2,'M45 -8C54 -19 70 -19 78 -10',1)}
+ a.pen('5b3833',child?4:5.5,'M42 -30C52 -39 66 -39 77 -31',1);
+ a.pen(s.shade,2.6,'M80 -14C76 -8 74 0 75 8',1)
+}
+function leafCrown(a,g,points,colours,size){
+ points.forEach(([x,y,t],i)=>{for(const s of [-1,1])g.leaf(colours[0],colours[1],x,y,t+s*(.62+.12*(i%2)),size*(1+.12*sin(i*3)),size*.3)})
+}
+paintings[19]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.6,draw(a,g){
+ const s=flesh,hair=['5c3427','7c4a33','a06a45','3f231f'];
+ for(const [c,y,h] of [['63c2d2',120,260],['7fced6',330,240],['9fdadb',540,220],['bfe4df',740,220],['dbe7e2',930,240],['efe0dc',1140,370]])a.rect(c,0,y,446,h);
+ for(let i=0;i<58;i++){const r=2+3.4*abs(sin(i*7.7));a.disk('f7fbf6',(i*167)%446,20+(i*i*31)%1060,r,r,0,8)}
+ // Ribbons of the wreath lift behind her like a wing.
+ for(let i=0;i<9;i++)a.pen(i%2?'f9f5ee':'e4e9e6',20-i,`M${104-i*3} ${560+i*18}C${58-i*5} ${620+i*26} ${22-i*2} ${700+i*30} ${-14+i*5} ${800+i*44}`,3);
+ // The daughter, held up high.
+ const kid={...s,base:'f7c19c',light:'ffdcbd',shade:'dc9573'};
+ a.pen(kid.shade,40,'M396 500C420 540 424 570 414 612',0);a.fill(kid.shade,'M396 604C420 596 440 604 442 622C440 638 414 640 392 632C384 622 386 610 396 604Z');
+ a.fill('efe6d8','M286 330C300 306 350 300 384 318C420 340 430 380 424 424L300 432C276 400 272 356 286 330Z');a.fill('d7cbbd','M384 318C420 340 430 380 424 424L372 430C392 396 396 350 384 318Z');
+ a.fill('f8efdf','M282 424C320 412 392 408 428 420C446 462 448 500 440 536C400 556 320 560 276 540C268 500 270 460 282 424Z');
+ for(let i=0;i<7;i++)a.pen(i%2?'c9605a':'e39a8c',9,`M${296+i*20} 424C${292+i*22} 466 ${286+i*24} 506 ${286+i*23} ${544+4*sin(i)}`,0);a.pen('c9605a',9,'M284 426C326 414 392 410 428 421',0);a.fill('e2d0c2','M276 540C320 560 400 556 440 536L441 548C400 570 320 574 275 552Z');
+ a.pen(kid.base,44,'M326 540C322 590 330 620 324 664',0);a.pen(kid.light,12,'M314 546C312 590 318 620 314 656',1);a.fill(kid.base,'M302 650C324 640 346 650 346 668C342 684 306 692 280 684C270 672 284 658 302 650Z');a.pen(kid.shade,3,'M282 684C304 688 326 686 342 676',1);for(let i=0;i<4;i++)a.pen(kid.shade,2.4,`M${282+i*8} ${670+i}l-3 9`,1);
+ a.fill(kid.shade,'M314 292L356 292L352 336C340 346 322 346 312 334Z');
+ a.put(322,232,-.2,-.74,()=>profile(a,kid,{eye:'shut',child:true}),.74);
+ a.put(326,230,-.36,1,()=>a.put(-330,-226,0,1,()=>{
+ a.fill(hair[3],'M286 150C310 112 376 110 402 156C420 196 408 250 384 288C366 300 346 296 344 276C352 250 346 226 340 206C322 196 300 190 280 192C270 176 274 162 286 150Z');
+ a.fill(hair[0],'M292 152C318 124 366 126 388 160C402 196 392 238 372 268C376 230 366 200 350 184C330 176 306 176 286 180C282 170 284 160 292 152Z');for(const d of ['M300 156C330 140 364 150 380 190','M296 168C330 160 356 176 366 220','M392 190C398 226 390 256 374 282'])a.pen(hair[1],5,d,1);
+ leafCrown(a,g,[[280,168,2.9],[302,146,-.5],[330,134,-.2],[360,138,.3],[386,158,.8]],['86bd72','4f8f5c'],36);
+ g.rose(300,152,17,['b9455c','e67a88','f5a6ab','ffd7d2']);g.rose(332,138,13,['b9455c','f2949d','f8b9ba','ffe1dc'])
+ }));
+ // Her far arm, then the mother's back and dress.
+ a.pen(s.shade,40,'M250 780C300 770 332 720 330 640C330 600 334 570 340 540',0);
+ a.fill('ead9c6','M96 760C130 716 196 700 240 716C276 734 290 780 284 840C280 900 268 940 270 990C300 1160 344 1320 380 1520L-20 1520C10 1300 60 1140 92 990C84 920 76 800 96 760Z');
+ a.fill('d5bda9','M96 760C116 734 140 720 164 712C138 780 132 880 146 984C120 1160 70 1330 40 1520L-20 1520C10 1300 60 1140 92 990C84 920 76 800 96 760Z');
+ a.fill('f7ebda','M206 990C232 1150 268 1330 280 1520L330 1520C308 1330 276 1160 252 990Z');
+ for(const [d,w] of [['M166 1010C160 1160 130 1340 108 1520',11],['M196 1010C204 1170 196 1350 190 1520',8],['M232 1010C262 1170 300 1350 318 1520',7],['M118 1010C96 1130 50 1330 22 1500',8],['M150 770C140 830 142 900 152 960',6],['M262 770C268 830 262 900 250 950',6]])a.pen('bd9f8d',w,d,1);
+ a.fill('b9596a','M90 966C140 984 220 984 271 966L272 1004C220 1022 140 1022 88 1004Z');a.fill('8f3f55','M88 992C140 1012 220 1012 272 992L272 1004C220 1022 140 1022 88 1004Z');a.pen('d98592',4,'M96 974C142 990 220 990 266 974',1);
+ a.pen('8f3f55',13,'M112 1006C96 1070 66 1120 60 1200',2);a.pen('b9596a',13,'M126 1010C126 1080 104 1150 112 1236',2);
+ // Neck, head and the long hair.
+ a.fill(s.shade,'M132 640L214 640C212 680 222 704 244 720C214 752 150 752 118 734C136 708 136 676 132 640Z');a.fill(s.base,'M176 668L214 656C212 686 222 706 244 720C226 738 200 744 176 742C186 716 184 690 176 668Z');
+ a.put(172,560,-.26,.98,()=>profile(a,s));
+ a.fill(hair[0],'M232 470C206 440 140 430 98 462C52 500 46 566 58 620C70 690 48 760 40 830C34 890 54 940 40 1000C76 992 100 950 116 900C140 836 134 770 146 716C158 672 176 640 172 600C160 570 168 530 190 512C212 500 238 496 232 470Z');
+ a.fill(hair[3],'M58 620C70 690 48 760 40 830C34 890 54 940 40 1000C60 994 76 976 88 952C74 900 96 820 98 760C100 700 78 660 76 610Z');
+ for(const [c,w,d] of [[hair[1],13,'M214 466C160 446 100 480 92 550C84 640 112 700 96 780C86 850 92 900 74 960'],[hair[2],6,'M206 474C160 462 118 490 108 550C98 640 128 700 112 780'],[hair[1],10,'M200 496C156 500 134 540 134 590C136 660 134 700 124 780C116 840 108 880 92 920'],[hair[2],5,'M186 506C160 520 148 552 150 596C152 640 142 690 134 740'],[hair[2],5,'M84 560C78 640 88 700 72 780C64 840 66 890 56 960']])a.pen(c,w,d,1);
+ leafCrown(a,g,[[236,474,.35],[214,452,-.25],[184,438,-.5],[152,438,-.1+PI],[122,450,PI-.4],[94,474,PI-.8],[74,508,PI-1.1]],['fdfbf4','d3dedb'],52);
+ for(const [x,y,r] of [[222,462,9],[168,436,10],[108,460,9],[80,494,8]]){for(let i=0;i<5;i++)g.drop('fffdf6',x,y,i*TAU/5,r*1.9,r*.6);a.disk('eec05a',x,y,r*.5)}
+ // The little hands reach for her mother's face.
+ a.pen(kid.shade,30,'M306 356C290 400 288 432 296 470',0);a.pen(kid.base,34,'M318 352C286 384 262 430 260 486',0);a.pen(kid.light,8,'M300 368C276 396 256 440 252 480',1);
+ a.fill(kid.base,'M242 482C246 468 270 468 278 482C284 496 278 514 264 522C256 528 250 520 252 512C244 514 238 504 242 482Z');for(const d of ['M262 500C262 508 260 514 256 518','M254 494C252 502 250 508 250 512'])a.pen(kid.shade,2.6,d,1);
+ a.fill('f8efe2','M286 336C300 322 330 326 338 346C336 372 316 392 296 396C282 386 276 354 286 336Z');a.pen('d7cbbd',4,'M296 395C314 390 332 374 338 350',1);
+ // The near arm: shoulder, elbow and the hand on the little one's back.
+ a.fill('ead9c6','M196 742C240 716 292 724 330 744C350 758 346 800 320 810C280 826 220 830 196 806C182 784 184 758 196 742Z');a.pen('bd9f8d',6,'M206 806C250 822 292 818 322 806',1);a.fill('f7ebda','M214 744C250 728 296 734 324 750C290 750 250 752 214 770Z');
+ a.fill(s.base,'M318 746C352 742 372 724 378 690C384 640 372 590 364 548L412 540C424 600 436 660 430 716C424 772 382 806 322 808C346 792 342 764 318 746Z');a.fill(s.shade,'M412 540C424 600 436 660 430 716C424 772 382 806 322 808C330 802 334 796 336 790C380 786 408 756 412 712C416 660 404 600 396 543Z');a.pen(s.light,8,'M374 560C384 610 392 660 386 700',1);
+ a.fill(s.base,'M360 556C346 536 334 516 336 498C350 494 360 506 368 514C358 492 352 470 364 462C376 464 382 484 388 500C386 480 388 462 400 460C410 468 410 488 410 504C416 490 424 482 432 488C434 510 424 536 414 552C398 566 374 568 360 556Z');for(const d of ['M368 514C372 522 376 530 378 538','M388 500C390 512 392 522 392 532','M410 504C408 516 406 524 404 532'])a.pen(s.shade,3.2,d,1)
+}};
+paintings[20]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.6,draw(a,g){
+ const s={...flesh,base:'eaa27a',light:'f9c7a0',shade:'c97a58',deep:'8d4a3b'},kid={...flesh,base:'f7c19c',light:'ffdcbd',shade:'dc9573'};
+ for(const [c,y,h] of [['63c2d2',120,260],['7fced6',330,240],['9fdadb',540,220],['bfe4df',740,220],['dbe7e2',930,240],['efe0dc',1140,370]])a.rect(c,0,y,446,h);
+ for(let i=0;i<54;i++){const r=2+3.4*abs(sin(i*5.9));a.disk('f7fbf6',(i*191)%446,30+(i*i*37)%1040,r,r,0,8)}
+ // A toy aeroplane in the boy's hand.
+ a.put(332,96,-.32,1.18,()=>{a.fill('d8453b','M-70 4C-60 -14 20 -20 52 -8C64 -2 64 8 52 12C20 20 -52 16 -70 4Z');a.fill('a92f33','M-70 4C-40 14 20 14 58 6C56 10 54 12 52 12C20 20 -52 16 -70 4Z');a.fill('fff3dc','M-14 2C-8 34 10 58 34 64L44 58C32 38 26 18 24 2Z');a.fill('f3d6a8','M-10 -10C-4 -34 8 -48 26 -54L34 -50C26 -34 22 -20 20 -12Z');a.fill('fff3dc','M-68 0L-84 -34L-66 -36L-46 -8Z');a.fill('9fd6e2','M10 -14C16 -26 34 -24 38 -11Z');a.disk('eec05a',62,2,7);a.pen('eec05a',7,'M62 -26C66 -10 66 14 62 30',1)},1.18);
+ // The boy.
+ a.pen(kid.base,38,'M300 352C330 306 352 250 340 186',0);a.pen(kid.light,9,'M296 340C322 300 340 252 332 196',1);a.fill(kid.base,'M318 190C312 166 320 146 334 142C350 140 366 150 368 166C366 184 358 198 346 206C334 206 324 202 318 190Z');for(const d of ['M334 160C342 156 352 158 358 164','M332 172C342 168 352 170 358 176'])a.pen(kid.shade,3,d,1);
+ a.fill('2f6fa8','M120 430C130 384 176 362 222 362C268 362 306 380 318 424C330 480 320 610 312 688L132 688C122 610 112 480 120 430Z');a.fill('245788','M120 430C128 398 148 380 172 370C150 440 156 600 172 688L132 688C122 610 112 480 120 430Z');a.fill('4b93c4','M250 366C284 372 310 390 318 424C324 452 324 480 322 506C300 460 280 410 250 366Z');
+ for(let i=0;i<5;i++)a.pen('e8f1ee',9,`M${123-min(i,3)*1.5} ${452+i*38}C170 ${470+i*38} 270 ${470+i*38} ${321+i} ${448+i*38}`,0);
+ a.fill('2f6fa8','M270 376C296 350 318 330 330 318L352 356C340 380 318 408 296 420Z');a.pen('245788',5,'M352 356C342 378 322 402 300 416',1);
+ a.fill(kid.shade,'M190 320L250 320L254 372C236 388 206 388 186 372Z');
+ a.disk(kid.base,220,262,66,74);a.fill(kid.shade,'M160 292C170 326 196 338 220 337C250 336 276 318 283 284C270 310 246 322 220 322C194 322 172 310 160 292Z');for(const e of [-1,1])a.disk(kid.base,220+e*66,268,12,17);a.pen(kid.shade,3,'M288 260C292 268 290 276 286 280',1);
+ a.fill('6b3f2a','M152 262C140 200 170 168 222 166C276 166 306 200 290 262C286 240 276 226 262 218C240 226 200 226 176 216C162 226 156 244 152 262Z');a.fill('8a5636','M164 214C180 186 214 176 246 182C224 190 200 204 186 220C178 216 170 214 164 214Z');for(const d of ['M176 214C184 196 206 184 228 182','M236 220C250 208 268 206 282 220','M222 168C216 154 226 146 238 150'])a.pen('8a5636',6,d,1);
+ for(const e of [-1,1]){a.fill('fffaf0',`M${220+e*27-13} 262C${220+e*27-8} 250 ${220+e*27+8} 250 ${220+e*27+13} 262C${220+e*27+7} 270 ${220+e*27-7} 270 ${220+e*27-13} 262Z`);a.disk('3d2a27',220+e*27+2,260,7,8);a.disk('ffffff',220+e*27+5,257,2.2);a.pen('4a2a2c',4,`M${220+e*27-14} 261C${220+e*27-8} 248 ${220+e*27+8} 248 ${220+e*27+14} 261`,1);a.pen('5b3833',5,`M${220+e*27-14} 243C${220+e*27-4} 236 ${220+e*27+6} 236 ${220+e*27+14} 242`,1);a.disk('f09f86',220+e*40,286,12,8)}
+ a.pen(kid.shade,3.4,'M222 262C226 274 228 280 220 284',1);a.fill('8d2f33','M196 296C210 302 230 302 244 296C240 316 202 318 196 296Z');a.fill('ffffff','M200 298C212 303 230 303 240 298C236 307 206 308 200 298Z');
+ // The father's shoulders and open shirt.
+ a.fill('3f7f9a','M0 1000C6 900 60 842 132 818L314 818C386 842 440 900 446 1000L446 1330C330 1372 116 1372 0 1330Z');a.fill('2f6680','M0 1000C6 920 40 870 84 842C62 960 66 1160 84 1350C50 1346 20 1338 0 1330Z');a.fill('2f6680','M446 1000C440 920 406 870 362 842C384 960 380 1160 362 1350C396 1346 426 1338 446 1330Z');
+ a.fill('d8cdbd','M140 830L306 830C330 960 334 1100 330 1262L116 1262C112 1100 116 960 140 830Z');a.fill('bdae9d','M140 830C116 960 112 1100 116 1262L164 1262C150 1120 150 960 166 840Z');a.fill('ebe2d4','M232 900C258 1010 262 1130 256 1262L296 1262C302 1130 300 1000 276 880Z');
+ a.fill('33506e','M108 1262L338 1262L352 1520L94 1520Z');a.fill('27405a','M108 1262L152 1262C146 1350 150 1440 160 1520L94 1520Z');a.pen('4c7090',7,'M196 1296C190 1370 196 1450 190 1520',1);a.pen('27405a',7,'M226 1290L228 1520',0);a.pen('4c7090',5,'M300 1300C312 1350 316 1440 322 1520',1);a.rect('5a3a2a',108,1248,230,30);a.rect('7a523a',108,1250,230,7);a.rect('d9b35c',204,1244,44,38);a.rect('5a3a2a',212,1252,28,22);a.pen('4c7090',4,'M128 1290C140 1330 170 1336 186 1296',1);a.pen('4c7090',4,'M318 1290C306 1330 276 1336 262 1296',1);
+ for(const [d,w] of [['M186 1010C196 1060 188 1140 196 1236',7],['M226 1080C234 1130 222 1190 230 1240',6],['M296 1010C288 1070 304 1150 296 1236',7],['M136 1150C176 1190 216 1200 256 1196',6],['M318 1120C296 1160 270 1180 240 1184',6]])a.pen('a59584',w,d,1);
+ for(const e of [-1,1])a.put(223,0,0,e,()=>{a.pen('5fa3bb',7,'M92 838C112 960 114 1160 106 1330',1);a.pen('2f6680',6,'M150 1000C170 1090 168 1200 150 1300',1);a.fill('5fa3bb','M52 818L98 838L70 904L40 856Z')},1);
+ a.fill(s.shade,'M176 760L270 760L276 836C256 868 190 868 170 836Z');a.fill(s.base,'M190 780L270 772L276 836C262 852 236 860 214 860C206 832 198 806 190 780Z');
+ // His head, a little tilted, laughing.
+ a.put(223,690,-.1,1.12,()=>{
+  for(const e of [-1,1]){a.disk(s.base,e*76,8,14,22,e*.12);a.pen(s.shade,4,`M${e*80} -4C${e*86} 4 ${e*84} 16 ${e*78} 20`,1)}
+  a.fill(s.base,'M-74 -30C-74 -92 -40 -112 0 -112C40 -112 74 -92 74 -30C76 20 66 60 42 84C26 100 -26 100 -42 84C-66 60 -76 20 -74 -30Z');
+  a.fill(s.shade,'M-74 -10C-72 40 -62 66 -42 84C-26 100 26 100 42 84C62 66 72 40 74 -10C68 34 52 60 30 72C14 80 -14 80 -30 72C-52 60 -68 34 -74 -10Z');
+  a.fill('b9a394','M-70 22C-66 54 -56 72 -42 84C-26 100 26 100 42 84C56 72 66 54 70 22C60 44 46 50 34 44C16 34 -16 34 -34 44C-46 50 -60 44 -70 22Z');
+  a.fill(s.light,'M-30 -84C-10 -94 20 -92 38 -78C20 -70 -12 -70 -30 -84Z');
+  a.fill('8b8f94','M-78 -14C-88 -84 -54 -128 4 -126C58 -124 90 -84 78 -14C72 -34 68 -52 60 -64C40 -74 14 -80 -8 -72C-28 -78 -48 -72 -60 -60C-68 -48 -72 -32 -78 -14Z');for(const d of ['M-66 -58C-58 -92 -32 -112 0 -112','M-30 -76C-20 -98 8 -110 34 -104','M10 -78C24 -94 44 -96 62 -78','M-74 -30C-74 -48 -70 -62 -62 -76'])a.pen('c3c7c8',6,d,1);for(const d of ['M-50 -66C-40 -92 -14 -108 14 -110','M30 -76C44 -86 58 -84 68 -66'])a.pen('5f666e',4,d,1);
+  for(const e of [-1,1]){a.pen('4a2a2c',5,`M${e*48} -8C${e*42} -20 ${e*26} -20 ${e*18} -8`,1);a.pen('6d6460',8,`M${e*52} -32C${e*42} -42 ${e*26} -42 ${e*16} -34`,1);for(const d of [`M${e*54} -8L${e*66} -14`,`M${e*54} -3L${e*66} -2`])a.pen(s.deep,2.6,d,2);a.disk(s.rose,e*42,14,15,9);a.pen(s.deep,3.4,`M${e*24} 20C${e*40} 28 ${e*46} 40 ${e*42} 52`,1)}
+  a.fill(s.light,'M-7 -20C-5 0 -14 14 -12 22C-4 28 6 28 12 22C14 14 5 0 7 -20Z');a.pen(s.deep,3.6,'M-15 18C-10 30 10 30 15 18',1);
+  a.fill('6d2429','M-32 42C-14 48 14 48 32 42C28 72 -28 72 -32 42Z');a.fill('ffffff','M-29 44C-14 49 14 49 29 44C27 56 -27 56 -29 44Z');a.fill('d86a62','M-16 63C-6 58 8 58 16 63C8 68 -8 68 -16 63Z');a.pen(s.deep,3,'M-37 40C-32 43 -30 44 -28 45',1);a.pen(s.deep,3,'M37 40C32 43 30 44 28 45',1)
+ },1.12);
+ // The boy's legs over the shoulders, red trainers and dad's steady hands.
+ for(const e of [-1,1])a.put(223,0,0,e,()=>{
+  a.fill('28506f','M58 812C54 782 82 758 114 760C146 764 158 790 156 822C156 862 150 900 146 930L84 934C86 896 78 858 58 812Z');a.fill('1f3f5a','M138 774C152 784 158 800 156 822C156 862 150 900 146 930L124 932C134 880 142 824 138 774Z');a.pen('4d7f9e',7,'M84 786C104 776 112 830 106 914',1);a.pen('1f3f5a',4,'M66 822C82 812 100 812 112 818',1);a.fill('eef0e8','M82 926L148 922L147 950L83 954Z');
+  a.fill('d33b3a','M80 948L150 944C158 976 160 1000 156 1030C140 1052 96 1056 70 1040C64 1010 72 980 80 948Z');a.fill('a92a31','M136 946L150 944C158 976 160 1000 156 1030C150 1038 142 1044 132 1046C142 1014 142 980 136 946Z');a.fill('fff8ea','M66 1028C94 1050 134 1046 158 1022C164 1036 162 1052 150 1060C120 1076 84 1072 62 1056C58 1046 60 1036 66 1028Z');a.pen('c9beb0',3,'M64 1050C92 1066 130 1062 160 1040',1);for(let i=0;i<4;i++)a.pen('fff8ea',5,`M${88+i} ${962+i*15}L${124+i*2} ${968+i*14}`,1);
+  a.fill('4f93ae','M214 1010C196 940 176 900 146 872L104 916C130 948 150 1000 156 1060Z');a.fill(s.base,'M150 876C120 850 92 838 70 842C54 850 56 868 68 874C50 876 46 894 60 900C48 906 50 922 64 924C58 934 66 944 78 942C104 940 124 934 142 926C156 910 160 890 150 876Z');for(const d of ['M68 874C84 874 98 878 108 886','M60 900C78 898 92 900 104 906','M64 924C80 920 92 920 104 922'])a.pen(s.shade,4,d,1);a.pen(s.light,6,'M84 850C106 854 126 866 140 880',1)
+ },1)
+}};
+// Vertical chains of red brick, as on the nine-storey house in Sybirtseva.
+function brickPattern(a,W,H,c){
+ a.rect(c,0,0,W,22);
+ for(let i=0;i<16;i++)a.rect(i%2?c:tint(c,1.3),i*W/16+3,28,W/16-6,46);
+ const n=5;for(let i=0;i<n;i++){
+  const x=(i+.5)*W/n;
+  for(let y=110;y<H-60;y+=118){a.poly(c,x,y,x+15,y+42,x,y+84,x-15,y+42);a.poly(tint(c,1.42),x,y+20,x+7,y+42,x,y+64,x-7,y+42);a.rect(c,x-3,y+84,6,34)}
+ }
+}
+function paintedEnd(w,h,side,id){
  // Preserve the old scene's seeded paint stream for the surrounding gardens.
  if(id<=18||id===21)for(let j=0;j<21;j++)rand();
- object(local(side*(w*.5+.04),.121,0,0,side*PI/2),()=>object(frame(X,[0,(h-.27)/8,0],Z),()=>{
-   wallArt.push({id,plane:base});
-   let depth=0;
-   const deep='21395b',teal='1c716e',skyBlue='68c1d0',sun='ffbc42',chalk='fff0ce',leaf='84b956',pink='f48374',scarlet='d53847',plum='703552';
-   const rect=(x,y,w,h,c)=>panel(x,y,depth+=.00167,w,h,c);
-   const disk=(x,y,r,c,n=16)=>circle(x,y,depth+=.00167,r,c,n);
-   function shape(c,...pts){
-    const z=depth+=.00167;
-    for(let i=2;i<pts.length-2;i+=2)tri([pts[0],pts[1],z],[pts[i],pts[i+1],z],[pts[i+2],pts[i+3],z],c)
-   }
-   function line(c,d,x,y,u,v){
-    const k=d/(2*Math.hypot(u-x,v-y)),a=k*(y-v),b=k*(u-x);
-    shape(c,x+a,y+b,u+a,v+b,u-a,v-b,x-a,y-b)
-   }
-   function petal(c,x,y,a,h,d){
-    const u=cos(a),v=sin(a);
-    shape(c,x,y,x+u*h*.43-v*d,y+v*h*.43+u*d,x+u*h,y+v*h,x+u*h*.44+v*d,y+v*h*.44-u*d)
-   }
-   function bloom(x,y,r,c,count=11){
-    for(let j=0;j<count;j++)petal(j%2?tint(c,.847):c,x,y,j*TAU/count,r,r*2.43/count);
-    disk(x,y,r*.294,deep,10);disk(x-.055,y+.05,r*.181,sun,9)
-   }
-   function swift(x,y,r,c){
-    shape(c,x,y,x-r,y+r*.51,x-r*.51,y+r*.46,x,y+.15*r);
-    shape(c,x,y,x+r*.91,y+.68*r,x+.33*r,y+.54*r,x,y+.09*r)
-   }
-   function waves(y,c,d=.74){
-    for(let j=0;j<6;j++){
-     const u=-2.221+j*.74;
-     shape(c,u,y,u+.747,y,u+.747,y+d+.19*sin(j*2+1),u,y+d+.19*sin(j*2-1))
-    }
-   }
-   function fish(x,y,s,c){
-    petal(c,x-1.08*s,y,0,2.11*s,.669*s);
-    shape(c,x-.694*s,y,x-1.257*s,y+.521*s,x-1.257*s,y-.52*s);
-    disk(x+s*.56,y+.086*s,s*.104,deep,8);
-    for(let j=0;j<3;j++)line(chalk,.037,x-s*.281+j*.193*s,y-.284*s,x-s*.414+j*.193*s,y+.219*s)
-   }
-   const bg=[0,'275f76','fac57d','366ba2','447e71','d5c4a5','325564','f0a988','468f99','393e62','ffce80','466892','e47253','78b7bc','256968','f6a05e','255864','535483','33628a','78bcc9','69b9d6','2e7371'][id];
-   rect(0,4,4.47,8,bg);
-   if(id===21){
-    for(let j=0;j<3;j++){
-     const x=[-.87,.85,-.31][j],y=[3.04,4.81,6.41][j];
-     line('8ac476',.114,x-.5,0,x,y);
-     for(let k=0;k<4;k++)petal(k%2?'b2d672':'75a753',x-.3,.46+k*.5,k%2?.87:2.29,1.197,.248);
-     for(let k=0;k<13;k++)petal([scarlet,pink,'f35c4a',chalk][k%4],x,y,2.4*k,1.3-k*.077,.48-k*.024);
-     disk(x,y,.13,sun,8)
-    }
-   }else if(id===1||id===8||id===17){
-    const sunflower=id===1,poppy=id===8;
-    disk(.48,5.83,1.69,poppy?'ffbb83':sunflower?'78c7b7':'db8098');
-    for(let j=0;j<(sunflower?1:3);j++){
-     const x=sunflower?0:(j-1)*1.14,y=sunflower?5.32:[3.91,6.24,4.93][j];
-     line(teal,.143,0,0,x,y);
-     for(let k=1;k<5;k++)petal(k%2?leaf:'69a26b',x*k/5,k*y*.167,k%2?.72:2.57,sunflower?2.15:1.02,.321);
-     if(!poppy)bloom(x,y,sunflower?2.12:.974,sunflower?sun:chalk,sunflower?18:9);
-     else{
-      for(let k=0;k<5;k++)disk(x+.413*cos(k*1.256),y+.419*sin(k*1.256),.489,k%2?scarlet:'ef5843',9);
-      disk(x,y,.229,deep,8)
-     }
-    }
-   }else if(id===2||id===11){
-    const coral=id===2;
-    if(coral){
-     // A bunch of grapes, with the stem running down from the top cornice.
-     line(teal,.18,-1.4,7.97,.27,5.95);
-     for(let j=0;j<5;j++)petal(j%2?leaf:teal,-.19,6.53,j*.64+2.58,1.82,.42);
-     for(let j=0;j<4;j++)for(let k=0;k<4-j;k++){
-      const x=(k-1.5+.5*j)*.896,y=4.46-j*.878;
-      disk(x,y,.556,(j+k)%2?plum:deep,11);disk(x-.164,y+.22,.105,'b791c5',7)
-     }
-    }else{
-     disk(.237,5.91,1.7,'fac263');
-     for(let j=0;j<7;j++)waves(j*.61,[teal,skyBlue,'407fa2'][j%3]);
-     fish(.27,4.38,1.38,scarlet);fish(-.709,2.3,.97,chalk);fish(.9,1.08,.77,sun)
-    }
-   }else if(id===3||id===10){
-    const day=id===10;
-    disk(day?-.55:.45,5.88,1.469,day?'f48457':chalk);
-    for(let k=0;k<4;k++)swift(sin(k*8)*.947,6.55-k*1.23,.67+.132*k,day?deep:teal);
-    for(let k=0;k<4;k++)waves(k*.532,[deep,teal,leaf,day?'e89842':skyBlue][k]);
-    if(!day)for(let j=0;j<9;j++)disk(-1.92+j*.42,7.51-.53*sin(j),.058,chalk,5);
-    else for(const x of [-1.49,1.31]){line(deep,.122,x,.127,x,3.6);petal(teal,x,1.03,PI/2,3.36,.448)}
-   }else if(id===4||id===13){
-    const night=id===4;
-    disk(.21,5.93,1.672,night?sun:chalk);
-    for(let j=0;j<6;j++){
-     const x=j*.72-1.82,y=2+1.22*cos(j*2.6);
-     rect(x,y/2,.708,y,j%2?deep:plum);
-     shape(j%2?scarlet:deep,x-.373,y,x,y+.507,x+.38,y);
-     for(let k=0;k<2;k++)rect(x-.155+k*.328,y-.357,.131,.376,chalk)
-    }
-    if(night){
-     // House cat above the rooftops.
-     disk(-.27,3.5,1,deep);
-     shape(deep,-1.16,3.83,-1.19,5.04,-.31,4.21);shape(deep,.638,3.82,.61,5.04,-.264,4.15);
-     for(let s of [-1,1]){
-      petal(sun,-.265+s*.114,3.55,s===1?.19:PI-.19,.611,.178);
-      disk(-.27+s*.415,3.616,.077,deep,7);
-      for(let v of [0,.163])line(chalk,.037,-.26+s*.423,3.156+v,s*1.516,2.917+v)
-     }
-    }else{
-     disk(.1,5.88,1.211,scarlet);
-     shape(scarlet,-.952,5.281,1.155,5.281,.425,4.32,-.23,4.32);
-     petal(sun,.1,7.069,-1.57,2.741,.653);
-     rect(.1,3.882,.58,.458,deep);
-     for(let s of [-1,1])line(deep,.061,.1+s*.284,4.47,.1+s*.201,4)
-    }
-   }else if(id===5){
-    // Interpretation of the 2021 lettering work on Levanevskoho.
-    for(let j=0;j<13;j++){
-     const x=-2.16+j*.32;
-     shape([plum,'e8d113',teal,deep,'ee682d'][j%5],x,.77+(j%4)*.26,x+.38,6.72+sin(j)*.93,x+.447,1.086)
-    }
-    for(let j=0;j<4;j++){
-     let y=6.443-j*1.692;
-     rect(.186,y,1.886,1.529,[sun,deep,scarlet,teal][j]);
-     sign('TRUE'[j],.095,y,depth+=.003,1.163,j===0?deep:milk,1.642);
-     sign('FAKE'[j],-1.41,y-.254,depth+=.003,.69,j%2?pink:deep,1.054)
-    }
-   }else if(id===6||id===18){
-    // Salt crystals, facets in reflected colour.
-    disk(id===6?-.446:.56,5.608,1.659,id===6?pink:'ffc657');
-    for(let j=0;j<6;j++){
-     let x=(j-2.5)*.667,y=2.26+3.14*abs(sin(id+j*.891)),s=sin(j)*.32;
-     shape(j%2?teal:skyBlue,x-.34,.03,x+s-.32,y,x+s,y+.65,x,.03);
-     shape(j%2?milk:'c5cfef',x,.03,x+s,y+.65,x+s+.31,y,x+.322,.03)
-    }
-    for(let j=0;j<5;j++)petal(chalk,-1.938+j*.876,7.35-.662*sin(j),PI/2,.348,.044)
-   }else if(id===7||id===15){
-    const wheel=id===15;
-    disk(0,5,2.021,chalk,26);disk(0,5,1.909,bg,26);
-    if(wheel){
-     for(let k=0;k<12;k++){
-      const x=1.918*cos(k*PI/6),y=5+1.918*sin(k*PI/6);
-      line(chalk,.052,x,y,0,5);rect(x,y,.427,.332,k%2?deep:scarlet)
-     }
-     for(let s of [-1,1])line(deep,.2,0,5,s*1.418,.22);
-     disk(0,5,.352,deep)
-    }else{
-     disk(0,5,1.724,deep);disk(0,5,1.577,chalk);
-     for(let k=0;k<12;k++)disk(1.369*sin(k*PI/6),5+1.369*cos(k*PI/6),.067,deep,5);
-     line(scarlet,.115,0,5,-.82,5.55);line(deep,.1,0,5,1.01,5.726);
-     for(let t=0;t<3;t++)waves(t*.671,[teal,plum,deep][t])
-    }
-   }else if(id===9||id===14){
-    const night=id===9;
-    disk(.386,6,1.503,night?milk:sun);
-    if(night)disk(-.177,6.266,1.476,bg);
-    for(let i=0;i<5;i++){
-     const x=-1.74+.837*i;
-     let y=3.71+1.336*sin(i+id);
-     line(sun,.071,x,0,x+.196,y);
-     for(let k=0;k<5;k++)for(let s of [-1,1])petal(k%2?'ffd987':'ec9845',x+.154,y-1.79+.333*k,1.57-.46*s,.819,.167)
-    }
-   }else if(id===12||id===16){
-    const water=id===16;
-    disk(0,5.72,1.757,water?'f7aa56':chalk);
-    if(water){
-     for(let k=0;k<4;k++)waves(k*.658,[skyBlue,teal,deep,'3e98a1'][k]);
-     shape(scarlet,-1.89,3.3,1.93,3.3,1.22,2.59,-1.22,2.59);
-     rect(0,5.137,.078,3.82,deep);
-     shape(chalk,-.153,6.913,-.158,3.481,-1.73,3.481);shape(milk,.098,6.038,.098,3.47,1.693,3.47)
-    }else{
-     for(let j=0;j<7;j++)disk(-1.64+.449*j,6.48-.164*j,.342-j*.027,deep,9);
-     rect(.63,4.82,.493,1.36,deep);rect(-.54,3.366,1.972,2.907,teal);
-     rect(-.62,4.05,1.144,1.094,chalk);
-     rect(.494,2.871,2.486,1.798,deep);rect(0,1.948,3.957,.324,plum);
-     for(let j=-1;j<2;j++){disk(1.173*j,1.346,.614,deep);disk(1.173*j,1.346,.373,chalk)}
-    }
-   }else familyPainting(id===19,{shape,rect,disk,line,petal,bloom});
- }))
-}
-// The two figures are original illustrations after the subject of the paired
-// murals at 105 and 107 Chaikovskoho. Nothing is sampled from the photographs.
-function familyPainting(mother,{shape,rect,disk,line,petal,bloom}){
- const hair='523647',skin='f6b187',shadow='b95c52',denim='23518c',sun='ffdb78';
- for(let j=0;j<17;j++)disk(-1.98+(j*1.397)%4,4.45+3.29*abs(sin(13*j)),.039+.07*abs(cos(j)),milk,7);
- disk(.045,5.674,1.803,mother?'f9cf8c':'a2e0e3',24);
- const face=(x,y,r,s,kid)=>{
-  disk(x-.08*s,y+.067,r*1.074,hair);
-  disk(x+.039*s,y-.046,r,skin);
-  shape(skin,x+.63*r*s,y+.36*r,x+1.18*r*s,y-.087*r,x+.704*r*s,y-.28*r);
-  disk(x-.56*r*s,y-.14*r,r*.251,shadow,9);
-  petal(hair,x-r*s,y+r*.39,s===1?.24:PI-.24,1.81*r,.53*r);
-  disk(x+.47*r*s,y+.043*r,r*.084,hair,8);
-  line(shadow,.049,x+.46*r*s,y-.47*r,x+.733*r*s,y-.38*r);
-  if(kid)for(let j=0;j<5;j++)disk(x+s*r*(j*.33-.7),y+.72*r+.06*sin(j),r*.367,'874338',9)
- };
- if(mother){
-  // A little girl in a wreath, held up against the sky.
-  shape('e48569',.32,5.86,1.04,5.88,2.11,4.22,.16,4.36);
-  line(white,.35,.56,5.73,1.8,4.38);
-  for(let j=0;j<5;j++)petal(white,.71,5.734,-1.82+j*.292,1.39,.327);
-  line(skin,.22,1.26,4.29,1.91,3.86);line(skin,.21,1.91,3.86,2.07,4.22);
-  face(.627,6.19,.478,-1,true);
-  for(let i=-2;i<=2;i++)bloom(.608+i*.237,6.621-.039*i*i,.201,i%2?'f15c55':white,6);
-  shape(milk,-1.78,0,-1.34,2.89,-.62,3.497,.233,2.68,.81,0);
-  shape('ebb391',-.81,2.96,-.93,4.121,-.32,4.26,-.07,3.18);
-  face(-.686,4.032,.674,1,false);
-  for(let i=0;i<7;i++)petal(i%2?'87464b':hair,-.938-i*.063,4.493-i*.035,-1.43-.068*i,3.69-.206*i,.422);
-  for(let i=-2;i<=1;i++)bloom(-.797+i*.291,4.677-.077*i*i,.232,i%2?sun:white,6);
-  line(skin,.373,-.175,2.781,1.184,3.279);line(skin,.302,1.061,3.177,.72,4.73);
-  disk(.729,4.722,.22,skin);line(skin,.214,.447,5.705,-.251,4.645);disk(-.263,4.623,.156,skin)
- }else{
-  shape('204773',-1.811,0,-1.61,2.526,-.118,3.551,1.491,2.641,2.068,0);
-  shape(denim,-.611,0,-.053,3.129,1.243,2.79,1.863,0);
-  line(skin,.386,-.69,4.334,-1.259,2.28);line(skin,.367,.496,4.362,1.136,2.231);
-  shape('244c98',-1.19,4.11,-.669,5.921,.324,5.917,.893,4.216,.212,3.788);
-  shape('4979c0',-.226,4.268,-.751,5.825,.334,5.752,.871,4.478);
-  line(skin,.277,.282,5.618,1.2,6.273);line(skin,.253,1.135,6.201,1.441,7.349);
-  line(skin,.251,-.617,5.65,-1.494,5.103);line(skin,.232,-1.494,5.103,-1.311,4.504);
-  disk(1.442,7.379,.175,skin);face(-.219,6.261,.563,-1,true);
-  face(.027,3.559,.742,-1,false);
-  for(let s of [-1,1]){
-   line(skin,.411,1.487*s,1.016,1.063*s,2.528);disk(1.064*s,2.547,.249,skin);
-   line('4087a7',.437,1.071*s,1.774,1.226*s,1.569);
-   line('368bad',.548,s*1.082,.11,1.45*s,1.241)
+ const H=flatHeight(h),p=paintings[id];
+ object(local(side*(w*.5+.012),0,0,0,side*PI/2),()=>{
+  if(!p){brickEnds.push({id,plane:base});brickPattern(picture({x:-2.23,y:H-.16}),446,(H-1.5)*100,['b5533f','4f7f95','c98a3a'][id%3]);return}
+  wallArt.push({id,plane:base});
+  // The drawing is never stretched. A taller wall gets more sky and ground.
+  const top=H-.16,room=(H-1.5)*100,k=min(1,room/p.v),spare=room-p.v*k,above=spare*p.lift;
+  const a=picture({x:-2.23,y:top});
+  if(!p.bare){
+   a.rect('efe6d3',-7,-7,460,room+14);a.rect(p.sky,0,0,446,above+p.v*k*.5);a.rect(p.soil,0,above+p.v*k*.5,446,room-above-p.v*k*.5)
   }
-  petal(white,1.47,7.541,.427,.674,.076);petal(white,1.83,7.682,2.66,.386,.095)
- }
+  a.put(446*(1-k)/2,above,0,k,()=>p.draw(a,brush(a)))
+ })
 }
 
 const jettyX=-3.65;
@@ -5711,47 +6301,6 @@ function pond(){
  finish()
 }
 const tealPaint='23616d';
-function jet(){
- // Swept wings, high tailplane, round intake and a faceted aluminium skin.
- const silver='b4c3ca',dark='66859a';
- cyl(0,.224,0,2.038,.289,'aab4ae',16);
- cyl(0,.431,0,1.705,.142,'cdd0be',16);
- for(let s of [-1,1]){
-  const p=(x,y,z)=>[x,y,z*s];
-  quad(p(-1.66,.46,.463),p(.47,.46,.44),p(2.15,4.644,.16),p(1.08,3.582,.233),s>0?'508eb7':'6db9d9');
-  quad(p(-1.66,.46,.463),p(-.93,1.05,.436),p(1.08,3.582,.233),p(2.15,4.644,.16),'56a4bf')
- }
- quad([-1.66,.46,-.463],[-1.66,.46,.463],[2.15,4.644,.16],[2.15,4.644,-.16],'97d2e5');
- quad([.47,.46,-.44],[.47,.46,.44],[2.15,4.644,.16],[2.15,4.644,-.16],'3c759a');
- object(local(0,3.901,0,0,0,.546),()=>{
-  const sections=[[-3.56,.331],[-3.13,.394],[-1.75,.486],[-.56,.562],[1.52,.597],[2.77,.467],[3.124,.419]];
-  for(let i=1;i<sections.length;i++){
-   const [x,r]=sections[i-1],[u,v]=sections[i];
-   rod([x,0,0],[u,0,0],r,i%2?silver:'c5d3d6',12,v,false)
-  }
-  for(let s of [-1,1]){
-   const x=s>0?3.124:-3.56,r=s>0?.419:.331;
-   rod([x,0,0],[x+.069*s,0,0],r,'dbe6df',14);
-   rod([x+.07*s,0,0],[x+.09*s,0,0],r*.814,'26394a',14);
-   let p=(x,y,z)=>[x,y,z*s];
-   const wing=(a,b,c,d,col)=>{
-    quad(a,b,c,d,col);
-    const down=v=>add(v,Y,-.097);
-    quad(...[a,b,c,d].map(down),dark);
-    for(const [u,v] of [[a,b],[b,c],[c,d],[d,a]])quad(u,v,down(v),down(u),silver)
-   };
-   wing(p(1.46,0,.264),p(-1.47,.192,3.21),p(-2.23,.191,3.12),p(-1.19,0,.263),'c9dae0');
-   wing(p(-2.917,1.308,0),p(-3.896,1.237,1.426),p(-4.43,1.236,1.414),p(-3.793,1.296,.043),silver);
-   quad(p(-1.792,.312,.093),p(-3.666,1.98,.081),p(-4.199,1.969,.081),p(-3.31,.181,.094),silver);
-   rod(p(.564,.033,.31),p(-1.903,.24,3.095),.032,dark,4)
-  }
-  quad([-3.666,1.98,.081],[-4.199,1.969,.081],[-4.199,1.969,-.081],[-3.666,1.98,-.081],dark);
-  orb(.854,.511,0,.834,.442,.393,'45647a',12,6);
-  orb(.991,.606,0,.528,.36,.35,'729cae',9,4);
-  rod([1.01,.512,-.396],[1.01,.918,0],.028,silver,5);
-  rod([1.01,.512,.396],[1.01,.918,0],.028,silver,5)
- })
-}
 function friendshipSquare(){
  const {pos,lay,heading,here,localPoint}=southEnd;
  const paving=(i,j)=>['dbceb0','e0d2ba','dacdb6','e4d9c6'][(i*73+j*7+floor(i/5))%4];
@@ -5768,9 +6317,9 @@ function friendshipSquare(){
    lay(-7.02+s*1.629,-3.679,-7.02+s*1.629,3.69,.141,.121,'b57c67');
    lay(-9.511,1.09+s*1.64,-1.8,1.09+s*1.64,.141,.125,'b57c67')
  }
- here(-7.02,1.09,jet,PI-.228);
- solid(...pos(-7.02,1.09),3.38,3.23,1.9,heading(-7.02,1.09,0));
- solid(...pos(-7.02,1.09),2.47,.757,4.58,heading(-7.02,1.09,PI-.228));
+ here(-7.02,1.09,jet,PI+.87);
+ solid(...pos(-7.02,1.09),3.6,3.2,1.2,heading(-7.02,1.09,PI+.87));
+ solid(...pos(-7.02,1.09),2.47,.757,4.58,heading(-7.02,1.09,PI+.87));
  const signLoc=pos(6.12,-4.517);
  shelterStops.push({x:signLoc[0],z:signLoc[1],yaw:heading(6.12,-4.517,PI/2),
    rx:pos(8.71,-4.517)[0],rz:pos(8.71,-4.517)[1],label:'ЗАХІДНИЙ МІКРОРАЙОН'});
@@ -5786,7 +6335,7 @@ function friendshipSquare(){
  // Twin residential slabs. Keep the boulevard open between their end walls.
  for(let s of [-1,1]){
   const a=s*PI/2,[x,z]=pos(s*3.387,10.66),t=heading(s*3.387,10.66,a);
-  apartment(x,z,8.316,11.46,t,s>0?'cec4ab':'dfd2bb',s);
+  apartment(x,z,8.316,11.46,t,s>0?'cec4ab':'dfd2bb',s,s>0?105:107);
   place(x,z,()=>{
    paintedEnd(8.316,11.46,s,s>0?19:20);
    object(local(s*4.269,.646,-1.66,0,s*PI/2),()=>blueEnamel(s>0?'105':'107',.76))
@@ -6760,11 +7309,12 @@ const finds=[
  ['Купецький дім','Вулиця Миру, 58','Блакитний еркер',-20.6,-9,3.5,'a9cbe6','M3 36h34M6 36V14h28v22M6 14l5-7 5 7m13 0V8h5v6M19 17h8v9h-8zM17 29h12M10 19v5m0 6v4M31 19v5M15 36v-5m9 5v-5',[-17.9,-5.4,.85,-.02,7]],
  ['Торговий дім','Абрамовичі, 1912','Сірий ріг із датою',-20.8,7,3.3,'c6c9ce','M4 36h32M6 36V16h24v20M30 36V7h6v29M28 7h10M10 20v5m6-5v5m6-5v5M8 30h20M10 30v6m8-6v6m8-6v6M33 12v4m0 5v5',[-18.2,4.4,.95,-.02,6.6]],
  ['Окружний суд','Садова, 149','Кругле вікно з бірюзою',-33.2,13.9,3.7,'cf8278','M3 36h34M5 36V17h30v19M15 17V5h10v12M16 24a4 4 0 0 0 8 0M20 8a3 3 0 1 1 0 6a3 3 0 1 1 0-6M20 14v12M9 21v5m22-5v5M9 30v4m22-4v4M17 36v-6h6v6',[-32.6,11.2,3.08,-.02,7.2]],
- ['Донецькгеологія','Ріг Миру і Першина','Постать із молотком',-19.9,21.4,4.4,'b3bdca','M5 36V13l9-3v26M14 10q8-5 14 0v26M28 12l7 3v21M3 36h34M17 14v5m6-5v5M17 23v5m6-5v5M8 18v4m0 5v4m24-11v4m0 4v4',[-18.3,14.1,2.25,-.04,7.2]],
+ ['Донецькгеологія','Ріг Миру і Першина','Постать із молотком',-19.9,21.4,4.4,'b3bdca','M5 36V13l9-3v26M14 10q8-5 14 0v26M28 12l7 3v21M3 36h34M17 14v5m6-5v5M17 23v5m6-5v5M8 18v4m0 5v4m24-11v4m0 4v4',[-20.35,27.3,.6,.15,3]],
  ['Храм Усіх Святих','Біля Верхнього парку','Широка золота баня',-40.2,-21.6,4.2,'f3d47a','M4 36h32M7 36V22h26v14M12 22v-5h16v5M12 17q0-9 8-10q8 1 8 10M20 7V2m-2 2h4M17 36v-7a3 3 0 0 1 6 0v7M10 26v5m20-5v5',[-40.2,-19.7,0,-.05,8]],
  ['Благовіщенський храм','Ювілейна, 19','Дзвіниця під золотим шатром',-96.2,-36,4.6,'ead08a','M3 36h34M5 36V20h16v16M8 20v-5h10v5M8 15q0-7 5-8q5 1 5 8M13 7V2m-2 2h4M26 36V22h9v14M25 22l5.500-16 5.500 16M30.500 6V2M10 36v-6a3 3 0 0 1 6 0v6M29 36v-6h3v6',[-95.7,-31.9,.62,-.05,4.9]],
  ['Свято-Миколаївський храм','Забахмутка','Сині стіни за річкою',69.4,14.4,4.8,'8fb2e0','M3 36h34M4 36V24h18v12M8 24v-6h10v6M7 18l6-11 6 11M13 7V3M26 36V16h9v20M27 16v-5h7v5M25 11l5.500-8 5.500 8M7 28v4m12-4v4M11 36v-6h4v6M29 36v-6h3v6',[70,12.7,3.1,-.05,7]],
- ['Цветмет','Східна околиця','Жовті прапори між ялинами',117.6,-17.6,4.4,'f0c85e','M3 36h34M8 36V16h24v20M14 16v-4h12v4M17 12V8h6v4M20 8V3M12 21v4m5-5v6m6-6v6m5-5v4M18 36v-6h4v6M2 36l4-12 4 12m20 0l4-12 4 12',[112.9,-17.6,-1.57,-.02,8.2]]
+ ['Цветмет','Східна околиця','Жовті прапори між ялинами',117.6,-17.6,4.4,'f0c85e','M3 36h34M8 36V16h24v20M14 16v-4h12v4M17 12V8h6v4M20 8V3M12 21v4m5-5v6m6-6v6m5-5v4M18 36v-6h4v6M2 36l4-12 4 12m20 0l4-12 4 12',[112.9,-17.6,-1.57,-.02,8.2]],
+ ['Козак-солевар','Сквер біля ринку','Бронзовий вусань із мішком солі',31.9,13.9,3.6,'c9a57c','M12 37h18M15 36l2-13-3-9q6-5 12 0l-3 9 2 13M20 22v13M20 13a4 4 0 1 0 0-8a4 4 0 0 0 0 8M22 5q4 0 4 5M17 10q3 3 6 0M26 15l5 8M27 26q-1 9 4 9t4-9l-4-3z',[30.3,15.5,-.12,.03,2.7]]
 ];
 finds[9][8]=[...southEnd.look(-2.92,-7.451,-7.02,1.09),.213,6.06];
 const landmarkNotes=[
@@ -6781,7 +7331,8 @@ const landmarkNotes=[
  {at:[-40.2,-22.4],r:4.8,title:'Храм Усіх Святих',text:'Церкву датують 1873 роком. Білі стіни й широку золоту баню видно ще з алеї Верхнього парку. На справжній мапі вона також стоїть на захід від площі.',ref:tripRef,url:tripUrl},
  {at:[-96.4,-36.4],r:5.2,title:'Благовіщенський храм',text:'Храм на заході міста добудували 17 жовтня 2010 року. Він мав 29 метрів заввишки, а іконостас вирізьбили харківські майстри. Поруч стояла дзвіниця.',ref:'Про Благовіщенський храм · Вільне радіо',url:'https://freeradio.com.ua/blahovishchenskyi-khram-u-bakhmuti-znyshchenyi-shcho-pro-noho-vidomo/'},
  {at:[69.2,15.2],r:5.4,title:'Синій храм',text:'Свято-Миколаївський храм стояв у старій частині міста. Дерев’яні стіни, білі наличники, зелені дахи й світлу дзвіницю змодельовано за фотографіями.',ref:'Про Свято-Миколаївський храм · Вільне радіо',url:'https://freeradio.com.ua/iak-vyhliadaie-sviato-mykolaivskyi-khram-u-bakhmuti-pislia-pozhezhi-foto-video/'},
- {at:[118.4,-17.6],r:5.2,title:'Цветмет',text:'Завод кольорових металів у місті називали просто Цветмет. Алею з ялинами, жовті прапори й табло над входом видно на осінній фотографії Дмитра Балховітіна.',ref:'Осінній Бахмут · Бахмут IN.UA',url:'https://bahmut.in.ua/osinnij-bahmut-dobirku-fotografij-arhitektury-dovoyennogo-mista/'}
+ {at:[118.4,-17.6],r:5.2,title:'Цветмет',text:'Завод кольорових металів у місті називали просто Цветмет. Алею з ялинами, жовті прапори й табло над входом видно на осінній фотографії Дмитра Балховітіна.',ref:'Осінній Бахмут · Бахмут IN.UA',url:'https://bahmut.in.ua/osinnij-bahmut-dobirku-fotografij-arhitektury-dovoyennogo-mista/'},
+ {at:[31.6,13.6],r:4.2,title:'Козак-солевар',text:'Двометрову бронзову постать відлив скульптор Володимир Райченко. У вересні 2018 року її поставили на бульварі Металургів, без постаменту, просто на бруківці. Мішок у руці нагадує про сіль, з якої починалося місто. У мініатюрі козак стоїть у сквері біля ринку.',ref:'Образ скульптури козака · Бахмут IN.UA',url:'https://bahmut.in.ua/novosti/v-artemovske/2203-obraz-skulpturi-kozaka-uzgodzhuvala-mistobudivna-rada'}
 ].map(({at:[x,z],...n})=>({p:normal(x,z),...n}));
 const letters=[
  {who:'reader',to:'Пану з газетою',hint:'Лава біля фонтана на площі Свободи.',text:'«Тату, буду о шостій. Морозива не купуй, я вже доросла. Ліна».',reply:'Доросла вона… Куплю два. Дякую!'},
@@ -7004,7 +7555,7 @@ function walkMap(){
 function destinations(){
  const details=['Палац культури','Залізничний вокзал','Колесо огляду','Торгова','Набережна','За Палацом культури','Біля колій','Велика Покровська, 87','Крамниці та аптека','«Далівія» · Соборна, 30','Дитячий майданчик','Ремонт у кварталі','Маки й соняшники','Ювілейна, 10','Миру, 53 · Топталівка','Поворот з Незалежності','Піщаний берег за залізницею','Літак · Чайковського й Корсунського','Чайковського, 105 і 107','Леваневського, 117'];
  openPanel('БАХМУТ   /   2021','Куди підемо?',walkMap()+'<div class="stops">'+stops.map(([name],i)=>
-  '<button data-stop="'+i+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+name+'<small>'+details[i]+'</small></span><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>').join('')+'</div><p class="scaleNote">Відстані скорочено. Зупинки й крамниці розташовано приблизно. Мурали у місцях 19 і 20 створено за мотивами реальних робіт. Решту малюнків вигадано.</p>');
+  '<button data-stop="'+i+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+name+'<small>'+details[i]+'</small></span><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>').join('')+'</div><p class="scaleNote">Відстані скорочено. Зупинки й крамниці розташовано приблизно. Вивіски перемальовано за фотографіями, частину крамниць перенесено. Мурали у місцях 19 і 20 створено за мотивами реальних робіт. Решту малюнків вигадано.</p>');
  dialog.scrollTop=0
 }
 $('#places').onclick=destinations;$('#mail').onclick=$('#album').onclick=openAlbum;
@@ -7024,7 +7575,7 @@ function openPanel(k,title,content){
 }
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні веди пальцем зліва для руху, справа для огляду. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять чотири зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні веди пальцем зліва для руху, справа для огляду. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
 $('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p><hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;
@@ -7546,5 +8097,404 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+
+<!--
+Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting - - in part or in whole - - any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
+
+<!--
+Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name "Lobster".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting - - in part or in whole - - any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+
+<!--
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
 
 -->

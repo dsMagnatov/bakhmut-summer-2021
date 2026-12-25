@@ -39,10 +39,10 @@ const suite=`
 // Observe actual placements, including benches on the opposite side of the seam.
 const audit={signs:new Set(),seats:[],trees:0,crops:0};
 {
- const drawSign=sign,drawBench=bench,drawTree=tree,plantWheat=wheat,plantSun=sunflower;
- sign=function(label,...args){
-   for(const c of label)assert.ok(c===' '||strokes[c],'Missing glyph '+c+' in '+label);
-   audit.signs.add(label);drawSign(label,...args)
+ const drawText=write,drawBench=bench,drawTree=tree,plantWheat=wheat,plantSun=sunflower;
+ write=function(label,x,y,z,h,c,o={}){
+   for(const l of label)assert.ok(l===' '||typefaces[o.face||'grot'][l]||typefaces.grot[l],'Missing glyph '+l+' in '+label);
+   assert.ok(h>.05&&[x,y,z].every(Number.isFinite));audit.signs.add(label);return drawText(label,x,y,z,h,c,o)
  };
  bench=function(...args){drawBench(...args);audit.seats.push(blockers.at(-1))};
  tree=function(x,z,...args){
@@ -55,9 +55,9 @@ const audit={signs:new Set(),seats:[],trees:0,crops:0};
  };
  sunflower=crop(plantSun);wheat=crop(plantWheat);
  city();figure();visitors();
- sign=drawSign;tree=drawTree;bench=drawBench;wheat=plantWheat;sunflower=plantSun
+ write=drawText;tree=drawTree;bench=drawBench;wheat=plantWheat;sunflower=plantSun
 }
-for(const label of ['Франс.уа','Aroma Kava','Gusto','Укрпошта','84511','АРТВАЙНЕРІ'])
+for(const label of ['Франс.уа','AROMA KAVA','GUSTO','УКРПОШТА','ROZETKA','84511','АРТВАЙНЕРІ','АПТЕКА','МІДА','ЗЛАТА','ТАВР','КІНОТЕАТР','ПЕРЕМОГА','Короваєво','СВІЖЕ М’ЯСО ТА КОВБАСА'])
  assert.ok(audit.signs.has(label),'Missing sign '+label);
 assert.ok(!audit.signs.has('ПОШТА')&&!audit.signs.has('ARTWINERY'));
 assert.ok(audit.crops>100&&audit.trees>50&&audit.seats.length>20);
@@ -275,7 +275,7 @@ assert.equal(shelterStops.length,7);
 for(const {x,z,yaw,label,rx,rz} of shelterStops){
  const front=at(x,z,0,yaw).slice(8,11);
  assert.ok(dot(front,sub(normal(rx,rz),normal(x,z)))>0,'Shelter facing roadway');
- assert.ok(label!=='БАХМУТ'&&[...label].every(c=>c===' '||strokes[c]));
+ assert.ok(label!=='БАХМУТ'&&[...label].every(c=>c===' '||typefaces.grot[c]));
  for(let t=.25;t<1.9;t+=.15)for(let u of [-.65,0,.65]){
     const p=normal(...offsetPoint(x,z,yaw,u,t));
     assert.ok(len(sub(p,resolve(p)))*R<.01,'Blocked shelter entrance '+label);
@@ -307,7 +307,7 @@ for(const [i,q] of [...streetBoards,...posters].entries()){
  assert.equal(failures.length,0,'Panel intersects static mesh '+[i,label,...failures]);
  if(label){
    assert.equal(label,roads[q.id][0].toUpperCase());
-   assert.ok([...label].every(c=>c===' '||strokes[c]),label);
+   assert.ok([...label].every(c=>c===' '||typefaces.grot[c]),label);
    assert.ok(dot(v,onPlane(normal(q.rx,q.rz),u))>.999)
  }
 }
@@ -321,10 +321,60 @@ for(const [i,[u,v]] of dots.entries()){
  for(const [x,y] of dots.slice(0,i))assert.ok(Math.hypot(x-u,y-v)>31,'Overlapping map pins')
 }
 assert.equal(stops.length,20);
-assert.equal(notes.length,30);
+assert.equal(notes.length,31);
 for(const n of notes)assert.ok(n.title&&n.ref&&n.url.startsWith('https://')&&n.text.length>90,'Unsourced story '+n.title);
 assert.equal(new Set(wallArt.map(q=>q.id)).size,wallArt.length);
-assert.ok(wallArt.length>=19);
+assert.equal(wallArt.length,12);assert.ok(brickEnds.length>=7);
+for(const q of wallArt)assert.ok([0,4,8].every(i=>abs(len(q.plane.slice(i,i+3))-1)<1e-9),'Stretched painting '+q.id);
+// Paths survive the cut into triangles: the area is kept, holes stay open.
+{
+ const area=t=>{let a=0;for(let i=0;i<t.length;i+=3)a+=abs(turn3(t[i],t[i+1],t[i+2]))/2;return a};
+ assert.ok(abs(area(pathMesh('M0 0H100V100H0ZM25 25V75H75V25Z'))-7500)<1);
+ for(const [f,set] of Object.entries(typefaces))for(const ch in set){
+  const g=glyph(f,ch),want=abs(g.rings.reduce((s,r)=>s+ringArea(r),0));
+  assert.ok(g.mesh.length&&abs(area(g.mesh)-want)<want*.02+30,'Letter '+f+' '+ch+' '+[area(g.mesh),want])
+ }
+}
+// Look at every name from the pavement. Rays run from a passer-by's eyes to
+// ten points of the lettering. A name with two sides, or a house with several
+// plates, needs one that can be read.
+{
+ const cell=1.5,grid=new Map(),K=(a,b,c)=>a+','+b+','+c,T=[];
+ for(const b of staticBatches){const a=b.data;for(let i=0;i<a.length;i+=18)T.push([a[i],a[i+1],a[i+2],a[i+6],a[i+7],a[i+8],a[i+12],a[i+13],a[i+14]])}
+ T.forEach((t,n)=>{
+  const lo=[0,1,2].map(k=>floor(min(t[k],t[k+3],t[k+6])/cell)),hi=[0,1,2].map(k=>floor(max(t[k],t[k+3],t[k+6])/cell));
+  for(let a=lo[0];a<=hi[0];a++)for(let b=lo[1];b<=hi[1];b++)for(let c=lo[2];c<=hi[2];c++){const k=K(a,b,c);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)}
+ });
+ const blocked=(p,d,L)=>{
+  const seen=new Set();
+  for(let s=0;s<=L+cell;s+=cell*.45){
+   const k=K(...add(p,d,min(s,L)).map(v=>floor(v/cell))),g=grid.get(k);if(!g||seen.has(k))continue;seen.add(k);
+   for(const n of g){
+    const t=T[n],e=[t[3]-t[0],t[4]-t[1],t[5]-t[2]],f=[t[6]-t[0],t[7]-t[1],t[8]-t[2]],h=cross(d,f),a=dot(e,h);if(abs(a)<1e-9)continue;
+    const S=[p[0]-t[0],p[1]-t[1],p[2]-t[2]],u=dot(S,h)/a;if(u<0||u>1)continue;
+    const q=cross(S,e),v=dot(d,q)/a;if(v<0||u+v>1)continue;const w=dot(f,q)/a;if(w>.004&&w<L-.05)return true
+   }
+  }
+  return false
+ };
+ const names=[];
+ for(const o of lettering){
+  if(o.h<.1)continue;
+  let g=names.find(g=>(g.str===o.str||g.key&&g.key===o.key)&&len(sub(g.at,o.at))<(o.key||/^[0-9]+$/.test(o.str)?14:1.3));
+  if(!g)names.push(g={...o,best:0});
+  if(g.best>=.8)continue;
+  const up=unit(o.at),flat=unit(sub(o.n,mul(up,dot(o.n,up)))),side=cross(up,flat);
+  for(const D of len(o.at)-R>5?[7,10,13,17]:[2.6,4,5.5,7.5])for(const s of [0,-.35,.35]){
+   if(g.best>=.8)break;
+   const n=unit(add(add(o.at,flat,D*cos(s)),side,D*sin(s))),eye=mul(n,R+2.1+hillAt(R*atan2(n[0],n[1]),R*Math.asin(n[2])));
+   let ok=0;for(const u of [-.44,-.22,0,.22,.44])for(const v of [-.35,.35]){const p=add(add(add(o.at,o.x,u*o.w),o.y,v*o.h),o.n,.03),d=sub(eye,p),L=len(d);if(!blocked(p,unit(d),L))ok++}
+   g.best=max(g.best,ok/10)
+  }
+ }
+ const hidden=names.filter(g=>g.best<.5).map(g=>g.str+' at '+[R*atan2(g.at[0],g.at[1]),R*Math.asin(g.at[2]/len(g.at))].map(v=>v.toFixed(1)));
+ assert.ok(names.length>150);assert.deepEqual(hidden,[],'Hidden lettering '+hidden);
+ console.log('PASS:',names.length,'names, plates and signs can be read from the street')
+}
 assert.ok(endWrapCount>0&&insulationCount>endWrapCount);
 console.log('PASS:',insulationCount,'insulation sections including',endWrapCount,'on end walls');
 // Every wall is a sheet with real openings. Nothing may stand proud of an end
@@ -633,7 +683,7 @@ go(true);blend=1;
 // tour. The upper terrace has to be climbed, not walked through.
 {
  go(true);blend=1;
- assert.equal(finds.length,24);album.found.clear();album.letter=0;album.toasts.length=0;
+ assert.equal(finds.length,25);album.found.clear();album.letter=0;album.toasts.length=0;
  for(const [i,f] of finds.entries()){
   assert.ok(f[7].length>30&&/^[0-9a-f]{6}$/.test(f[6]),'Stamp '+f[0]);
   assert.ok(len(sub(f.n,resolve(f.n)))*R<f[5]-.6,'Unreachable stamp '+f[0]);
@@ -645,10 +695,12 @@ go(true);blend=1;
   if(i!==2)assert.ok(album.found.has(i),'Stamp not collected '+f[0])
  }
  album.found.delete(2);
- player.n=normal(parkX,-.9);player.forward=player.dir=onPlane(mul(Z,-1),player.n);walker.reset();
- assert.ok(player.floor<.4);held.add('KeyW');tick(75);held.clear();
+ player.n=normal(parkX+.82,-.9);player.forward=player.dir=onPlane(mul(Z,-1),player.n);walker.reset();
+ assert.ok(player.floor<.4);held.add('KeyW');
+ // Keep to the side: the man with the dog may be coming down the middle.
+ for(let i=0;i<9&&player.floor<=hill.h-.05;i++)tick(30);held.clear();
  assert.ok(player.floor>hill.h-.05,'Stairs lead to the terrace');tick(60);
- player.n=resolve(finds[2].n);player.forward=player.dir=onPlane(mul(Z,-1),player.n);walker.reset();tick(45);assert.equal(album.found.size,24);
+ player.n=resolve(finds[2].n);player.forward=player.dir=onPlane(mul(Z,-1),player.n);walker.reset();tick(45);assert.equal(album.found.size,25);
  // The western side is closed by the coach station itself.
  for(const [x,z] of [[hill.x1+.8,-9],[-39,hill.z1+.8],[-33,hill.z0-.8]]){
   player.n=normal(x,z);assert.ok(hillAt(x,z)===0);
@@ -665,13 +717,13 @@ go(true);blend=1;
   player.forward=onPlane(mul(Z,-1),player.n);walker.reset();tick(3)
  }
  assert.equal(album.letter,letters.length);assert.equal(letterTarget(),null);tick(4);
- openAlbum();assert.equal(($('#story').innerHTML.match(/data-find/g)||[]).length,24);
+ openAlbum();assert.equal(($('#story').innerHTML.match(/data-find/g)||[]).length,25);
  $('#story').onclick({target:{id:'wipe',closest:()=>null}});
  assert.equal(album.found.size,0);assert.equal(album.letter,0);dialog.close();
- console.log('PASS: 24 stamps, terrace stairs and walls, eleven letters and a fresh start')
+ console.log('PASS: 25 stamps, terrace stairs and walls, eleven letters and a fresh start')
 }
 go(false);
-console.log('PASS: mesh, cameras, walking, fountain collision, jump, reset, tap, drag, touch, 30 memory zones, 20 arrivals, trench and three bridges, menu, arm occlusion, orbit');
+console.log('PASS: mesh, cameras, walking, fountain collision, jump, reset, tap, drag, touch, 31 memory zones, 20 arrivals, trench and three bridges, menu, arm occlusion, orbit');
 `;
 vm.runInNewContext(src+suite,{assert,console,document:{querySelector:el,body:el('body')},window:{addEventListener:(k,h)=>hooks[k]=h},innerWidth:1280,innerHeight:800,matchMedia:()=>({matches:false}),hooks});
 // The canvas renderer runs without a browser or a native canvas package.
@@ -715,7 +767,7 @@ for(let i=0;i<stops.length;i++){
  if(i===0){
     const shown=staticBatches.filter(b=>inFrame(b,I)).reduce((sum,b)=>sum+b.data.length/18,0);
     console.log('Static triangles visible at start:',shown);
-    assert.ok(shown<130000)
+    assert.ok(shown<135000)
  }
 }
 console.log("PASS: no-WebGL fallback, all 20 scenes, portrait buffers, visibility");

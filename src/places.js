@@ -1,48 +1,3 @@
-// Sign lettering in the same world space as the buildings. The grid is 4 by 6.
-// Stroke pairs are connected in order. Spaces lift the pen.
-const strokes={
- M:'0600234046',O:'103041453616050110',V:'002640',
- // Separate small letters keep shop names legible at street level.
- р:'08023243453606',а:'0232434616051434',н:'0206 0444 4246',с:'421203051646',
- у:'02043545 42463718',к:'0206 420446',п:'06024246',о:'123243453616050312',
- ш:'02064642 2226',т:'0242 2226',r:'0602 04133242',o:'123243453616050312',
- m:'06021422344246 2226',a:'0232434616051434',v:'022642',u:'020516364542 4546',
- s:'4212031434453606',t:'20253646 0242',
-
- Ж:"002340 2306 2346 2026",F:'060040 0333',K:'0006 400346',Ю:'0006 0323 2040462620',Щ:'00054540 2025 3546',
- A:'062046 1434',R:'06003041423303 2346',T:'0040 2026',W:'0006234640',I:'0040 2026 0646',
- N:'06004640',E:'40000646 0333',Y:'002340 2326',
- А:'062046 1434', Б:'4000063645443303',В:'0600304142320303 033344453606',Г:'060040',
- Д:'15103035 0545 0506 4546',Е:'40000646 0333', Є:'401001051646 0333',З:'003041423344453606 1333',
- И:'00064046',І:'1030 2026 1636',Ї:'1030 2026 1636',Й:'01064146 1030',К:'0006 400346',Л:'06104046',
- М:'0600234046',Н:'0006 4046 0343',О:'103041453616050110',П:'06004046',Р:'06003041423303',С:'401001051646',
- Т:'0040 2026',У:'001343 40453606',Ф:'2026 114145150511',Х:'0046 4006', Ц:'0006363040 3646',
- Ч:'00023343 4046',Ш:'00064640 2026',Ь:'00063645443303',Я:'46401001021343 2306',
- '4':'300444 3036','9':'003041453606 040331','G':'4010010516464323','U':'000516364540','S':'40100102134344453606',
- '6':'40100105163645443303','3':'003041423323 33444606','5':'4000033344453606','.':'2526',
- '8':'1030414233030110 03334445360603','-':'0343','1':'022026 1030 0646','2':'01103041420646','0':'103041453616050110','7':'004016'
-};
-function sign(str,x,y,z,height,c,w=.88){
- const s=height/6;
- for(let i=0;i<str.length;i++){
-  const ox=x+((i-(str.length-1)/2)*6.5-2)*s*w;
-  for(const run of (strokes[str[i]]||'').split(' ')){
-   let old;
-   for(let j=0;j<run.length;j+=2){
-    let a=[ox+Number(run[j])*w*s,y+(3-Number(run[j+1]))*s,z];
-    if(old){
-      // Diagonals join the uprights inside the letter. A full square
-      // extension at both ends would leave spikes on И, К and М.
-      const dir=unit(sub(a,old)),perp=mul(cross(Z,dir),s*.54);
-      const cap=s*(dir[0] && dir[1] ? .056 : .51);
-      const b=add(old,dir,-cap),e=add(a,dir,cap);
-      quad(add(b,perp),add(e,perp),sub(e,perp),sub(b,perp),c)
-    }
-    old=a
-   }
-  }
- }
-}
 function arched(x,y,z,w,h,trim=milk,c=glass){
  const r=w/2,top=y+h-r;
  function shape(d,b,dep,col){
@@ -86,7 +41,7 @@ function railPoint(x,z){
 }
 function station(){
  finish();
- const start=staticBatches.length,from=blockers.length;
+ const start=staticBatches.length,from=blockers.length,names=lettering.length;
  stationModel();
  for(let s of [-1,1]){
    planter(stationX+4.69*s,5.224,-.3*s,'d9585a',1.79);
@@ -101,9 +56,10 @@ function station(){
  for(const b of blockers.slice(from)){
    b.n=railTurn(b.n);b.right=railTurn(b.right);b.back=railTurn(b.back)
  }
+ for(const o of lettering.slice(names))for(const k of ['at','x','y','n'])o[k]=railTurn(o[k])
 }
 function stationModel(){
- const x=stationX,z=-5.6,sand='ddc8a7',slate='4e8278',bronze='a38371';
+ const x=stationX,z=-5.6,sand='c6d0d9',slate='5b7884',bronze='8b9dab';
  patch(x-11.85,x+11.85,-11.9,9.8,.079,'d8cabb',1);
  for(let j=-5;j<=5;j++)patch(x+j*2-.04,x+j*2+.04,-3.3,10,.091,'b6aaa1',.96);
  solid(x,z,6.1,6.4,7.8);
@@ -123,7 +79,7 @@ function stationModel(){
       box(2.77*t,2.8,3.12,.36,5.62,.28,bronze);
       box(1.86*t,2.81,3.12,.38,5.62,.24,milk);
       for(let h of [.31,5.28])box(1.86*t,h,3.2,.64,.28,.4,milk);
-      panel(t*2.37,2.45,3.15,.53,3.21,'b59884');
+      panel(t*2.37,2.45,3.15,.53,3.21,'9db8b4');
      }
      box(0,5.64,3.15,6.39,.27,.57,milk);
      box(0,5.34,3.12,5.97,.105,.37,bronze);
@@ -131,14 +87,18 @@ function stationModel(){
      for(let j=-2;j<=2;j++)panel(j*.52,3.46,3.15,.059,3.12,'e2ddcc');
      for(let h of [2.06,3.45,4.75])panel(0,h,3.16,2.78,.08,milk);
      for(let j of [-1,1]){
-       panel(j*.68,.9,3.15,1.22,1.79,'815141');
+       panel(j*.68,.9,3.15,1.22,1.79,'b5813f');
        panel(j*.68,1.26,3.18,.92,.87,glass);
        box(.17*j,.92,3.23,.06,.34,.08,gold);
      }
      for(let i=0;i<3;i++)box(0,.18-.088*i,3.28+.16*i,3.74+.27*i,.22,.57,stone);
      clockDial(0,6.46,3.16,.547);
-     box(0,2.24,3.43,4.59,.74,.39,'216e77');
-     sign('БАХМУТ',0,2.24,3.637,.527,white,1.13);
+     // Six white voussoirs carry the name over the glass, as on the 2021 front.
+     [...'БАХМУТ'].forEach((l,i)=>{const a=(i-2.5)*.078,r=7.6;object(local(r*sin(a),4.74-r+r*cos(a),3.2,0,0,-a),()=>{
+      const p=(u,v,d)=>[u*(v>0?.292:.262),v*.36,d];
+      quad(p(-1,-1,.2),p(1,-1,.2),p(1,1,.2),p(-1,1,.2),'f4f6f4');for(const s of [-1,1]){quad(p(s,-1,-.1),p(s,1,-.1),p(s,1,.2),p(s,-1,.2),'b9c4cb');quad(p(-1,s,-.1),p(1,s,-.1),p(1,s,.2),p(-1,s,.2),'cfd8dc')}
+      write(l,0,0,.205,.44,'2459a3',{sx:.94,depth:.04,side:'16396f'})
+     })});
    });
  });
  for(const s of [-1,1]){
@@ -200,9 +160,8 @@ function storefront(x,z,label,c,turn=0,name=label,number=''){
   retrace(-2.774,3.803,2.76,3.811,1.923,.017);
   retrace(-2.75,3.583,-1.49,3.57,1.923,.013);
   shopName(name,c);
-  if(number){
-    panel(2.39,2.232,2.102,.57,.406,'36678a');sign(number,2.39,2.238,2.119,.219,white)
-  }
+  // The plate hangs clear of the awning, on the pier beside the window.
+  if(number)addressPlate(0,1.98,2.05,'',number);
   for(let i of [-1,1]){
    panel(1.68*i,1.29,1.97,1.86,2.03,glass);panel(1.68*i,1.85,1.99,1.89,.058,milk);
    panel(1.68*i,1.3,2.01,.066,2.06,milk);
@@ -212,10 +171,7 @@ function storefront(x,z,label,c,turn=0,name=label,number=''){
   }
   box(0,1.205,1.95,1.22,2.415,.13,iron);panel(0,1.365,2.04,1,1.73,'678584');
   box(.32,1.16,2.12,.056,.42,.074,milk);
-  if(label==='Укрпошта'){
-    box(0,2.537,2.414,5.52,.098,.87,slate);
-    box(0,2.533,2.85,5.48,.079,.042,'ffca14')
-  }else awning(0,2.63,2.12,5.35,.94,c);
+  const cloth=awningColour(name,c);if(cloth)awning(0,2.63,2.12,5.35,.94,cloth);
   retrace(.634,.264,.628,2.37,2.025,.019);
   shopDetails(label,c);sideWall(label,c);
   box(1,3.87,-.58,1.54,.47,.99,glass);
@@ -419,14 +375,8 @@ function street(){
  place(11.73,-10.82,()=>flatsAbove(4.41,'ddccb7'),PI/2);
  solid(11.73,-10.82,5.54,3.91,upperRoof(4.41)+.31,PI/2);
  darkBlock(11.85,-3.9,PI/2);
- storefront(11.55,4.68,'КАВА',rust,-PI/2);
- place(4.16,3.77,()=>{
-   box(0,.25,0,3.68,.35,.56,'a48878');
-   box(0,.849,0,3.58,.97,.21,'2f706f');
-   sign('БАХМУТ',0,.86,.13,.54,white,1.06);
-   for(let j of [-1,1])orb(j*.184,1.72,0,.241,.259,.16,'e44843',10,6);
-   tri([-.42,1.67,.04],[0,1.28,.04],[.42,1.67,.04],red)
- },-.28);solid(4.16,3.77,3.66,.6,1.88,-.28);
+ shoppingCentre(11.75,5.55,-PI/2);
+ loveBakhmut(2.6,3.75,-.1);
  finish()
 }
 function tower(){

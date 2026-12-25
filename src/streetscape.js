@@ -44,14 +44,6 @@ function shelter({x,z,yaw,label}){
  for(const s of [-1,1])stopWall(s*1.49,-.111,.118,1.54,2.72);
  finish()
 }
-function blueEnamel(label,w){
- box(0,0,0,w,.48,.081,white);
- for(const a of [0,PI])object(local(0,0,0,0,a),()=>{
-  panel(0,0,.049,w-.062,.42,'275779');
-  sign(label,0,0,.063,.216,milk,.826);
-  for(const s of [-1,1])panel(s*(w*.5-.079),0,.064,.027,.037,paper)
- })
-}
 function wayfinding(){
  // Place each plate parallel to its own curb. Mount the two corner plates
  // directly in the blank masonry between the windows and cornices.
@@ -70,39 +62,34 @@ function wayfinding(){
 }
 function notice(q,id){
  const {x,z,yaw}=q;
- const bg=['275771','a44832','233f5b','315c62'][id];
+ const bg=['2f6fb3','63b4dd','1f2b4a','f3ead6'][id];
  place(x,z,()=>{
    for(let s of [-1,1])box(s*.84,1.4,0,.099,2.79,.092,iron);
    box(0,1.777,0,2.687,1.789,.182,paper);
    for(let turn of [0,PI])object(local(0,1.777,0,0,turn),()=>{
     panel(0,0,.105,2.57,1.68,bg);
+    const a=picture({z:.108,step:.0012,flag:signInk}),g=brush(a),clip=(c,d)=>a.fill(c,d);
     if(id===0){
-     for(let j=0;j<16;j++)object(local(-.617,.105,.121,0,0,j*PI/8),()=>{
-       tri([0,.17,0],[-.066,.525,0],[.052,.631,0],j%2?gold:'ec8152')
-     });
-     circle(-.617,.105,.136,.367,'e06747',14);
-     sign('450',-.617,.105,.15,.293,white,.82);
-     sign('ДЕНЬ',.57,.342,.139,.269,white);sign('МІСТА',.57,-.02,.139,.26,white);
-     sign('11 ВЕРЕСНЯ',0,-.619,.14,.185,'ffda86')
+     // Birthday of the city: 450 years in 2021.
+     a.rect('f4c64a',-128,-84,256,168);a.rect('2f6fb3',-128,-84,256,84);
+     for(let i=0;i<9;i++)a.put(-58,6,-PI+(i+.5)*PI/9,1,()=>a.fill(i%2?'ffd968':'fff0b8','M20 -5L62 -9L62 9L20 5Z'));
+     a.disk('fff6dc',-58,6,44);a.disk('c9302f',-58,6,38);a.text('fff6dc','grot','450',-58,17,31,{sx:1.02});a.text('fff6dc','grot','РОКІВ',-58,31,9.5,{gap:16});
+     a.text('ffffff','grot','ДЕНЬ',62,-24,33,{gap:10});a.text('1f3a63','grot','МІСТА',62,26,33,{sx:.94,gap:6});a.rect('c9302f',-128,56,256,28);a.text('ffffff','grot','БАХМУТ · 11 ВЕРЕСНЯ',0,76,13,{gap:18})
     }else if(id===1){
-     for(const u of [-.15,.15])object(local(u,.236,.126,0,0,u*1.9),()=>{
-      panel(0,0,0,.027,.68,butter);
-      for(let j=0;j<4;j++)for(let s of [-1,1])tri([0,-.138+j*.119,.01],[.162*s,j*.119,.01],[.116*s,.129+j*.119,.01],gold)
-     });
-     sign('КОРОВАЄВО',0,-.292,.153,.276,white,.816);
-     sign('БАХМУТ-ХЛІБ',0,-.616,.154,.149,'ffdf8f')
+     // The bakery's own picture: wheat, sky and the round mark of Korovaievo.
+     a.rect('63b4dd',-128,-84,256,168);clip('fbe9c0','M-128 -8C-60 -26 40 -24 128 -12L128 84L-128 84Z');clip('eab64a','M-128 10C-50 -4 60 -2 128 8L128 84L-128 84Z');clip('d69a35','M-128 34C-40 24 60 26 128 32L128 84L-128 84Z');
+     for(const s of [-1,1])for(let i=0;i<4;i++)g.ear(s*(20+i*6),-14+i*2,s<0?PI+.32-i*.17:-.32+i*.17,66);
+     a.disk('f4cf5e',0,-40,37);a.disk('4a2a24',0,-40,34);a.text('f4cf5e','hand','Короваєво',0,-34,17,{gap:0});a.pen('f4cf5e',2.6,'M-20 -22C-8 -14 8 -14 20 -22',1);
+     a.text('3a2019','grot','БАХМУТ-ХЛІБ',0,30,22,{gap:8});
+     for(const [x,y,k] of [[-84,64,.95],[-28,68,.85],[30,66,.95],[88,64,.9]])a.put(x,y,0,k,()=>marks.loaf(a))
     }else if(id===2){
-     circle(-.67,.247,.13,.451,apricot,14);
-     for(let i=0;i<5;i++)circle(-.67+.269*sin(i*TAU/5),.247+.269*cos(i*TAU/5),.141,.109,bg,7);
-     tri([-.236,.27,.14],[1.23,.69,.14],[1.23,-.084,.14],gold);
-     sign('КІНО',.686,.27,.15,.248,slate);
-     sign('ПЕРЕМОГА',0,-.452,.151,.303,white)
+     a.rect('1f2b4a',-128,-84,256,168);clip('f4d271','M-52 -14L128 -84L128 40L-40 6Z');clip('ffe9ab','M-52 -10L128 -46L128 8L-44 2Z');
+     a.disk('d9dfe4',-78,-14,44);a.disk('39466b',-78,-14,40);for(let i=0;i<5;i++)a.disk('d9dfe4',-78+23*sin(i*TAU/5),-14-23*cos(i*TAU/5),10);a.disk('d9dfe4',-78,-14,5);
+     a.text('1f2b4a','grot','КІНО',62,2,38,{gap:14});a.text('ffffff','grot','ПЕРЕМОГА',0,62,28,{sx:1.02,gap:16});a.text('f4c64a','grot','ЮВІЛЕЙНА, 10',0,78,9,{gap:14})
     }else{
-     panel(0,0,.127,2.38,1.48,'ffeecc');
-     sign('ВПЕРЕД',0,.424,.137,.314,bg,1.02);
-     panel(0,.161,.139,2.15,.04,rust);panel(-.724,-.27,.133,.72,.588,'d98954');
-     circle(-.714,-.244,.149,.165,milk,8);
-     for(let j=0;j<6;j++)panel(.406,-.026-j*.106,.139,j===5?.94:1.31,.043,bg)
+     a.rect('f3ead6',-128,-84,256,168);a.text('26241f','slab','ВПЕРЕД',0,-26,42,{sx:1.16,gap:8});a.rect('8b2f2a',-108,-18,216,4);a.text('26241f','grot','МІСЬКА ГАЗЕТА',0,-4,9,{gap:22});
+     a.rect('8fb0b8',-108,6,88,60);a.disk('f4d27a',-46,24,11);clip('5f7f6b','M-108 50C-80 34 -50 42 -20 34L-20 66L-108 66Z');clip('d9c7a6','M-94 66L-94 40L-80 28L-66 40L-66 66Z');a.rect('6a4a3a',-85,50,10,16);
+     for(let i=0;i<7;i++)a.rect('6a655a',-8,8+i*9,i===6?66:i%3?112:104,4)
     }
    })
  },yaw);
@@ -111,7 +98,7 @@ function notice(q,id){
 }
 function streetDetails(){
  for(let q of shelterStops)shelter(q);
- [[0,150,1],[1,26,-1],[13,43,1],[4,41,-1]].forEach(([id,i,s],n)=>notice(curb(id,i,s,.67),n));
+ [[0,147,1],[1,26,-1],[13,43,1],[4,41,-1]].forEach(([id,i,s],n)=>notice(curb(id,i,s,.67),n));
  wayfinding();roadWear()
 }
 // Road marks lie in each street's tangent frame. Bend both their rims and

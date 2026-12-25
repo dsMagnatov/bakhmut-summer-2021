@@ -63,8 +63,10 @@ void main(){
  float nearAxis=length(world-player-ray*f);
  if(paint.g>=0. && walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
  // Painted crowns stay flat. Only a shadow from well above them counts.
- bool crown=paint.g>1.9,glass=paint.r>1.9;
+ bool crown=paint.g>1.9,mural=paint.r>3.9,glass=paint.r>1.9&&!mural;
  vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
+ // Layers of a wall painting lie closer together than a shadow texel.
+ if(mural)uv.z-=.0022;
  float nl=dot(n,lz);
  float shade=texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
  // Reproject the little figure's live silhouette in the cached city light.
@@ -79,10 +81,11 @@ void main(){
  float ambient=clamp(.62+.38*dot(n,u),.1,1.);
  // Walls that barely face the sun fall into flat shade. This also keeps the
  // coarse steps of the shadow map off them.
- float key=smoothstep(.05,.115,nl);
+ float key=mural?smoothstep(.15,.22,nl):smoothstep(.05,.115,nl);
  float sun=crown?smoothstep(.055,.95,shade):key*smoothstep(.055,.95,shade);
  vec3 albedo=abs(paint);
  if(glass){albedo.r-=2.;sun=1.;}
+ if(mural)albedo.r-=4.;
  if(crown){
    // Two octaves of leaf-sized noise cut the edge between light and shade.
    // Small flecks repeat it inside each patch and dissolve with distance.
@@ -96,8 +99,8 @@ void main(){
    albedo*=mix(vec3(.62,.71,.8),vec3(1),smoothstep(.5-soft,.5+soft,lit));
  }
  bool plaster=paint.b>1.9;
- if(plaster){
-   albedo.b-=2.;
+ if(plaster||mural){
+   if(plaster)albedo.b-=2.;
    if(d<25.){
      float blotch=renderPatch(world*1.49);
      float chips=grit(floor(world*14.));
@@ -109,7 +112,7 @@ void main(){
      albedo+=((chips-.5)*.021+pepper*.012)*(1.-smoothstep(4.,13.,d));
    }
  }
- bool leaves=albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
+ bool leaves=!mural&&albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
  float localLight=crown||glass?1.:leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
  vec3 lit=albedo*vec3(1.027,1.024,.976)*localLight+vec3(.013,.018,.013);
  vec3 dim=albedo*vec3(.632,.675,.733)+vec3(.034,.039,.047)*ambient;
@@ -139,7 +142,7 @@ void main(){
  // range can carry pressure without changing the resolved MSAA coverage.
  c=vec4(v,(228.+27.*load)/255.);
  // Folds of hard surfaces are drawn from this second image. Leaves opt out.
- facet=crown||glass?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
+ facet=crown||glass||mural?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
 }`;
 const screenVS=`#version 300 es
 out vec2 uv;
