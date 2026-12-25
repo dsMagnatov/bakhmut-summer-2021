@@ -62,6 +62,9 @@ function startReading(id){
  $('#memoryTitle').textContent=story.title;
  $('#memory').ariaLabel=story.title+'. Відкрити спогад і джерело';
  $('#readableMemory').textContent=story.title+'. '+story.text;
+ const shot=snapshot(story);
+ $('#memoryShot').hidden=!shot;
+ if(shot){$('#memoryPhoto').src=shot.src;$('#memoryPhoto').alt=shot.about;$('#memoryAbout').textContent=shot.about;$('#memoryCredit').textContent=shot.by}
  $('#recollection').hidden=false;
  readingState('playing');
  moveReading(0);paintReading();measureReading()

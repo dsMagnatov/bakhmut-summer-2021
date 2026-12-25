@@ -122,6 +122,17 @@ console.log('PASS:',audit.seats.length,'benches,',audit.crops,'crops,',audit.tre
  buffer=saved;
  console.log('PASS: surface-fixed pressure across three views and repeatable architectural strokes')
 }
+{
+ // Every memory shows one real photograph of its own, signed and linked.
+ for(const n of notes){
+  const p=snapshot(n);assert.ok(p,'No photograph for '+n.title);
+  assert.ok(p.src.startsWith('data:image/webp;base64,UklGR')&&p.src.length<60000,'Photograph '+n.photo+' '+p.src.length);
+  assert.ok(p.about.length>9&&p.by.length>10&&p.url.startsWith('https://'),'Caption '+n.photo);assert.ok(!/["<>]/.test(p.about+p.by+p.url))
+ }
+ assert.equal(new Set(notes.map(n=>n.photo)).size,notes.length);assert.equal(Object.keys(pictures).length,notes.length);
+ assert.ok(Object.values(pictures).join('').length<1500000,'Weight of the photographs');
+ console.log('PASS:',notes.length,'signed photographs')
+}
 const batches=[...staticBatches,...dynamicBatches.filter(b=>!b.figure)];
 for(const b of batches){
  assert.ok(b.data.length%18===0&&b.data.every(Number.isFinite));
@@ -485,11 +496,12 @@ for(let i=0;i<stops.length;i++){
   assert.equal(dialog.open,false);
   if(memory>=0){
     assert.equal($('#memoryTitle').textContent,notes[memory].title);
+    assert.equal($('#memoryPhoto').src,snapshot(notes[memory]).src);assert.equal($('#memoryAbout').textContent,snapshot(notes[memory]).about);
     assert.ok($('#typed').textContent.length>0);
     assert.equal($('#typed').textContent+$('#unwritten').textContent,notes[memory].text);
   }
   if(memory>=0){
-  $('#memory').onclick();assert.ok(dialog.open);assert.ok($('#story').innerHTML.includes(notes[memory].url));
+  $('#memory').onclick();assert.ok($('#story').innerHTML.includes('class="snapshot"')&&$('dialog h2').textContent===notes[memory].title);assert.ok(dialog.open);assert.ok($('#story').innerHTML.includes(notes[memory].url));
   dialog.close();}
   const prev=player.n;held.add('KeyW');tick(19);held.clear();
   assert.ok(len(sub(player.n,prev))*R>1,'First step at '+name);
