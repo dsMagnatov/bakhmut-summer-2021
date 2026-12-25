@@ -250,7 +250,7 @@ function advanceNight(dt){
  const want=advanceClock(dt);
  if(nightlife.watch)nightlife.watch.hidden=dusk.level<.45;
  // The map is painted in small portions as soon as the walk has begun.
- if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(want||dusk.rush||mode&&time-start>5)){
+ if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(want||dusk.rush||mode&&time-start>2.5)){
   dusk.work=dusk.work||bakeLamps();const from=Date.now(),most=want||dusk.rush?9:2;
   do{const r=dusk.work.next();if(r.done){lampTexture(lampW,lampH,r.value);dusk.ready=true;dusk.work=null;break}}while(Date.now()-from<most)
  }

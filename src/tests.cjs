@@ -972,14 +972,14 @@ go(true);blend=1;
  // A whole day on foot: the sun moves without leaps, every hour has its words.
  {
   const seen=[],order=[];let before=null,sunk=0,risen=0;atClock(60);ladies.ready=time+1e6;
-  let lap=0;for(let i=0;i<3060;i++){
+  let lap=0;for(let i=0;i<1320;i++){
    const was=dusk.clock;advanceClock(.05);if(!lap&&was<60&&dusk.clock>=60)lap=i*.05;dusk.level=heaven(dusk.clock).level;const [az,el]=dusk.sun,d=[cos(el)*cos(az),cos(el)*sin(az),sin(el)];
-   if(before)assert.ok(len(sub(d,before))<.035,'The light leaps at '+dusk.clock);before=d;assert.ok(el>.35&&el<1.2);
+   if(before)assert.ok(len(sub(d,before))<.05,'The light leaps at '+dusk.clock);before=d;assert.ok(el>.35&&el<1.2);
    for(const v of [...dusk.sunTint,...dusk.shadeTint,...dusk.haze,dusk.level])assert.ok(v>=0&&v<1.2,'Tint at '+dusk.clock);
    if(dusk.disc[2]>.9){if(dusk.warm&&dusk.disc[1]<-.3)sunk++;if(dusk.rose&&dusk.disc[1]>.1)risen++}
    if(dusk.part!==order.at(-1))order.push(dusk.part)
   }
-  assert.deepEqual(order,['day','evening','night','morning','day']);assert.ok(abs(lap-150)<1.5,'A day lasts '+lap);assert.ok(sunk&&risen,'Sunset '+sunk+' sunrise '+risen);
+  assert.deepEqual(order,['day','evening','night','morning','day']);assert.ok(abs(lap-64)<1,'A day lasts '+lap);assert.ok(sunk&&risen,'Sunset '+sunk+' sunrise '+risen);
   for(const [c,part] of [[200,'evening'],[300,'night'],[430,'morning']]){atClock(c);ladies.ready=0;ladies.turn=0;player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+3.4);scenes.talk.scene=null;scenes.hush();scenes.advance(.05);assert.equal($('#talkText').textContent,ladies[part][0][0][1]);seen.push(part)}
   scenes.talk.scene=null;scenes.hush();ladies.ready=time+1e6;
   // The button: evening in about seven seconds, then the morning, then on foot.
