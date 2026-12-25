@@ -958,7 +958,7 @@ go(true);blend=1;
  // Pigeons take off, circle and come back.
  player.n=normal(sceneSpots.pigeons[0]+1.2,sceneSpots.pigeons[1]);scenes.advance(.05);assert.ok(scenes.flock.some(b=>b.fly));
  // One conversation: every line in turn, the hero silent, an early farewell.
- const ladies=scene('babusi');ladies.ready=0;ladies.turn=0;for(const s of scenes.list)if(s!==ladies)s.ready=time+1e6;scenes.diver.state='done';
+ atClock(60);const ladies=scene('babusi');ladies.ready=0;ladies.turn=0;for(const s of scenes.list)if(s!==ladies)s.ready=time+1e6;scenes.diver.state='done';
  player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+3.4);const heard=[];
  for(let i=0;i<900&&ladies.turn===0;i++){time+=.05;scenes.advance(.05);const l=$('#talkText').textContent;if(scenes.talk.shown&&l!==heard.at(-1)){heard.push(l);assert.equal($('#talkName').textContent,scenes.talk.who.name)}}
  assert.deepEqual(heard,ladies.scripts[0].map(l=>l[1]));assert.ok($('#talk').hidden);
@@ -972,14 +972,14 @@ go(true);blend=1;
  // A whole day on foot: the sun moves without leaps, every hour has its words.
  {
   const seen=[],order=[];let before=null,sunk=0,risen=0;atClock(60);ladies.ready=time+1e6;
-  for(let i=0;i<8900;i++){
-   advanceClock(.05);dusk.level=heaven(dusk.clock).level;const [az,el]=dusk.sun,d=[cos(el)*cos(az),cos(el)*sin(az),sin(el)];
-   if(before)assert.ok(len(sub(d,before))<.022,'The light leaps at '+dusk.clock);before=d;assert.ok(el>.35&&el<1.2);
+  let lap=0;for(let i=0;i<3060;i++){
+   const was=dusk.clock;advanceClock(.05);if(!lap&&was<60&&dusk.clock>=60)lap=i*.05;dusk.level=heaven(dusk.clock).level;const [az,el]=dusk.sun,d=[cos(el)*cos(az),cos(el)*sin(az),sin(el)];
+   if(before)assert.ok(len(sub(d,before))<.035,'The light leaps at '+dusk.clock);before=d;assert.ok(el>.35&&el<1.2);
    for(const v of [...dusk.sunTint,...dusk.shadeTint,...dusk.haze,dusk.level])assert.ok(v>=0&&v<1.2,'Tint at '+dusk.clock);
    if(dusk.disc[2]>.9){if(dusk.warm&&dusk.disc[1]<-.3)sunk++;if(dusk.rose&&dusk.disc[1]>.1)risen++}
    if(dusk.part!==order.at(-1))order.push(dusk.part)
   }
-  assert.deepEqual(order,['day','evening','night','morning','day']);assert.ok(sunk&&risen,'Sunset '+sunk+' sunrise '+risen);
+  assert.deepEqual(order,['day','evening','night','morning','day']);assert.ok(abs(lap-150)<1.5,'A day lasts '+lap);assert.ok(sunk&&risen,'Sunset '+sunk+' sunrise '+risen);
   for(const [c,part] of [[200,'evening'],[300,'night'],[430,'morning']]){atClock(c);ladies.ready=0;ladies.turn=0;player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+3.4);scenes.talk.scene=null;scenes.hush();scenes.advance(.05);assert.equal($('#talkText').textContent,ladies[part][0][0][1]);seen.push(part)}
   scenes.talk.scene=null;scenes.hush();ladies.ready=time+1e6;
   // The button: evening in about seven seconds, then the morning, then on foot.

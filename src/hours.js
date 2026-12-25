@@ -1,6 +1,9 @@
 // The day goes by itself while you walk: afternoon, sunset, night, dawn.
 // The button hurries the clock on to the next evening or the next morning.
 const dayParts={sunset:180,night:240,dawn:390,end:440};
+// A whole day takes two and a half minutes on foot: 52 seconds of daylight, 25 of
+// sunset, 50 of night and 23 of dawn. The clock counts its own, finer units.
+const dayPace=c=>c<dayParts.sunset?180/52:c<dayParts.night?60/25:c<dayParts.dawn?150/50:50/23;
 // Direction of light: the angle from west towards south and the height.
 const noonSun=[atan2(.41,.76),atan2(.846,Math.hypot(.76,.41))],westSun=.06,northMoon=-1.8,eastSun=-3.58;
 function heaven(c){
@@ -76,7 +79,7 @@ function skipHours(){if(!softened())dusk.rush=dusk.rush?(dusk.rush==='night'?'da
 function advanceClock(dt){
  if(softened())return 0;
  if(!dusk.rush&&(!mode||closet.open))return readSky();
- const {sunset,night,dawn,end}=dayParts,from=dusk.clock;let c=from+dt*(dusk.rush?8:1);
+ const {sunset,night,dawn,end}=dayParts,from=dusk.clock;let c=from+dt*(dusk.rush?8:dayPace(from));
  if(dusk.rush){
   // Nothing changes in the middle of the day or of the night: leap over it.
   if(from<night&&c>=night){if(dusk.rush==='night'){c=night;dusk.rush=''}else c=dawn}
