@@ -149,6 +149,7 @@ void main(){
 #endif
  int m=int(mat+.5);if(m==10)m=0;
  vec3 col=dye[m],id=vec3(m&1,(m>>1)&1,(m>>2)&1);
+ bool fuzz=false;
  float ink=1.,x=rest.x,y=rest.y,z=rest.z,ax=abs(x);
  float fx=abs(q.x);
  bool front=cut.z<-.05;
@@ -178,10 +179,15 @@ void main(){
     vec3 soft=dye[0]*vec3(.7,.5,.45);
     col=mix(col,soft,on(stroke(q.xy,vec2(.0075,.0765),vec2(-.0035,.0745),.0011)));
     float smile=.0468+look[3]*(q.x*q.x*13.-.0012);
-    vec3 lips=dye[0]*vec3(.86,.64,.6);
-    float above=q.y-smile-.0105*(1.-q.x*q.x/.00046)*(1.-.2*exp(-q.x*q.x/.00001)),below=smile-.0108*(1.-q.x*q.x/.00034)-q.y;
-    col=mix(col,lips,.72*on(max(above,smile-q.y)));col=mix(col,lips,.38*on(max(below,q.y-smile)));
-    col=mix(col,vec3(.4,.15,.15),on(max(abs(q.y-smile)-.0017+.03*max(0.,fx-.012),fx-.0225)));
+    vec3 lips=dye[0]*vec3(.84,.53,.5);float x2=q.x*q.x;
+    // A bow above, a fuller curve below, a spark and a shadow under it.
+    float above=q.y-smile-.0132*(1.-x2/.00054)*(1.-.26*exp(-x2/.000012)),below=smile-.0142*(1.-x2/.00043)-q.y;
+    // Under a full beard everything around the lips belongs to the beard.
+    if(look[4]>2.5&&q.y<.073&&fx<.038){col=dye[1];fuzz=min(max(above,smile-q.y),max(below,q.y-smile))>0.;if(fuzz){id=vec3(1,1,0);ink=1.;}}
+    col=mix(col,lips*.93,.92*on(max(above,smile-q.y)));col=mix(col,lips*1.06,.8*on(max(below,q.y-smile)));
+    col=mix(col,mix(lips,vec3(1.,.9,.86),.38),on(length((q.xy-vec2(-.0035,smile-.0062))/vec2(1.,.34))-.0062));
+    col=mix(col,soft,.75*on(stroke(q.xy,vec2(-.0065,smile-.0182),vec2(.0065,smile-.0182),.0011)));
+    col=mix(col,vec3(.36,.12,.13),on(max(abs(q.y-smile)-.0021+.034*max(0.,fx-.013),fx-.0245)));
    }
   }else if(look[1]>1.5&&y<look[8]+.13)col=mix(col,dye[13],on(y-look[8]-.105));
  }
@@ -258,7 +264,7 @@ void main(){
  // Light in two flat tones. A face is lit as a whole, not nose by nose.
  // The light on a face follows a plain ball, not every bump of a nose or a lip.
  vec3 facing=n;
- if(m==0&&q.y>-.03&&ax<.108)facing=normalize(n*.3+poise*normalize(q-vec3(0.,.125,.03))+gaze*.42+u*.2);
+ if(m==0&&!fuzz&&q.y>-.03&&ax<.108)facing=normalize(n*.3+poise*normalize(q-vec3(0.,.125,.03))+gaze*.42+u*.2);
  else if(m==0&&q.y>-.03||m==1)facing=normalize(n+gaze*.55+u*.25);
  float nl=dot(facing,lz);
  vec3 uv=lightP*.5+.5;
@@ -278,7 +284,7 @@ void main(){
  float ambient=clamp(.62+.38*dot(n,u),.1,1.);
  vec3 lit=col*vec3(1.027,1.024,.976)+vec3(.013,.018,.013);
  vec3 dim=col*vec3(.70,.72,.775)+vec3(.03,.035,.043)*ambient;
- if(m==0)dim=col*vec3(.78,.70,.72)+vec3(.02,.02,.03);
+ if(m==0&&!fuzz)dim=col*vec3(.78,.70,.72)+vec3(.02,.02,.03);
  vec3 v=mix(dim,lit,sun);
  float sat=smoothstep(.26,.64,max(col.r,max(col.b,col.g))-min(col.r,min(col.b,col.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.12-.08*sat);
