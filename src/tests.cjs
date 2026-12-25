@@ -548,7 +548,7 @@ player.n=spawn;player.forward=onPlane(mul(Z,-1),spawn);tick(100);assert.ok(arm>l
     const k=index[(i-start)*3+v],from=t.a.subarray(t.j+v*6,t.j+v*6+6),mark=B[k*12+11];assert.ok(k<vertices.length/12);
     for(let c=0;c<3;c++)worst=max(worst,abs(lo[c]+S[k*6+c]/65535*span[c]-from[c]));
     const tone=[0,1,2].map(c=>B[k*12+8+c]/200);
-    const [r,g,b]=[mark===3?tone[0]+2:mark===4?tone[0]+4:mark===5?-tone[0]:tone[0],mark===2?tone[1]+2:mark===6?tone[1]+4:tone[1],mark===1?tone[2]+2:tone[2]];
+    const [r,g,b]=[mark===3?tone[0]+2:mark===4?tone[0]+4:mark===5?-tone[0]:mark===8?tone[0]+6:tone[0],mark===2?tone[1]+2:mark===6?tone[1]+4:tone[1],mark===1?tone[2]+2:mark===7?tone[2]+4:tone[2]];
     assert.ok(max(abs(r-from[3]),abs(g-from[4]),abs(b-from[5]))<.0035,'Colour '+[r,g,b]+' '+[...from.slice(3)]);checked++
    }
   }
@@ -886,7 +886,7 @@ go(true);blend=1;
 // Scenes on the way: everybody has room, moves without leaving it and speaks.
 {
  const cast=residents.all.filter(p=>p.scene),scene=id=>scenes.list.find(s=>s.id===id),told=new Set();
- assert.equal(cast.length,70);assert.equal(scenes.list.length,50);
+ assert.equal(cast.length,72);assert.equal(scenes.list.length,52);
  // The texts: short notes, 5 to 9 turns in a conversation, no phrase twice.
  for(const s of scenes.list){
   for(const script of s.scripts){
@@ -894,7 +894,13 @@ go(true);blend=1;
    for(const [who,text] of script){assert.ok(s.cast[who]&&s.cast[who].name,'Speaker in '+s.id);assert.ok(text.length&&text.length<112,'Length '+text);if(text.length>9&&!/^(Га|Мяу|Мр)/.test(text)){assert.ok(!told.has(text),'Twice '+text);told.add(text)}}
    if(s.cast.length>1)assert.equal(new Set(script.map(l=>l[0])).size,s.cast.length===3&&script.length<7?new Set(script.map(l=>l[0])).size:s.cast.length,'Silent partner in '+s.id)
   }
-  assert.ok(s.cast.length>1||s.id==='diver'||s.scripts.length>=3,'Too few phrases '+s.id)
+  assert.ok(s.cast.length>1||s.id==='diver'||s.scripts.length>=3,'Too few phrases '+s.id);
+  // After dark there are other words, by the same rules.
+  assert.ok(s.night||s.id==='diver'||s.only==='night','No night words '+s.id);
+  for(const script of s.night||[]){
+   assert.ok(s.cast.length>1?script.length>=5&&script.length<=9:script.length===1,'Night turns in '+s.id);
+   for(const [who,text] of script){assert.ok(s.cast[who]&&text.length<112,'Night line '+s.id);if(text.length>9&&!/^(Га|Мяу|Мр)/.test(text)){assert.ok(!told.has(text),'Twice '+text);told.add(text)}}
+  }
  }
  const ground=roads.flatMap(([,w,path])=>roadSections(path).map(q=>({n:normal(q.x,q.z),w})));
  const free=(n,who,r=.02)=>{
@@ -943,6 +949,26 @@ go(true);blend=1;
  assert.deepEqual(heard,ladies.scripts[0].map(l=>l[1]));assert.ok($('#talk').hidden);
  ladies.ready=0;scenes.advance(.05);assert.equal($('#talkText').textContent,ladies.scripts[1][0][1]);$('#talk').style.setProperty=()=>{};camera(0);scenes.paint();assert.ok($('#talk').style.transform.includes('translate3d('));
  player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+13);scenes.advance(.05);assert.ok($('#talk').hidden&&!scenes.talk.scene,'Talking to an empty street');
+ // Night: the same place has other words, the watchman comes on duty.
+ player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+3.4);dusk.level=1;ladies.ready=0;ladies.turn=0;scenes.advance(.05);assert.equal($('#talkText').textContent,ladies.night[0][0][1]);
+ scenes.talk.scene=null;scenes.hush();ladies.ready=time+1e6;const guard=scene('watch');guard.ready=0;player.n=unit(add(guard.n(),X,2/R));
+ dusk.level=0;scenes.advance(.05);assert.ok(!scenes.talk.scene,'The watchman speaks by day');advanceNight(.01);assert.ok(nightlife.watch.hidden);
+ dusk.level=1;scenes.advance(.05);assert.equal(scenes.talk.scene,guard);scenes.talk.scene=null;scenes.hush();guard.ready=time+1e6;dusk.level=0;
+ // The New Year balcony hangs over a free piece of street, and its owner stands in it.
+ const feast=nightlife.party,host=scene('newyear').cast[0],from=feast.b.m.slice(8,11);assert.ok(feast.h>2.3&&feast.h<4.4);
+ assert.ok(abs(len(host.n)-1)<1e-9&&abs(host.floor+host.lift-feast.h)<.06,'Floor of the balcony');assert.ok(dot(host.forward,from)>.98,'He looks at the wall');
+ for(const k of [1.9,2.6,3.6]){const n=unit(add(feast.p,from,k));assert.ok(len(sub(n,resolve(n)))*R<.03,'No place under the balcony')}
+ // The map of light: bright under the lamps, dark behind the walls.
+ {
+  const work=bakeLamps();let r,steps=0;do{r=work.next();steps++}while(!r.done);for(const p of [[0,0],[125,3],[-90,-55],[47,30],[-124,-52]]){const n=normal(...p),q=unfold(n);assert.ok(len(sub(refold(...q),n))<1e-9,'Unfolding '+p)}
+  const px=n=>{const q=lampTexel(n)*4;return max(r.value[q],r.value[q+1],r.value[q+2])};
+  const posts=dusk.lamps.filter(l=>l.post);assert.ok(posts.length>40&&steps>dusk.lamps.length,'Lamps '+posts.length);
+  for(const l of posts)assert.ok(px(unit(l.p))>150,'Dark lamp at '+[R*atan2(l.p[0],l.p[1]),R*Math.asin(unit(l.p)[2])].map(v=>v.toFixed(1))+' '+px(unit(l.p)));
+  // No company sits in the dark.
+  for(const s of scenes.list)if(!['diver','watch'].includes(s.id)&&!s.cast[0].path&&!streetlife.routes.some(w=>w.cast===s.cast)){const n=s.n(),best=max(...[0,1,2,3,4,5,6,7].map(k=>px(unit(add(n,add(mul(onPlane(X,n),cos(k*PI/4)),mul(cross(onPlane(X,n),n),sin(k*PI/4))),1/R)))),px(n));assert.ok(best>70,'In the dark: '+s.id+' '+best)}
+  let lit=0;for(let i=0;i<r.value.length;i+=4)if(r.value[i]>30)lit++;const share=lit*4/r.value.length;assert.ok(share>.03&&share<.4,'Share of light '+share);
+  console.log('PASS:',posts.length,'street lamps of',dusk.lamps.length,'lights,',(share*100).toFixed(0)+'% of the town lit, a balcony in tinsel')
+ }
  // The man in the river: up to the shoulders, six lines, gone, and never again.
  const d=scenes.diver;d.state='wait';d.look=0;d.scene.ready=Infinity;player.n=normal(46.7,16);player.forward=onPlane(sub(normal(50,16),player.n),player.n);
  const states=new Set();let high=-9,lines=new Set();

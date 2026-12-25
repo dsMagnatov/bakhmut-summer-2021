@@ -3,7 +3,7 @@
 // wells, and the small fittings are drawn near the viewer only.
 const rubber='27353b',tread='33444a',seal='2b3b41',chrome='c9d2d3',carGlass='46636d',amberLamp='f2a02c',redLamp='d8433a',clearLamp='fbf3d3';
 // Lettering on a moving body has no fixed place in the town.
-function unlisted(fn){const n=lettering.length;fn();lettering.length=n}
+function unlisted(fn){const n=lettering.length,was=matt;matt=true;fn();matt=was;lettering.length=n}
 // A rounded rectangle seen from above.
 function deckLine(l,w,r,n=3){
  const o=[];
@@ -61,12 +61,13 @@ function wellInside(o,lip,d=.32){
  })
 }
 // Glass behind a rubber seal, with slanting light and an optional top vent.
-function carPane(o,{d=.045,g=carGlass,vent=0,cloth=null,rider=null,light=1}={}){
- const {x,y,w,h}=o,l=x-w/2,t=y+h;
+let cabinLight=false;
+function carPane(o,{d=.045,g:tone=carGlass,vent=0,cloth=null,rider=null,light=1}={}){
+ const {x,y,w,h}=o,l=x-w/2,t=y+h,at=cabinLight?homely:c=>c,g=at(tone);if(cloth)cloth=at(cloth);
  reveal(o,seal,d);panel(x,y+h/2,-d,w,h,g);
- if(rider)passenger(x+w*rider[0],y,-d+.004,min(w,h*.95),rider[1],g);
- if(cloth)for(const s of [-1,1]){panel(x+s*w*.38,y+h*.5,-d+.006,w*.24,h,cloth);detail(()=>panel(x+s*w*.36,y+h*.5,-d+.009,.014,h,tint(cloth,.84)))}
- const k=min(w*.7,h*.8),q=(a,b)=>quad([l+.03,t-.03-k*a,-d+.01],[l+.03,t-.03-k*b,-d+.01],[l+.03+k*b,t-.03,-d+.01],[l+.03+k*a,t-.03,-d+.01],tint(g,1.36));
+ if(rider)passenger(x+w*rider[0],y,-d+.004,min(w,h*.95),rider[1],tone);
+ if(cloth)for(const s of [-1,1]){panel(x+s*w*.38,y+h*.5,-d+.006,w*.24,h,cloth);detail(()=>panel(x+s*w*.36,y+h*.5,-d+.009,.014,h,tint(rgb(cloth).map((v,i)=>i===2&&v>3.9?v-4:v),.84)))}
+ const k=min(w*.7,h*.8),q=(a,b)=>quad([l+.03,t-.03-k*a,-d+.01],[l+.03,t-.03-k*b,-d+.01],[l+.03+k*b,t-.03,-d+.01],[l+.03+k*a,t-.03,-d+.01],at(tint(tone,1.36)));
  if(light){q(.45,.8);q(.9,1)}
  if(vent){bar(x,y+h*.72,w,.028,-d,seal,.03);detail(()=>stub(x+w*.18,y+h*.76,-d,.09,.03,.05,chrome))}
  detail(()=>{for(const s of [-1,1]){stub(x+s*(w/2+.012),y+h/2,0,.024,h+.048,.014,seal);stub(x,y+h/2+s*(h/2+.012),0,w+.048,.024,.014,seal)}})
@@ -96,7 +97,7 @@ function busDoor(o,c,leaves){
  stub(x,y-.03,-.02,w,.05,.1,iron);
  detail(()=>{stub(x,y+h+.05,0,w+.1,.035,.05,chrome);stub(x-w/2-.06,y+h*.62,0,.05,.09,.02,redLamp)})
 }
-function lamp(x,y,r,c,rim=chrome,z=0){turned(x,y,z,1,[[r*1.25,0],[r*1.25,.03,rim],[r,.036,rim],[r*.94,.016,c],[0,.034,tint(c,1.06)]],12)}
+function lamp(x,y,r,c,rim=chrome,z=0){turned(x,y,z,1,[[r*1.25,0],[r*1.25,.03,rim],[r,.036,rim],[r*.94,.016,c],[0,.034,typeof c==='string'?tint(c,1.06):c]],12)}
 function louvres(x,y,w,h,n,c,z=0){stub(x,y,z,w,h,.014,c);detail(()=>{for(let i=0;i<n;i++)quad([x-w*.44,y-h*.42+h*.84*(i+.1)/n,z+.045],[x+w*.44,y-h*.42+h*.84*(i+.1)/n,z+.045],[x+w*.44,y-h*.42+h*.84*(i+.85)/n,z+.018],[x-w*.44,y-h*.42+h*.84*(i+.85)/n,z+.018],tint(c,.72))})}
 function cover(x,y,w,h,c,z=0){stub(x,y,z,w,h,.014,c);stub(x+w*.34,y+h*.22,z+.014,.06,.03,.016,iron)}
 function rungs(x,y0,y1,z,w,c,n=max(3,Math.round((y1-y0)/.24))){
@@ -114,7 +115,7 @@ function wipers(x,y,k){
 }
 // ---- The city trolleybus. x runs forward, the doors are on +z --------------
 function bus(){
- trolleyWires();finish();
+ trolleyWires();finish();cabinLight=true;const on=shining;
  const l=6.42,w=1.7,r=.24,low='237fa2',top='ffbd36',roof='f9eed5',wells=[1.62,-1.62].map(x=>wheelWell(x,.28,.37,.45));
  const doors=[{x:2.52,y:.33,w:.7,h:1.45},{x:0,y:.33,w:1.02,h:1.45},{x:-2.52,y:.33,w:.7,h:1.45}];
  const right=[...row(.6,2.08,2,.98,.76),...row(-2.08,-.6,2,.98,.76)],left=[...row(-2.9,2.02,6,.98,.76),{x:2.5,y:.94,w:.8,h:.8}];
@@ -142,12 +143,12 @@ function bus(){
    for(const [u,k] of [[-.55,.62],[.12,.5]])quad([u,1.66-k,.008],[u,1.6-k*.5,.008],[u+k*.55,1.66,.008],[u+k*.1,1.66,.008],tint(carGlass,1.36));
    passenger(.32,.97,.006,.66,'5a7d96',carGlass);detail(()=>{const p=k=>[.32+.13*cos(k*PI/6),1.04+.13*sin(k*PI/6),.012];for(let k=0;k<6;k++)rod(p(k),p(k+1),.012,ink,4)});
    stub(0,1.32,0,.04,.72,.02,seal);stub(0,.965,0,q,.03,.03,seal);stub(0,1.68,0,q,.03,.03,seal);wipers(0,.98,.3);
-   unlisted(()=>write('БАХМУТ',0,1.77,.01,.14,'ffb43a',{gap:12,always:true}));
-   for(const s of [-1,1]){lamp(s*.47,.64,.085,clearLamp);lamp(s*.24,.64,.06,clearLamp);stub(s*.6,.8,0,.1,.05,.03,amberLamp);object(local(s*.62,0,0),()=>mirrorArm(s,1.5,.3))}
+   unlisted(()=>write('БАХМУТ',0,1.77,.01,.14,on('ffb43a'),{gap:12,always:true}));
+   for(const s of [-1,1]){lamp(s*.47,.64,.085,on(clearLamp));lamp(s*.24,.64,.06,on(clearLamp));stub(s*.6,.8,0,.1,.05,.03,amberLamp);object(local(s*.62,0,0),()=>mirrorArm(s,1.5,.3))}
    louvres(0,.6,.24,.2,4,tint(low,.8));detail(()=>{stub(0,.35,.06,.36,.09,.012,roof);unlisted(()=>write('021',0,.35,.076,.07,ink));rod([.4,.33,.06],[.4,.33,.13],.03,iron,6)})
   }else{
    carPane(back,{});stub(0,1.79,0,.5,.09,.03,ink);
-   for(const s of [-1,1]){lamp(s*.5,.76,.055,redLamp);lamp(s*.5,.62,.05,amberLamp);lamp(s*.5,.5,.045,roof);
+   for(const s of [-1,1]){lamp(s*.5,.76,.055,on(redLamp));lamp(s*.5,.62,.05,amberLamp);lamp(s*.5,.5,.045,roof);
     // Rope catchers keep the poles from flying up.
     rod([s*.2,.98,.02],[s*.2,.98,.16],.085,iron,10);rod([s*.2,1.06,.12],[-s*.27,3.42,.6],.008,ink,3,.008,false)}
    louvres(0,.6,.62,.3,5,low);rungs(.43,.98,1.98,.07,.2,iron);stub(0,.36,.06,.34,.08,.012,roof)
@@ -165,7 +166,7 @@ function bus(){
   rod([-3.7,3.417,.268*s],[-3.86,3.465,.27*s],.045,rust,7);box(-3.86,3.49,.27*s,.13,.06,.05,ink)
  }
  rod([.1,2.22,-.5],[-2.9,2.18,-.5],.016,ink,4);
- finish(()=>trolleyPose(trolleyDistance),null,0,true);
+ cabinLight=false;finish(()=>trolleyPose(trolleyDistance),null,0,true);
 }
 // ---- The yellow bus at the railway forecourt -------------------------------
 function stationBus(){
@@ -585,7 +586,7 @@ function ferris(){
    rod([0,0,s],pt(j,s),.045,milk,4,.045,false);rod(pt(j,s),pt(j+1,s,r*.87),.041,red,4,.041,false);
    rod(pt(j,s,r*.45),pt(j+1,s,r*.45),.03,jade,3,.03,false);
    // Coloured bulbs along the rim and plates at the joints.
-   detail(()=>{for(const k of [.25,.5,.75]){const p=lerp(pt(j,s),pt(j+1,s),k);orb(p[0],p[1],p[2]+Math.sign(s)*.11,.06,.06,.06,[gold,'f2705f','8fd0c9'][(j+k*4)%3|0],6,4)}
+   detail(()=>{for(const k of [.25,.5,.75]){const p=lerp(pt(j,s),pt(j+1,s),k);orb(p[0],p[1],p[2]+Math.sign(s)*.11,.06,.06,.06,shining([gold,'f2705f','8fd0c9'][(j+k*4)%3|0]),6,4)}
     object(local(...pt(j,s*1.2),0,s>0?0:PI),()=>circle(0,0,.0,.14,iron,8))})
   }
   rod(pt(j,-.54),pt(j,.54),.067,iron,6);rod(pt(j,-.53,r*.87),pt(j,.53,r*.87),.03,iron,4)

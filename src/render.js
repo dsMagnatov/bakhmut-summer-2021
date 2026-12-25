@@ -21,7 +21,7 @@ void main(){
  // The fourth byte marks plaster, leaves, milk glass, wall paint and roofs.
  paint=tone.rgb*1.275;
  int mark=int(tone.a*255.+.5);
- if(mark==1)paint.b+=2.;else if(mark==2)paint.g+=2.;else if(mark==3)paint.r+=2.;else if(mark==4)paint.r+=4.;else if(mark==5)paint.r=-paint.r;else if(mark==6)paint.g+=4.;
+ if(mark==1)paint.b+=2.;else if(mark==2)paint.g+=2.;else if(mark==3)paint.r+=2.;else if(mark==4)paint.r+=4.;else if(mark==5)paint.r=-paint.r;else if(mark==6)paint.g+=4.;else if(mark==7)paint.b+=4.;else if(mark==8)paint.r+=6.;
  lightP=vec3(dot(world,lx),dot(world,ly),-dot(world,lz))/60.;
  lightP.xy=(lightP.xy-shadowFrame.xy)*shadowFrame.z;
  // Static vertices are in town coordinates. The moving parts of people
@@ -43,6 +43,33 @@ void main(){
  p.xy=(p.xy-shadowFrame.xy)*shadowFrame.z;
  gl_Position=vec4(p,1.);
 }`;
+// After dark. All street lamps, shop fronts and garlands are painted once into
+// a map of the globe, so a pixel looks its light up instead of asking every
+// lamp. Only torches and headlights move and are counted one by one.
+const nightGLSL=`
+uniform float night;
+uniform sampler2D lampMap;
+uniform vec4 beamAt[3],beamTo[3];
+uniform vec3 beamTint[3];
+vec3 lampLight(vec3 w,vec3 n,vec3 u){
+ // The globe is unfolded like an octahedron with the square in the middle.
+ vec3 q=w+n*.24;q/=abs(q.x)+abs(q.y)+abs(q.z);
+ vec2 g=q.y>=0.?q.xz:(1.-abs(q.zx))*vec2(q.x<0.?-1.:1.,q.z<0.?-1.:1.);
+ vec3 m=textureLod(lampMap,g*.5+.5,0.).rgb;
+ float h=length(w)-40.;
+ m*=smoothstep(8.,2.4,h)*(dot(n,u)>.45?smoothstep(5.,3.6,h):1.);
+ for(int i=0;i<3;i++){
+  vec3 d=w-beamAt[i].xyz;float l=length(d);if(l>beamAt[i].w)continue;
+  m+=beamTint[i]*max(0.,1.-l/beamAt[i].w)*smoothstep(beamTo[i].w,beamTo[i].w+.09,dot(d,beamTo[i].xyz)/max(l,.01))*(.4+.6*max(0.,-dot(n,d)/max(l,.01)));
+ }
+ // Light falls in flat steps, like three washes of the same paint.
+ float i=max(m.r,max(m.g,m.b)),s=.27*smoothstep(.05,.09,i)+.33*smoothstep(.22,.28,i)+.40*smoothstep(.5,.58,i);
+ return m/max(i,.001)*s;
+}
+vec3 byNight(vec3 a,vec3 light,float moon,float up){
+ return a*mix(vec3(.16,.215,.37),vec3(.25,.335,.53),moon)*(.84+.16*up)+vec3(.008,.014,.036)+a*light;
+}
+`;
 // Two switches keep the common case light. CUT opens a view through whatever
 // stands between the camera and the hero, RICH adds plaster grain and leaf flecks.
 const frag=(cut,rich)=>`#version 300 es
@@ -56,6 +83,7 @@ uniform highp sampler2DShadow shadowMap,walkerMap;
 uniform vec3 shadowFrame,walkerFrame;
 uniform vec3 lz,eye,player;
 uniform float walk,t;
+${nightGLSL}
 layout(location=0) out vec4 c;
 layout(location=1) out vec4 facet;
 // Value noise in world space stays still during camera turns. Fade fine
@@ -83,14 +111,16 @@ void main(){
  if(walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
 #endif
  // Painted crowns stay flat. Only a shadow from well above them counts.
- bool pool=paint.g>3.9,crown=paint.g>1.9&&!pool,mural=paint.r>3.9,glass=paint.r>1.9&&!mural;
+ bool pool=paint.g>3.9,crown=paint.g>1.9&&!pool,shine=paint.r>5.9,mural=paint.r>3.9&&!shine,glass=paint.r>1.9&&!mural&&!shine,window=paint.b>3.9;
  vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
  // Layers of a wall painting lie closer together than a shadow texel.
  if(mural)uv.z-=.0022;
  float nl=dot(n,lz);
- float shade=texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
+ // By full night a weak device leaves out the pale shadows of the moon.
+ bool moonless=RICH==0&&night>=1.;
+ float shade=moonless?.42:texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
  // Reproject the little figure's live silhouette in the cached city light.
- if(walk>.55 && length(world-player)<5.0){
+ if(!moonless && walk>.55 && length(world-player)<5.0){
    vec2 q=(lightP.xy/shadowFrame.z+shadowFrame.xy-walkerFrame.xy)*walkerFrame.z;
    if(max(abs(q.x),abs(q.y))<.998){
      float bias=.00014+.00023*(1.-abs(nl));
@@ -106,6 +136,8 @@ void main(){
  vec3 albedo=abs(paint);
  if(glass){albedo.r-=2.;sun=1.;}
  if(mural)albedo.r-=4.;
+ if(shine)albedo.r-=6.;
+ if(window)albedo.b-=4.;
  if(pool)albedo.g-=4.;
  if(crown){
    // Two octaves of leaf-sized noise cut the edge between light and shade.
@@ -120,7 +152,7 @@ void main(){
    albedo.g=.47+.44*paint.r;
    albedo*=mix(vec3(.62,.71,.8),vec3(1),smoothstep(.5-soft,.5+soft,lit));
  }
- bool plaster=paint.b>1.9;
+ bool plaster=paint.b>1.9&&!window;
  if(plaster||mural){
    if(plaster)albedo.b-=2.;
 #if RICH
@@ -136,11 +168,12 @@ void main(){
    }
 #endif
  }
- bool leaves=!mural&&albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
+ bool leaves=!mural&&!window&&!shine&&albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
  float localLight=crown||glass?1.:leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
  vec3 lit=albedo*vec3(1.027,1.024,.976)*localLight+vec3(.013,.018,.013);
  vec3 dim=albedo*vec3(.632,.675,.733)+vec3(.034,.039,.047)*ambient;
  vec3 v=mix(dim,lit,sun);
+ if(night<1.){
  if(leaves)v=mix(v,vec3(.24,.64,.51),crown?.1:.24);
  if(!plaster && paint.b>paint.r*1.55 && paint.g>.67 && length(world)<40.085){
    float q=sin(world.x*4.+sin(world.z*9.+t)*.8+t*1.6)+cos(world.z*13.-world.y*7.-t*2.);
@@ -164,6 +197,23 @@ void main(){
  float saturation=smoothstep(.26,.64,max(albedo.r,max(albedo.b,albedo.g))-min(albedo.r,min(albedo.b,albedo.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.17-.11*saturation);
  v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ }
+ if(night>.0){
+   vec3 beam=lampLight(world,n,u),g=byNight(albedo,beam,sun,dot(n,u));
+   if(crown)g=byNight(albedo,beam*.8,smoothstep(.3,.7,paint.g-2.),1.);
+   if(!plaster&&!window&&paint.b>paint.r*1.55&&paint.g>.67&&length(world)<40.085){
+     // The river keeps the lamps of the embankment in broken strokes.
+     float q=sin(world.x*4.+sin(world.z*9.+t)*.8+t*1.6)+cos(world.z*13.-world.y*7.-t*2.);
+     g=vec3(.035,.085,.17)+beam*vec3(.5,.42,.3)*.55+(vec3(.10,.15,.22)+beam*.9)*smoothstep(1.2,1.7,q)*(1.-smoothstep(14.,34.,d));
+   }
+   if(pool)g=vec3(.04,.08,.17)+beam*vec3(.62,.52,.36)+.10*smoothstep(.72,.9,sin(length(world-player)*21.-t*7.))*smoothstep(1.05,.25,length(world-player))*walk;
+   if(glass)g=vec3(1.,.93,.74);
+   // A lit room: the curtain, the lamp and whoever stands at the window.
+   if(window)g=mix(vec3(.86,.50,.20),vec3(1.,.87,.56),smoothstep(.3,.86,dot(albedo,vec3(.36,.4,.24))))*mix(vec3(1.),albedo*1.5,.22);
+   if(shine)g=albedo*1.06+.03;
+   if(!glass&&!shine)g=mix(g,vec3(.055,.10,.19),(window?.15:.42)*walk*smoothstep(16.,48.,d));
+   v=mix(v,g,night);
+ }
  // Vary load along the surface, from a light taper to a complete pen
  // lift. A smaller range on articulated models holds the silhouette.
  // Suppress the finest variation along receding kerbs and paving.
@@ -181,7 +231,7 @@ void main(){
  // range can carry pressure without changing the resolved MSAA coverage.
  c=vec4(v,(228.+27.*load)/255.);
  // Folds of hard surfaces are drawn from this second image. Leaves opt out.
- facet=crown||glass||mural?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
+ facet=crown||glass||mural||shine?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
 }`;
 const screenVS=`#version 300 es
 out vec2 uv;
@@ -194,7 +244,7 @@ precision highp float;
 uniform highp sampler2D imageTex;
 uniform highp sampler2D zTex;
 uniform sampler2D foldTex;
-uniform float walk,pixel,clipping,blur;
+uniform float walk,pixel,clipping,blur,night;
 in vec2 uv;
 out vec4 fc;
 // The resolved alpha encodes geometric coverage and ink pressure separately.
@@ -205,7 +255,8 @@ float depthAt(vec2 p){
 float lightness(vec3 c){return dot(c,vec3(.275,.58,.145));}
 void main(){
  vec4 center=texture(imageTex,uv);
- if(center.a<.125){fc=vec4(0);return;}
+ // A halo in front of the sky is a colour with a share of its own.
+ if(center.a<.125){float g=max(center.r,max(center.g,center.b));fc=night>.0&&g>.004?vec4(center.rgb/g,min(1.,g)):vec4(0);return;}
  vec2 dp=1./vec2(textureSize(imageTex,0));
  // One, two or four equal-weight samples. Even a full pen lift is
  // above 7/8 alpha. Nearest quarter recovers coverage independently.
@@ -257,7 +308,7 @@ void main(){
  float pressure=mix(load,.22+.78*load,sky);
  float ink=body*smoothstep(.0,1.,pressure+.16*(body-.55));
  ink*=mix(.88,1.,walk)*(1.-walk*.63*smoothstep(12.,38.,d));
- vec3 graphite=vec3(.093,.114,.143);
+ vec3 graphite=vec3(.093,.114,.143)*mix(1.,.24,night);
  // Without multisampling a little of the four neighbours rounds off the steps.
  if(blur>0.&&sky<.01)col=mix(col,(L.rgb+R.rgb+T.rgb+B.rgb)*.25,blur*clamp(max(dark,pale)*5.,0.,1.));
  fc=vec4(mix(col,min(col,graphite+.05*col),ink),cover);
@@ -442,8 +493,10 @@ function planShade(sun,walk){
  const least=190/focus/size;let g=0;while(g<4&&slimness[g]>least)g++;job.group=g;
  job.list=staticBatches.filter(b=>sunVisible(b,job));return job
 }
+const moonless=()=>dusk.level>=1&&!quality.rich&&!!shade.now;
 function castShadows(time){
  const {sun,walk}=cam,close=walk>.98,now=shade.now;
+ if(moonless())return;
  if(!shade.job){
   const turned=now?Math.acos(min(1,dot(sun,now.sun)))*57.3:180;
   if(turned>quality.turn||now.walk!==close)shade.job=planShade(sun,close)
@@ -479,6 +532,7 @@ function crossesView(b,centre,eye){
  return false
 }
 function render(time){
+ if(gl&&!dusk.map)blankLamps();
  residents.prepare(cam);scenes.prepare(cam);
  if(soft){soft.paint();return}
  const {eye,ex,ey,ez,lens,walk}=cam;
@@ -501,7 +555,9 @@ function render(time){
   gl.uniform3fv(p.eye,eye);gl.uniform3fv(p.player,center);gl.uniform3fv(p.walkerFrame,actorWindow);
   gl.uniform3fv(p.ex,ex);gl.uniform3fv(p.ey,ey);gl.uniform3fv(p.ez,ez);gl.uniform4fv(p.lens,lens);
   gl.uniform1f(p.clipping,clip);gl.uniform1f(p.t,time);gl.uniform1f(p.walk,walk);
-  bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);return p
+  bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);
+  if(dusk.map){gl.uniform1f(p.night,dusk.level);bindTexture(p,'lampMap',3,dusk.map);if(dusk.level){gl.uniform4fv(p['beamAt[0]'],dusk.beamAt);gl.uniform4fv(p['beamTo[0]'],dusk.beamTo);gl.uniform3fv(p['beamTint[0]'],dusk.beamTint)}}
+  return p
  };
  // Near cells first: they hide much of what is behind them, and the depth test
  // then skips those pixels. Only cells by the camera pay for the open view.
@@ -524,6 +580,7 @@ function render(time){
  const close=b=>b.owner&&walk>.7&&len(sub(b.joints().chest.slice(12,15),eye))<4,kit=figurePrograms();
  if(people.some(b=>!close(b))){p=start(kit.plain);for(const b of people)if(!close(b))drawFigure(b,p)}
  if(people.some(close)){p=start(kit.cut);for(const b of people)if(close(b))drawFigure(b,p)}
+ if(dusk.level>.02)drawGlows(cam,clip);
  if(multiFbo){
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,multiFbo);
    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mainFbo);
@@ -535,5 +592,5 @@ function render(time){
  }
  gl.bindFramebuffer(fb,null);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);
  bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);bindTexture(post,'foldTex',2,foldTex);
- gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.pixel,pixel);gl.uniform1f(post.blur,samples?0:.55);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.night,dusk.level);gl.uniform1f(post.pixel,pixel);gl.uniform1f(post.blur,samples?0:.55);gl.drawArrays(gl.TRIANGLES,0,3)
 }

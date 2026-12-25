@@ -77,6 +77,9 @@ function rgb(c){if(typeof c!=='string')return c;if(!cache[c])cache[c]=[0,2,4].ma
 function tint(c,k){return rgb(c).map(x=>x*k)}
 // Red above two marks milk glass, which is painted evenly without shade.
 const milkGlass=[2.97,.96,.9];
+// Two more marks matter after dark. By day both look like plain paint.
+const homely=c=>{const [r,g,b]=rgb(c);return [r,g,b+4]},shining=c=>{const [r,g,b]=rgb(c);return [r+6,g,b]};
+const glows=[];
 function vertex(p,c){
  const m=base,x=p[0],y=p[1],z=p[2],o=buffer;
  const u=m[0]*x+m[4]*y+m[8]*z+m[12],v=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[2]*x+m[6]*y+m[10]*z+m[14];
@@ -104,6 +107,7 @@ function rod(a,b,r,c,n=6,r2=r,cap=true){
 }
 function cyl(x,y,z,r,h,c,n=12,r2=r){rod([x,y-h/2,z],[x,y+h/2,z],r,c,n,r2)}
 function orb(x,y,z,rx,ry,rz,c,n=7,bands=5,jit=0){
+ if(c===milkGlass)glows.push(transform(base,[x,y,z]));
  let prev=[];
  for(let i=0;i<=bands;i++){
   const a=i*PI/bands-PI/2,row=[];

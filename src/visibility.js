@@ -49,7 +49,7 @@ function pack(order,start,end){
   for(let v=t.j,e=v+18;v<e;v+=6){
    const s=count*6,x=(a[v]-x0)*kx+.5|0,y=(a[v+1]-y0)*ky+.5|0,z=(a[v+2]-z0)*kz+.5|0;
    let r=a[v+3],g=a[v+4],b=a[v+5],mark=0;
-   if(b>1.9){b-=2;mark=1}else if(g>3.9){g-=4;mark=6}else if(g>1.9){g-=2;mark=2}else if(r>3.9){r-=4;mark=4}else if(r>1.9){r-=2;mark=3}else if(r<0){r=-r;mark=5}
+   if(b>3.9){b-=4;mark=7}else if(r>5.9){r-=6;mark=8}else if(b>1.9){b-=2;mark=1}else if(g>3.9){g-=4;mark=6}else if(g>1.9){g-=2;mark=2}else if(r>3.9){r-=4;mark=4}else if(r>1.9){r-=2;mark=3}else if(r<0){r=-r;mark=5}
    S[s]=x;S[s+1]=y;S[s+2]=z;S[s+3]=0;
    const c=s*2+8;B[c]=min(255,abs(r)*200+.5);B[c+1]=min(255,abs(g)*200+.5);B[c+2]=min(255,abs(b)*200+.5);B[c+3]=mark;
    const w=count*3,h=((x*73856093^y*19349663^z*83492791^W[w+2])>>>7)&4095,p=recent[h];

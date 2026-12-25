@@ -191,6 +191,8 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
 #unwritten{visibility:hidden}
 #typed:after{content:"";position:absolute;display:inline-block;width:2px;height:1em;margin:.25em 0 0 .065em;background:#b94a2f;animation:blink .85s steps(1,end) infinite}
 @keyframes blink{50%{opacity:.18}}
+/* The sky itself is painted on its canvas; only the lettering changes here. */
+body.night h1{color:#fff3cf;text-shadow:.018em .027em 0 #0b1733}body.night .script,body.night .stamp,body.night #note{color:#ffe3a0}
 /* What a passer-by says: a scrap of paper over the head, with a small tail. */
 #talk{position:absolute;left:0;top:0;width:max-content;max-width:min(292px,74vw);padding:9px 14px 11px;background:var(--paper);border:1.6px solid var(--ink);
  border-radius:13px 17px 12px 18px;box-shadow:1px 3px 0 var(--ink);pointer-events:none;will-change:transform;z-index:1;margin-top:-11px}
@@ -198,6 +200,8 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
 #talk:before,#talk:after{content:"";position:absolute;left:calc(50% + var(--tail,0px));bottom:-11px;width:0;height:0;margin-left:-8px;border:solid transparent;border-width:11px 7px 0 9px;border-top-color:var(--ink)}
 #talk:after{bottom:-8px;border-top-color:var(--paper)}
 #talk.aside:before,#talk.aside:after{display:none}
+#talk.under:before,#talk.under:after{bottom:auto;top:-11px;border-width:0 7px 11px 9px;border-color:transparent;border-bottom-color:var(--ink)}
+#talk.under:after{top:-8px;border-bottom-color:var(--paper)}
 #talkName{display:block;font:850 10.5px/1.3 M,Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#a13e2b}
 #talkText{display:block;margin-top:2px;font:650 14.5px/1.4 M,Arial,sans-serif;letter-spacing:-.012em}
 /* A real photograph under the story, like a print glued to the page. */
@@ -371,6 +375,7 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
   <button id="back" hidden title="До мініпланети" aria-label="До мініпланети"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
   <button id="reset" hidden title="Повернутися на площу" aria-label="Повернутися на площу"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
   <button id="dress" hidden title="Гардероб · G" aria-label="Гардероб"><svg viewBox="0 0 24 24"><path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3q-4 4-8 0Z"/></svg></button>
+  <button id="night" title="Ніч · N" aria-pressed="false" aria-label="Ніч у місті"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/><path d="M17 3v4M15 5h4"/></svg></button>
   <button id="sound" title="Звук міста" aria-pressed="false" aria-label="Звук міста"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path id="off" d="m16 10 5 5m-5 0 5-5"/><path id="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
   <button id="help" title="Керування" aria-label="Керування"><svg viewBox="0 0 24 24"><path d="M8 8c0-5 8-5 8 0 0 3-4 3-4 6m0 4.4v.3" stroke-width="2.35"/></svg></button>
  </nav>
@@ -390,6 +395,7 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
  <button id="dressNow" aria-label="Змінити вигляд героя"><svg viewBox="0 0 24 24"><path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3q-4 4-8 0Z"/></svg></button>
  <button id="menu" aria-label="Меню" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><path id="bars" d="M4 7h16M4 12h16M4 17h16"/><path id="shut" d="M6 6l12 12M6 18 18 6"/></svg></button>
  <div id="sheet" hidden>
+  <button data-act="night"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/><path d="M17 3v4M15 5h4"/></svg>Ніч<em id="menuNight">вимкнено</em></button>
   <button data-act="places"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Місця<em>карта</em></button>
   <button data-act="album"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 20V9m-2-2.500h2"/></svg>Марки й листи<em id="menuCount">0/25</em></button>
   <button data-act="reset"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>На площу</button>
@@ -506,6 +512,9 @@ function rgb(c){if(typeof c!=='string')return c;if(!cache[c])cache[c]=[0,2,4].ma
 function tint(c,k){return rgb(c).map(x=>x*k)}
 // Red above two marks milk glass, which is painted evenly without shade.
 const milkGlass=[2.97,.96,.9];
+// Two more marks matter after dark. By day both look like plain paint.
+const homely=c=>{const [r,g,b]=rgb(c);return [r,g,b+4]},shining=c=>{const [r,g,b]=rgb(c);return [r+6,g,b]};
+const glows=[];
 function vertex(p,c){
  const m=base,x=p[0],y=p[1],z=p[2],o=buffer;
  const u=m[0]*x+m[4]*y+m[8]*z+m[12],v=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[2]*x+m[6]*y+m[10]*z+m[14];
@@ -533,6 +542,7 @@ function rod(a,b,r,c,n=6,r2=r,cap=true){
 }
 function cyl(x,y,z,r,h,c,n=12,r2=r){rod([x,y-h/2,z],[x,y+h/2,z],r,c,n,r2)}
 function orb(x,y,z,rx,ry,rz,c,n=7,bands=5,jit=0){
+ if(c===milkGlass)glows.push(transform(base,[x,y,z]));
  let prev=[];
  for(let i=0;i<=bands;i++){
   const a=i*PI/bands-PI/2,row=[];
@@ -617,7 +627,7 @@ function pack(order,start,end){
   for(let v=t.j,e=v+18;v<e;v+=6){
    const s=count*6,x=(a[v]-x0)*kx+.5|0,y=(a[v+1]-y0)*ky+.5|0,z=(a[v+2]-z0)*kz+.5|0;
    let r=a[v+3],g=a[v+4],b=a[v+5],mark=0;
-   if(b>1.9){b-=2;mark=1}else if(g>3.9){g-=4;mark=6}else if(g>1.9){g-=2;mark=2}else if(r>3.9){r-=4;mark=4}else if(r>1.9){r-=2;mark=3}else if(r<0){r=-r;mark=5}
+   if(b>3.9){b-=4;mark=7}else if(r>5.9){r-=6;mark=8}else if(b>1.9){b-=2;mark=1}else if(g>3.9){g-=4;mark=6}else if(g>1.9){g-=2;mark=2}else if(r>3.9){r-=4;mark=4}else if(r>1.9){r-=2;mark=3}else if(r<0){r=-r;mark=5}
    S[s]=x;S[s+1]=y;S[s+2]=z;S[s+3]=0;
    const c=s*2+8;B[c]=min(255,abs(r)*200+.5);B[c+1]=min(255,abs(g)*200+.5);B[c+2]=min(255,abs(b)*200+.5);B[c+3]=mark;
    const w=count*3,h=((x*73856093^y*19349663^z*83492791^W[w+2])>>>7)&4095,p=recent[h];
@@ -790,8 +800,8 @@ function rasterizer(){
      const nx=(Y-y)*(r-z)-(Z-z)*(q-y),ny=(Z-z)*(p-x)-(X-x)*(r-z),nz=(X-x)*(q-y)-(Y-y)*(p-x);
      const face=nx*(bx-x)+ny*(by-y)+nz*(bz-z);
      const l=(face<0?-1:1)*(nx*sx+ny*sy+nz*sz)/sqrt(nx*nx+ny*ny+nz*nz+1e-15);
-     const pool=a[j+4]>3.9,crown=a[j+4]>1.9&&!pool,mural=a[j+3]>3.9,glass=a[j+3]>1.9&&!mural,k=glass?1:crown?((a[j+4]+a[j+10]+a[j+16])/3>2.5?.97:.68):l<-.03?.66:.94+.065*l;
-     const red=min(255,(glass?a[j+3]-2:mural?a[j+3]-4:abs(a[j+3]))*250*k+5),green=min(255,(crown?.47+.44*a[j+3]:pool?a[j+4]-4:abs(a[j+4]))*247*k+10),blue=min(255,(a[j+5]>1.9?a[j+5]-2:abs(a[j+5]))*241*k+(l<-.03&&!crown&&!glass?26:12));
+     const pool=a[j+4]>3.9,crown=a[j+4]>1.9&&!pool,shine=a[j+3]>5.9,mural=a[j+3]>3.9&&!shine,glass=a[j+3]>1.9&&!mural&&!shine,k=glass?1:crown?((a[j+4]+a[j+10]+a[j+16])/3>2.5?.97:.68):l<-.03?.66:.94+.065*l;
+     const red=min(255,(glass?a[j+3]-2:mural?a[j+3]-4:shine?a[j+3]-6:abs(a[j+3]))*250*k+5),green=min(255,(crown?.47+.44*a[j+3]:pool?a[j+4]-4:abs(a[j+4]))*247*k+10),blue=min(255,(a[j+5]>3.9?a[j+5]-4:a[j+5]>1.9?a[j+5]-2:abs(a[j+5]))*241*k+(l<-.03&&!crown&&!glass?26:12));
      const color=0xff000000|red|(green<<8)|(blue<<16);
      if(min(d,e,f)<.17)cut(a,j,color);
      else drawTriangle(x0/d,y0/d,1/d,x1/e,y1/e,1/e,x2/f,y2/f,1/f,color)
@@ -864,7 +874,7 @@ void main(){
  // The fourth byte marks plaster, leaves, milk glass, wall paint and roofs.
  paint=tone.rgb*1.275;
  int mark=int(tone.a*255.+.5);
- if(mark==1)paint.b+=2.;else if(mark==2)paint.g+=2.;else if(mark==3)paint.r+=2.;else if(mark==4)paint.r+=4.;else if(mark==5)paint.r=-paint.r;else if(mark==6)paint.g+=4.;
+ if(mark==1)paint.b+=2.;else if(mark==2)paint.g+=2.;else if(mark==3)paint.r+=2.;else if(mark==4)paint.r+=4.;else if(mark==5)paint.r=-paint.r;else if(mark==6)paint.g+=4.;else if(mark==7)paint.b+=4.;else if(mark==8)paint.r+=6.;
  lightP=vec3(dot(world,lx),dot(world,ly),-dot(world,lz))/60.;
  lightP.xy=(lightP.xy-shadowFrame.xy)*shadowFrame.z;
  // Static vertices are in town coordinates. The moving parts of people
@@ -886,6 +896,33 @@ void main(){
  p.xy=(p.xy-shadowFrame.xy)*shadowFrame.z;
  gl_Position=vec4(p,1.);
 }`;
+// After dark. All street lamps, shop fronts and garlands are painted once into
+// a map of the globe, so a pixel looks its light up instead of asking every
+// lamp. Only torches and headlights move and are counted one by one.
+const nightGLSL=`
+uniform float night;
+uniform sampler2D lampMap;
+uniform vec4 beamAt[3],beamTo[3];
+uniform vec3 beamTint[3];
+vec3 lampLight(vec3 w,vec3 n,vec3 u){
+ // The globe is unfolded like an octahedron with the square in the middle.
+ vec3 q=w+n*.24;q/=abs(q.x)+abs(q.y)+abs(q.z);
+ vec2 g=q.y>=0.?q.xz:(1.-abs(q.zx))*vec2(q.x<0.?-1.:1.,q.z<0.?-1.:1.);
+ vec3 m=textureLod(lampMap,g*.5+.5,0.).rgb;
+ float h=length(w)-40.;
+ m*=smoothstep(8.,2.4,h)*(dot(n,u)>.45?smoothstep(5.,3.6,h):1.);
+ for(int i=0;i<3;i++){
+  vec3 d=w-beamAt[i].xyz;float l=length(d);if(l>beamAt[i].w)continue;
+  m+=beamTint[i]*max(0.,1.-l/beamAt[i].w)*smoothstep(beamTo[i].w,beamTo[i].w+.09,dot(d,beamTo[i].xyz)/max(l,.01))*(.4+.6*max(0.,-dot(n,d)/max(l,.01)));
+ }
+ // Light falls in flat steps, like three washes of the same paint.
+ float i=max(m.r,max(m.g,m.b)),s=.27*smoothstep(.05,.09,i)+.33*smoothstep(.22,.28,i)+.40*smoothstep(.5,.58,i);
+ return m/max(i,.001)*s;
+}
+vec3 byNight(vec3 a,vec3 light,float moon,float up){
+ return a*mix(vec3(.16,.215,.37),vec3(.25,.335,.53),moon)*(.84+.16*up)+vec3(.008,.014,.036)+a*light;
+}
+`;
 // Two switches keep the common case light. CUT opens a view through whatever
 // stands between the camera and the hero, RICH adds plaster grain and leaf flecks.
 const frag=(cut,rich)=>`#version 300 es
@@ -899,6 +936,7 @@ uniform highp sampler2DShadow shadowMap,walkerMap;
 uniform vec3 shadowFrame,walkerFrame;
 uniform vec3 lz,eye,player;
 uniform float walk,t;
+${nightGLSL}
 layout(location=0) out vec4 c;
 layout(location=1) out vec4 facet;
 // Value noise in world space stays still during camera turns. Fade fine
@@ -926,14 +964,16 @@ void main(){
  if(walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
 #endif
  // Painted crowns stay flat. Only a shadow from well above them counts.
- bool pool=paint.g>3.9,crown=paint.g>1.9&&!pool,mural=paint.r>3.9,glass=paint.r>1.9&&!mural;
+ bool pool=paint.g>3.9,crown=paint.g>1.9&&!pool,shine=paint.r>5.9,mural=paint.r>3.9&&!shine,glass=paint.r>1.9&&!mural&&!shine,window=paint.b>3.9;
  vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
  // Layers of a wall painting lie closer together than a shadow texel.
  if(mural)uv.z-=.0022;
  float nl=dot(n,lz);
- float shade=texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
+ // By full night a weak device leaves out the pale shadows of the moon.
+ bool moonless=RICH==0&&night>=1.;
+ float shade=moonless?.42:texture(shadowMap,vec3(uv.xy,uv.z-.00063-.00131*(1.-abs(nl))));
  // Reproject the little figure's live silhouette in the cached city light.
- if(walk>.55 && length(world-player)<5.0){
+ if(!moonless && walk>.55 && length(world-player)<5.0){
    vec2 q=(lightP.xy/shadowFrame.z+shadowFrame.xy-walkerFrame.xy)*walkerFrame.z;
    if(max(abs(q.x),abs(q.y))<.998){
      float bias=.00014+.00023*(1.-abs(nl));
@@ -949,6 +989,8 @@ void main(){
  vec3 albedo=abs(paint);
  if(glass){albedo.r-=2.;sun=1.;}
  if(mural)albedo.r-=4.;
+ if(shine)albedo.r-=6.;
+ if(window)albedo.b-=4.;
  if(pool)albedo.g-=4.;
  if(crown){
    // Two octaves of leaf-sized noise cut the edge between light and shade.
@@ -963,7 +1005,7 @@ void main(){
    albedo.g=.47+.44*paint.r;
    albedo*=mix(vec3(.62,.71,.8),vec3(1),smoothstep(.5-soft,.5+soft,lit));
  }
- bool plaster=paint.b>1.9;
+ bool plaster=paint.b>1.9&&!window;
  if(plaster||mural){
    if(plaster)albedo.b-=2.;
 #if RICH
@@ -979,11 +1021,12 @@ void main(){
    }
 #endif
  }
- bool leaves=!mural&&albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
+ bool leaves=!mural&&!window&&!shine&&albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
  float localLight=crown||glass?1.:leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
  vec3 lit=albedo*vec3(1.027,1.024,.976)*localLight+vec3(.013,.018,.013);
  vec3 dim=albedo*vec3(.632,.675,.733)+vec3(.034,.039,.047)*ambient;
  vec3 v=mix(dim,lit,sun);
+ if(night<1.){
  if(leaves)v=mix(v,vec3(.24,.64,.51),crown?.1:.24);
  if(!plaster && paint.b>paint.r*1.55 && paint.g>.67 && length(world)<40.085){
    float q=sin(world.x*4.+sin(world.z*9.+t)*.8+t*1.6)+cos(world.z*13.-world.y*7.-t*2.);
@@ -1007,6 +1050,23 @@ void main(){
  float saturation=smoothstep(.26,.64,max(albedo.r,max(albedo.b,albedo.g))-min(albedo.r,min(albedo.b,albedo.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.17-.11*saturation);
  v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ }
+ if(night>.0){
+   vec3 beam=lampLight(world,n,u),g=byNight(albedo,beam,sun,dot(n,u));
+   if(crown)g=byNight(albedo,beam*.8,smoothstep(.3,.7,paint.g-2.),1.);
+   if(!plaster&&!window&&paint.b>paint.r*1.55&&paint.g>.67&&length(world)<40.085){
+     // The river keeps the lamps of the embankment in broken strokes.
+     float q=sin(world.x*4.+sin(world.z*9.+t)*.8+t*1.6)+cos(world.z*13.-world.y*7.-t*2.);
+     g=vec3(.035,.085,.17)+beam*vec3(.5,.42,.3)*.55+(vec3(.10,.15,.22)+beam*.9)*smoothstep(1.2,1.7,q)*(1.-smoothstep(14.,34.,d));
+   }
+   if(pool)g=vec3(.04,.08,.17)+beam*vec3(.62,.52,.36)+.10*smoothstep(.72,.9,sin(length(world-player)*21.-t*7.))*smoothstep(1.05,.25,length(world-player))*walk;
+   if(glass)g=vec3(1.,.93,.74);
+   // A lit room: the curtain, the lamp and whoever stands at the window.
+   if(window)g=mix(vec3(.86,.50,.20),vec3(1.,.87,.56),smoothstep(.3,.86,dot(albedo,vec3(.36,.4,.24))))*mix(vec3(1.),albedo*1.5,.22);
+   if(shine)g=albedo*1.06+.03;
+   if(!glass&&!shine)g=mix(g,vec3(.055,.10,.19),(window?.15:.42)*walk*smoothstep(16.,48.,d));
+   v=mix(v,g,night);
+ }
  // Vary load along the surface, from a light taper to a complete pen
  // lift. A smaller range on articulated models holds the silhouette.
  // Suppress the finest variation along receding kerbs and paving.
@@ -1024,7 +1084,7 @@ void main(){
  // range can carry pressure without changing the resolved MSAA coverage.
  c=vec4(v,(228.+27.*load)/255.);
  // Folds of hard surfaces are drawn from this second image. Leaves opt out.
- facet=crown||glass||mural?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
+ facet=crown||glass||mural||shine?vec4(.5,.5,.5,0):vec4(n*.5+.5,1.);
 }`;
 const screenVS=`#version 300 es
 out vec2 uv;
@@ -1037,7 +1097,7 @@ precision highp float;
 uniform highp sampler2D imageTex;
 uniform highp sampler2D zTex;
 uniform sampler2D foldTex;
-uniform float walk,pixel,clipping,blur;
+uniform float walk,pixel,clipping,blur,night;
 in vec2 uv;
 out vec4 fc;
 // The resolved alpha encodes geometric coverage and ink pressure separately.
@@ -1048,7 +1108,8 @@ float depthAt(vec2 p){
 float lightness(vec3 c){return dot(c,vec3(.275,.58,.145));}
 void main(){
  vec4 center=texture(imageTex,uv);
- if(center.a<.125){fc=vec4(0);return;}
+ // A halo in front of the sky is a colour with a share of its own.
+ if(center.a<.125){float g=max(center.r,max(center.g,center.b));fc=night>.0&&g>.004?vec4(center.rgb/g,min(1.,g)):vec4(0);return;}
  vec2 dp=1./vec2(textureSize(imageTex,0));
  // One, two or four equal-weight samples. Even a full pen lift is
  // above 7/8 alpha. Nearest quarter recovers coverage independently.
@@ -1100,7 +1161,7 @@ void main(){
  float pressure=mix(load,.22+.78*load,sky);
  float ink=body*smoothstep(.0,1.,pressure+.16*(body-.55));
  ink*=mix(.88,1.,walk)*(1.-walk*.63*smoothstep(12.,38.,d));
- vec3 graphite=vec3(.093,.114,.143);
+ vec3 graphite=vec3(.093,.114,.143)*mix(1.,.24,night);
  // Without multisampling a little of the four neighbours rounds off the steps.
  if(blur>0.&&sky<.01)col=mix(col,(L.rgb+R.rgb+T.rgb+B.rgb)*.25,blur*clamp(max(dark,pale)*5.,0.,1.));
  fc=vec4(mix(col,min(col,graphite+.05*col),ink),cover);
@@ -1285,8 +1346,10 @@ function planShade(sun,walk){
  const least=190/focus/size;let g=0;while(g<4&&slimness[g]>least)g++;job.group=g;
  job.list=staticBatches.filter(b=>sunVisible(b,job));return job
 }
+const moonless=()=>dusk.level>=1&&!quality.rich&&!!shade.now;
 function castShadows(time){
  const {sun,walk}=cam,close=walk>.98,now=shade.now;
+ if(moonless())return;
  if(!shade.job){
   const turned=now?Math.acos(min(1,dot(sun,now.sun)))*57.3:180;
   if(turned>quality.turn||now.walk!==close)shade.job=planShade(sun,close)
@@ -1322,6 +1385,7 @@ function crossesView(b,centre,eye){
  return false
 }
 function render(time){
+ if(gl&&!dusk.map)blankLamps();
  residents.prepare(cam);scenes.prepare(cam);
  if(soft){soft.paint();return}
  const {eye,ex,ey,ez,lens,walk}=cam;
@@ -1344,7 +1408,9 @@ function render(time){
   gl.uniform3fv(p.eye,eye);gl.uniform3fv(p.player,center);gl.uniform3fv(p.walkerFrame,actorWindow);
   gl.uniform3fv(p.ex,ex);gl.uniform3fv(p.ey,ey);gl.uniform3fv(p.ez,ez);gl.uniform4fv(p.lens,lens);
   gl.uniform1f(p.clipping,clip);gl.uniform1f(p.t,time);gl.uniform1f(p.walk,walk);
-  bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);return p
+  bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);
+  if(dusk.map){gl.uniform1f(p.night,dusk.level);bindTexture(p,'lampMap',3,dusk.map);if(dusk.level){gl.uniform4fv(p['beamAt[0]'],dusk.beamAt);gl.uniform4fv(p['beamTo[0]'],dusk.beamTo);gl.uniform3fv(p['beamTint[0]'],dusk.beamTint)}}
+  return p
  };
  // Near cells first: they hide much of what is behind them, and the depth test
  // then skips those pixels. Only cells by the camera pay for the open view.
@@ -1367,6 +1433,7 @@ function render(time){
  const close=b=>b.owner&&walk>.7&&len(sub(b.joints().chest.slice(12,15),eye))<4,kit=figurePrograms();
  if(people.some(b=>!close(b))){p=start(kit.plain);for(const b of people)if(!close(b))drawFigure(b,p)}
  if(people.some(close)){p=start(kit.cut);for(const b of people)if(close(b))drawFigure(b,p)}
+ if(dusk.level>.02)drawGlows(cam,clip);
  if(multiFbo){
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,multiFbo);
    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mainFbo);
@@ -1378,7 +1445,7 @@ function render(time){
  }
  gl.bindFramebuffer(fb,null);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);
  bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);bindTexture(post,'foldTex',2,foldTex);
- gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.pixel,pixel);gl.uniform1f(post.blur,samples?0:.55);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.night,dusk.level);gl.uniform1f(post.pixel,pixel);gl.uniform1f(post.blur,samples?0:.55);gl.drawArrays(gl.TRIANGLES,0,3)
 }
 
 // An original miniature of Bakhmut. North is -z, east is +x on the centre of the globe. The blocks have independent scales.
@@ -1547,6 +1614,7 @@ function palace(){
 }
 
 const seatHeight=.48;
+const litGlass=homely(glass);
 function lantern(x,z){
  place(x,z,()=>{
   cyl(0,1.59,0,.068,3.23,iron,6,.046);cyl(0,.39,0,.14,.74,iron,6,.08);
@@ -1783,17 +1851,20 @@ function bar(x,y,w,h,z,c,t=.05){
 }
 const panes=['4d727b','466873','587d85','3f606c'];
 function glazing(o,z,kind='sash',f='f1ecdc'){
- const {x,y,w,h}=o,b=.075,g=o.glass||pick(panes);
+ const {x,y,w,h}=o,b=.075,tone=o.glass||pick(panes);
+ // Not everybody is at home. Shops always leave the light on.
+ const spot=transform(base,[x,y,z]),lot=abs(sin(spot[0]*12.99+spot[1]*78.23+spot[2]*37.72)*43758.5)%1;
+ const at=kind==='shop'||kind!=='louvre'&&lot<(kind==='stair'?.8:.47)?homely:c=>c,g=at(tone);
  panel(x,y+h/2,z,w,h,g);
  // Curtains, a sill plant or a cat, then two slanting reflections.
  if(kind!=='stair'&&kind!=='shop'&&kind!=='louvre'){
-  const r=rand(),cloth=pick(['e9e2cd','d6dfd6','e7c9a4','c9d3dc','dfb3a0']);
+  const r=rand(),cloth0=pick(['e9e2cd','d6dfd6','e7c9a4','c9d3dc','dfb3a0']),cloth=at(cloth0);
   if(r<.55){
    const s=chance(.5)?-1:1,u=w*rand(.2,.36);
    panel(x+s*(w-u)/2,y+h*.5,z+.006,u,h,cloth);
    if(chance(.55))panel(x-s*(w-u*.8)/2,y+h*.5,z+.006,u*.8,h,cloth);
-   detail(()=>{for(let i=1;i<3;i++)panel(x+s*(w/2-u*i/3),y+h/2,z+.009,.018,h,tint(cloth,.84))})
-  }else if(r<.68)panel(x,y+h*.8,z+.006,w,h*.4,tint(cloth,.94));
+   detail(()=>{for(let i=1;i<3;i++)panel(x+s*(w/2-u*i/3),y+h/2,z+.009,.018,h,at(tint(cloth0,.84)))})
+  }else if(r<.68)panel(x,y+h*.8,z+.006,w,h*.4,at(tint(cloth0,.94)));
   else if(r<.8)detail(()=>{
    const u=x+rand(-.25,.25)*w;
    panel(u,y+.13,z+.02,.17,.16,'b9694a');
@@ -1804,7 +1875,7 @@ function glazing(o,z,kind='sash',f='f1ecdc'){
    panel(u,y+.17,z+.02,.2,.28,c);panel(u,y+.36,z+.022,.17,.15,c);
    for(const s of [-1,1])tri([u+s*.02,y+.42,z+.022],[u+s*.085,y+.42,z+.022],[u+s*.07,y+.51,z+.022],c)
   });
-  const lite=tint(g,1.34),u=x-w*.5+b,t=y+h-b-(o.arch?w*.3:0),k=min(w*.55,h*.5);
+  const lite=at(tint(tone,1.34)),u=x-w*.5+b,t=y+h-b-(o.arch?w*.3:0),k=min(w*.55,h*.5);
   quad([u,t-k*.5,z+.012],[u,t-k*.95,z+.012],[u+k*.95,t,z+.012],[u+k*.5,t,z+.012],lite)
  }
  if(o.arch){
@@ -1911,7 +1982,9 @@ function flowerbox(x,y,z,w){
  })
 }
 // One projecting balcony. The slab top is at y. Residents rebuilt most of them.
+const balconies=[];
 function balcony(x,y,w,kind,c){
+ balconies.push({m:combined(base,local(x,y,0)),w,kind});
  const D=.86,h=1.02,t=pick(['5d7a7c','8a6a55','f0ead9','4d6a80']);
  box(x,y-.075,D/2,w,.15,D,'c9c3b2');
  stub(x,y-.03,D,w+.04,.1,.03,'b2ab99');
@@ -1952,7 +2025,7 @@ function balcony(x,y,w,kind,c){
    return
   }
  }
- const r=rand();
+ const r=rand();balconies.at(-1).load=r;
  if(r<.4)washing(x,y+h-.04,D-.02,w*.92);
  else if(r<.62)flowerbox(x,y+h-.12,D,w*.62);
  else if(r<.76)dish(x+w*.36,y+h+.12,D-.05,-1);
@@ -3391,7 +3464,7 @@ function stationModel(){
      for(let h of [2.06,3.45,4.75])panel(0,h,3.16,2.78,.08,milk);
      for(let j of [-1,1]){
        panel(j*.68,.9,3.15,1.22,1.79,'b5813f');
-       panel(j*.68,1.26,3.18,.92,.87,glass);
+       panel(j*.68,1.26,3.18,.92,.87,litGlass);
        box(.17*j,.92,3.23,.06,.34,.08,gold);
      }
      for(let i=0;i<3;i++)box(0,.18-.088*i,3.28+.16*i,3.74+.27*i,.22,.57,stone);
@@ -3419,7 +3492,7 @@ function stationModel(){
     box(0,4.62,0,3.52,.22,5.58,milk);tileRoof(0,0,3.85,5.91,4.79,1.26,slate);
     for(let t of [0,PI])object(local(0,0,0,0,t),()=>{
       for(let j of [-.78,.78])for(let y of [1.16,3.36]){
-        panel(j,y,2.7,1.22,1.85,milk);panel(j,y,2.74,.99,1.59,glass);
+        panel(j,y,2.7,1.22,1.85,milk);panel(j,y,2.74,.99,1.59,litGlass);
         panel(j,y,2.77,.055,1.65,milk);panel(j,y+.36,2.78,1,.065,milk)
       }
       box(0,2.2,2.7,3.5,.15,.25,bronze)
@@ -3454,7 +3527,7 @@ function storefront(x,z,label,c,turn=0,name=label,number=''){
   // The plate hangs clear of the awning, on the pier beside the window.
   if(number)addressPlate(0,1.98,2.05,'',number);
   for(let i of [-1,1]){
-   panel(1.68*i,1.29,1.97,1.86,2.03,glass);panel(1.68*i,1.85,1.99,1.89,.058,milk);
+   panel(1.68*i,1.29,1.97,1.86,2.03,litGlass);panel(1.68*i,1.85,1.99,1.89,.058,milk);
    panel(1.68*i,1.3,2.01,.066,2.06,milk);
    box(1.76*i,.37,2.01,1.99,.39,.31,'b9a084');
    retrace(.778*i,.503,2.707*i,.519,2.173,.016);
@@ -3465,7 +3538,7 @@ function storefront(x,z,label,c,turn=0,name=label,number=''){
   const cloth=awningColour(name,c);if(cloth)awning(0,2.63,2.12,5.35,.94,cloth);
   retrace(.634,.264,.628,2.37,2.025,.019);
   shopDetails(label,c);sideWall(label,c);
-  box(1,3.87,-.58,1.54,.47,.99,glass);
+  box(1,3.87,-.58,1.54,.47,.99,litGlass);
   for(let i of [-1,1])panel(i*1.49,1.64,-1.96,1.23,1.65,iron)
  },turn)
 }
@@ -3515,7 +3588,7 @@ function bazaar(){
      box(s*1.53,4.52,2.99,.217,2.73,.32,butter);
      arched(u,.21,2.96,1.35,2.41,milk,iron);
      quad([-1.74,6.1,s*3.36],[1.74,6.1,s*3.36],[1.74,8,0],[-1.74,8,0],'81908d');
-     panel(u,4.46,-2.94,1.04,1.89,butter);panel(u,4.46,-2.957,.87,1.75,glass);
+     panel(u,4.46,-2.94,1.04,1.89,butter);panel(u,4.46,-2.957,.87,1.75,litGlass);
      panel(u,4.51,-2.976,.054,1.69,butter);panel(u,4.87,-2.982,.916,.073,butter);
      object(local(u,0,-2.948,0,PI),()=>arched(0,.24,.012,1.28,2.37,butter,iron));
      if(k%2)awning(u,2.839,-2.96,1.63,-.643,k===-3?'476d8a':jade);
@@ -3523,7 +3596,7 @@ function bazaar(){
     }
     if(k%2){
       tri([-1.19,6.11,3.34],[0,7.73,3.34],[1.19,6.11,3.34],milk);
-      tri([-.93,6.16,3.36],[0,7.51,3.36],[.93,6.16,3.36],glass);
+      tri([-.93,6.16,3.36],[0,7.51,3.36],[.93,6.16,3.36],litGlass);
       for(let s of [-1,1])quad([1.28*s,6.11,3.42],[0,7.87,3.42],[0,7.87,0],[1.28*s,6.11,0],iron);
       panel(0,6.68,3.385,.092,1.19,milk);
     }
@@ -3536,8 +3609,8 @@ function bazaar(){
     if(k===-3)object(local(-1.703,0,0,0,-PI/2),()=>{
       box(0,2.81,.038,5.81,.78,.146,'476d8a');
       sign('АСТРОН',0,2.82,.132,.499,milk);
-      for(let j of [-1,0,1])arched(j*1.54,.186,.04,1.37,2.17,butter,glass);
-      for(let j of [-1,0,1])panel(j*1.54,4.352,.05,.92,1.68,glass)
+      for(let j of [-1,0,1])arched(j*1.54,.186,.04,1.37,2.17,butter,litGlass);
+      for(let j of [-1,0,1])panel(j*1.54,4.352,.05,.92,1.68,litGlass)
     });
     if(!name){if(k%2===0)awning(0,2.84,3.02,3.09,.62,k===0?jade:'bc6b52');return}
     box(0,2.78,3.21,3.22,.642,.54,col);sign(name,0,2.78,3.5,.398,milk);
@@ -3686,7 +3759,7 @@ function tower(){
      arched(0,8.54,2.451,.65,1.54,trim,iron);
      if(i%2){
        arched(0,3.8,1.921,.64,1.83,trim,iron);
-       panel(0,4.72,1.99,.39,1.31,glass)
+       panel(0,4.72,1.99,.39,1.31,litGlass)
      }
    });
    for(let t of [0,PI])object(local(0,0,0,0,t),()=>arched(0,.21,2.07,1.41,2.61,trim,iron))
@@ -3821,7 +3894,7 @@ function winery(){
    for(let j of [-1,1]){
      const u=1.61*j;
      box(u,3.13,3.41,1.37,4.66,.23,brick);
-     panel(u,3.13,3.55,1.15,4.39,glass);
+     panel(u,3.13,3.55,1.15,4.39,litGlass);
      for(let h of [2.17,3.97])panel(u,h,3.57,1.23,.13,wood);
      tri([u-1.46,6.14,3.52],[u,7.99,3.52],[u+1.46,6.14,3.52],brick);
      arched(u,6.21,3.54,1.06,1.07,wood,iron);
@@ -4466,7 +4539,7 @@ function coachStop(){
    box(0,1.85,0,9.73,4.53,4.44,'dbbb9a');
    box(0,4.25,0,10.1,.44,4.64,'ece2ca');
    for(let j=-4;j<=4;j++){
-     panel(j,1.68,2.234,.947,2.68,glass);
+     panel(j,1.68,2.234,.947,2.68,litGlass);
      panel(j,2.34,2.251,.944,.057,milk);
      panel(j,2.71,2.255,.84,.59,'82a6a8')
    }
@@ -5444,7 +5517,7 @@ function cinema(){
      tri([p-.414,.871,3.58],[p+.409,.871,3.58],[p+.14,1.694,3.58],slate);
      panel(p,.912,3.599,.61,.099,paper)
    }
-   for(let k=-2;k<=2;k++)box(5.174*s,3.71,k*1.21,.092,1.97,.93,glass)
+   for(let k=-2;k<=2;k++)box(5.174*s,3.71,k*1.21,.092,1.97,.93,litGlass)
   }
   box(0,5.97,3.49,w+.21,1.043,.15,'7d3e36');
   retrace(-4.9,6.409,4.9,6.425,3.576,.019,'392f35');
@@ -5479,7 +5552,7 @@ function cornerHouse(){
      retrace(2.921,.31,2.929,5.41,d+.004,.018);
      for(let j of [-1,0,1]){
        arched(1.842*j,.23,d+.02,1.41,2.32,'edcfad',iron);
-       arched(1.842*j,3.27,d+.019,1.13,1.92,butter,glass);
+       arched(1.842*j,3.27,d+.019,1.13,1.92,butter,litGlass);
        box(1.842*j,5.09,d+.1,.188,.381,.22,paper);
        if(a===PI&&j)awning(1.842*j,2.695,d+.092,1.99,.7,j>0?'c7503f':jade)
      }
@@ -5492,7 +5565,7 @@ function cornerHouse(){
    cyl(-2.55,5.68,-2.77,1.34,.23,butter,8);
    cyl(-2.55,6.66,-2.77,1.45,1.98,iron,8,.48);
    cyl(-2.55,8.1,-2.77,.074,.96,iron);
-   for(let j=0;j<4;j++)object(local(-2.55,0,-2.77,0,-.39-j*PI/4),()=>arched(0,3.45,1.162,.72,1.76,butter,glass))
+   for(let j=0;j<4;j++)object(local(-2.55,0,-2.77,0,-.39-j*PI/4),()=>arched(0,3.45,1.162,.72,1.76,butter,litGlass))
  });
  solid(x,z,6.14,6.51,7.21);tree(26.89,23.53,5.37,1);bench(24.18,25.4,PI);
  finish()
@@ -5563,7 +5636,7 @@ function sideWall(label,c){
    }
    if(s===1){
      panel(.66,1.69,.026,1.643,1.469,paper);
-     panel(.66,1.686,.046,1.501,1.335,glass);
+     panel(.66,1.686,.046,1.501,1.335,litGlass);
      panel(.66,1.942,.061,1.53,.076,paper);
      for(let k of [-1,1])panel(.66+.266*k,1.399,.073,.057,.87,paper);
      box(.65,.931,.119,1.741,.122,.299,butter);
@@ -6097,12 +6170,14 @@ function textWidth(face,str,gap=0){let w=-gap;for(const ch of str)w+=glyph(face,
 
 // Lettering and shop signs. Names, shapes and colours follow photographs of
 // Bakhmut before 2022. The marks are redrawn here in the flat style of the town.
-const lettering=[];
+const lettering=[];let matt=false;
 // Lit letters: painted evenly, without shade.
 function neon(c){const [r,g,b]=rgb(c);return [r+2,g,b]}
 const signInk=c=>rgb(c);
 // Real letterforms in one flat layer, or raised when `depth` is given.
 function write(str,x,y,z,h,c,{face='grot',sx=1,gap=8,align=.5,depth=0,side,back=false,turf=null,always=false}={}){
+ // Big letters over a shop are lamps after dark, small plates are not.
+ const plain=c,glow=h>=.2&&!turf&&!matt&&rgb(c)[0]<1.9;if(glow)c=shining(c);
  const s=h/200,w=textWidth(face,str,gap)*s*sx,left=x-w*align,floorY=y-h/2;let q=left;
  // Small print is only worth drawing for a reader standing near it.
  const near=h<.13&&!back&&!always?detail:fn=>fn();
@@ -6116,10 +6191,10 @@ function write(str,x,y,z,h,c,{face='grot',sx=1,gap=8,align=.5,depth=0,side,back=
    const a=r[i],b=r[(i+1)%r.length],L=Math.hypot(b[0]-a[0],b[1]-a[1])*s;if(b[0]-a[0]<abs(b[1]-a[1])*.35)continue;
    for(let k=0;k*.06<L;k++){const t=(k+.5)*.06/max(.06,L),p=at([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],z+rand(.02,depth));tri([p[0]-.02,p[1],p[2]],[p[0]+.02,p[1],p[2]],[p[0]+rand(-.03,.03),p[1]+rand(.03,.07),p[2]],turf[k%2])}
   }});
-  if(depth)for(const r of g.rings)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];quad(at(a,z),at(b,z),at(b,z+depth),at(a,z+depth),side||tint(c,.7))}
+  if(depth)for(const r of g.rings)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];quad(at(a,z),at(b,z),at(b,z+depth),at(a,z+depth),side||tint(plain,.7))}
   q+=(g.advance+gap)*s*sx
  }});
- lettering.push({str,at:transform(base,[left+w/2,y,z+depth]),x:base.slice(0,3),y:base.slice(4,7),n:base.slice(8,11),w,h});
+ lettering.push({str,at:transform(base,[left+w/2,y,z+depth]),x:base.slice(0,3),y:base.slice(4,7),n:base.slice(8,11),w,h,glow,tone:plain});
  return w
 }
 // The older call: a board of a given room for every letter.
@@ -6473,7 +6548,7 @@ function saltCossack(x,z,turn){
 // wells, and the small fittings are drawn near the viewer only.
 const rubber='27353b',tread='33444a',seal='2b3b41',chrome='c9d2d3',carGlass='46636d',amberLamp='f2a02c',redLamp='d8433a',clearLamp='fbf3d3';
 // Lettering on a moving body has no fixed place in the town.
-function unlisted(fn){const n=lettering.length;fn();lettering.length=n}
+function unlisted(fn){const n=lettering.length,was=matt;matt=true;fn();matt=was;lettering.length=n}
 // A rounded rectangle seen from above.
 function deckLine(l,w,r,n=3){
  const o=[];
@@ -6531,12 +6606,13 @@ function wellInside(o,lip,d=.32){
  })
 }
 // Glass behind a rubber seal, with slanting light and an optional top vent.
-function carPane(o,{d=.045,g=carGlass,vent=0,cloth=null,rider=null,light=1}={}){
- const {x,y,w,h}=o,l=x-w/2,t=y+h;
+let cabinLight=false;
+function carPane(o,{d=.045,g:tone=carGlass,vent=0,cloth=null,rider=null,light=1}={}){
+ const {x,y,w,h}=o,l=x-w/2,t=y+h,at=cabinLight?homely:c=>c,g=at(tone);if(cloth)cloth=at(cloth);
  reveal(o,seal,d);panel(x,y+h/2,-d,w,h,g);
- if(rider)passenger(x+w*rider[0],y,-d+.004,min(w,h*.95),rider[1],g);
- if(cloth)for(const s of [-1,1]){panel(x+s*w*.38,y+h*.5,-d+.006,w*.24,h,cloth);detail(()=>panel(x+s*w*.36,y+h*.5,-d+.009,.014,h,tint(cloth,.84)))}
- const k=min(w*.7,h*.8),q=(a,b)=>quad([l+.03,t-.03-k*a,-d+.01],[l+.03,t-.03-k*b,-d+.01],[l+.03+k*b,t-.03,-d+.01],[l+.03+k*a,t-.03,-d+.01],tint(g,1.36));
+ if(rider)passenger(x+w*rider[0],y,-d+.004,min(w,h*.95),rider[1],tone);
+ if(cloth)for(const s of [-1,1]){panel(x+s*w*.38,y+h*.5,-d+.006,w*.24,h,cloth);detail(()=>panel(x+s*w*.36,y+h*.5,-d+.009,.014,h,tint(rgb(cloth).map((v,i)=>i===2&&v>3.9?v-4:v),.84)))}
+ const k=min(w*.7,h*.8),q=(a,b)=>quad([l+.03,t-.03-k*a,-d+.01],[l+.03,t-.03-k*b,-d+.01],[l+.03+k*b,t-.03,-d+.01],[l+.03+k*a,t-.03,-d+.01],at(tint(tone,1.36)));
  if(light){q(.45,.8);q(.9,1)}
  if(vent){bar(x,y+h*.72,w,.028,-d,seal,.03);detail(()=>stub(x+w*.18,y+h*.76,-d,.09,.03,.05,chrome))}
  detail(()=>{for(const s of [-1,1]){stub(x+s*(w/2+.012),y+h/2,0,.024,h+.048,.014,seal);stub(x,y+h/2+s*(h/2+.012),0,w+.048,.024,.014,seal)}})
@@ -6566,7 +6642,7 @@ function busDoor(o,c,leaves){
  stub(x,y-.03,-.02,w,.05,.1,iron);
  detail(()=>{stub(x,y+h+.05,0,w+.1,.035,.05,chrome);stub(x-w/2-.06,y+h*.62,0,.05,.09,.02,redLamp)})
 }
-function lamp(x,y,r,c,rim=chrome,z=0){turned(x,y,z,1,[[r*1.25,0],[r*1.25,.03,rim],[r,.036,rim],[r*.94,.016,c],[0,.034,tint(c,1.06)]],12)}
+function lamp(x,y,r,c,rim=chrome,z=0){turned(x,y,z,1,[[r*1.25,0],[r*1.25,.03,rim],[r,.036,rim],[r*.94,.016,c],[0,.034,typeof c==='string'?tint(c,1.06):c]],12)}
 function louvres(x,y,w,h,n,c,z=0){stub(x,y,z,w,h,.014,c);detail(()=>{for(let i=0;i<n;i++)quad([x-w*.44,y-h*.42+h*.84*(i+.1)/n,z+.045],[x+w*.44,y-h*.42+h*.84*(i+.1)/n,z+.045],[x+w*.44,y-h*.42+h*.84*(i+.85)/n,z+.018],[x-w*.44,y-h*.42+h*.84*(i+.85)/n,z+.018],tint(c,.72))})}
 function cover(x,y,w,h,c,z=0){stub(x,y,z,w,h,.014,c);stub(x+w*.34,y+h*.22,z+.014,.06,.03,.016,iron)}
 function rungs(x,y0,y1,z,w,c,n=max(3,Math.round((y1-y0)/.24))){
@@ -6584,7 +6660,7 @@ function wipers(x,y,k){
 }
 // ---- The city trolleybus. x runs forward, the doors are on +z --------------
 function bus(){
- trolleyWires();finish();
+ trolleyWires();finish();cabinLight=true;const on=shining;
  const l=6.42,w=1.7,r=.24,low='237fa2',top='ffbd36',roof='f9eed5',wells=[1.62,-1.62].map(x=>wheelWell(x,.28,.37,.45));
  const doors=[{x:2.52,y:.33,w:.7,h:1.45},{x:0,y:.33,w:1.02,h:1.45},{x:-2.52,y:.33,w:.7,h:1.45}];
  const right=[...row(.6,2.08,2,.98,.76),...row(-2.08,-.6,2,.98,.76)],left=[...row(-2.9,2.02,6,.98,.76),{x:2.5,y:.94,w:.8,h:.8}];
@@ -6612,12 +6688,12 @@ function bus(){
    for(const [u,k] of [[-.55,.62],[.12,.5]])quad([u,1.66-k,.008],[u,1.6-k*.5,.008],[u+k*.55,1.66,.008],[u+k*.1,1.66,.008],tint(carGlass,1.36));
    passenger(.32,.97,.006,.66,'5a7d96',carGlass);detail(()=>{const p=k=>[.32+.13*cos(k*PI/6),1.04+.13*sin(k*PI/6),.012];for(let k=0;k<6;k++)rod(p(k),p(k+1),.012,ink,4)});
    stub(0,1.32,0,.04,.72,.02,seal);stub(0,.965,0,q,.03,.03,seal);stub(0,1.68,0,q,.03,.03,seal);wipers(0,.98,.3);
-   unlisted(()=>write('БАХМУТ',0,1.77,.01,.14,'ffb43a',{gap:12,always:true}));
-   for(const s of [-1,1]){lamp(s*.47,.64,.085,clearLamp);lamp(s*.24,.64,.06,clearLamp);stub(s*.6,.8,0,.1,.05,.03,amberLamp);object(local(s*.62,0,0),()=>mirrorArm(s,1.5,.3))}
+   unlisted(()=>write('БАХМУТ',0,1.77,.01,.14,on('ffb43a'),{gap:12,always:true}));
+   for(const s of [-1,1]){lamp(s*.47,.64,.085,on(clearLamp));lamp(s*.24,.64,.06,on(clearLamp));stub(s*.6,.8,0,.1,.05,.03,amberLamp);object(local(s*.62,0,0),()=>mirrorArm(s,1.5,.3))}
    louvres(0,.6,.24,.2,4,tint(low,.8));detail(()=>{stub(0,.35,.06,.36,.09,.012,roof);unlisted(()=>write('021',0,.35,.076,.07,ink));rod([.4,.33,.06],[.4,.33,.13],.03,iron,6)})
   }else{
    carPane(back,{});stub(0,1.79,0,.5,.09,.03,ink);
-   for(const s of [-1,1]){lamp(s*.5,.76,.055,redLamp);lamp(s*.5,.62,.05,amberLamp);lamp(s*.5,.5,.045,roof);
+   for(const s of [-1,1]){lamp(s*.5,.76,.055,on(redLamp));lamp(s*.5,.62,.05,amberLamp);lamp(s*.5,.5,.045,roof);
     // Rope catchers keep the poles from flying up.
     rod([s*.2,.98,.02],[s*.2,.98,.16],.085,iron,10);rod([s*.2,1.06,.12],[-s*.27,3.42,.6],.008,ink,3,.008,false)}
    louvres(0,.6,.62,.3,5,low);rungs(.43,.98,1.98,.07,.2,iron);stub(0,.36,.06,.34,.08,.012,roof)
@@ -6635,7 +6711,7 @@ function bus(){
   rod([-3.7,3.417,.268*s],[-3.86,3.465,.27*s],.045,rust,7);box(-3.86,3.49,.27*s,.13,.06,.05,ink)
  }
  rod([.1,2.22,-.5],[-2.9,2.18,-.5],.016,ink,4);
- finish(()=>trolleyPose(trolleyDistance),null,0,true);
+ cabinLight=false;finish(()=>trolleyPose(trolleyDistance),null,0,true);
 }
 // ---- The yellow bus at the railway forecourt -------------------------------
 function stationBus(){
@@ -7055,7 +7131,7 @@ function ferris(){
    rod([0,0,s],pt(j,s),.045,milk,4,.045,false);rod(pt(j,s),pt(j+1,s,r*.87),.041,red,4,.041,false);
    rod(pt(j,s,r*.45),pt(j+1,s,r*.45),.03,jade,3,.03,false);
    // Coloured bulbs along the rim and plates at the joints.
-   detail(()=>{for(const k of [.25,.5,.75]){const p=lerp(pt(j,s),pt(j+1,s),k);orb(p[0],p[1],p[2]+Math.sign(s)*.11,.06,.06,.06,[gold,'f2705f','8fd0c9'][(j+k*4)%3|0],6,4)}
+   detail(()=>{for(const k of [.25,.5,.75]){const p=lerp(pt(j,s),pt(j+1,s),k);orb(p[0],p[1],p[2]+Math.sign(s)*.11,.06,.06,.06,shining([gold,'f2705f','8fd0c9'][(j+k*4)%3|0]),6,4)}
     object(local(...pt(j,s*1.2),0,s>0?0:PI),()=>circle(0,0,.0,.14,iron,8))})
   }
   rod(pt(j,-.54),pt(j,.54),.067,iron,6);rod(pt(j,-.53,r*.87),pt(j,.53,r*.87),.03,iron,4)
@@ -7995,6 +8071,7 @@ uniform vec3 dye[16];
 uniform mat3 poise;
 uniform float look[16];
 uniform float walk,t,isHero;
+${nightGLSL}
 layout(location=0) out vec4 c;
 layout(location=1) out vec4 facet;
 // look: 0 upper pattern, 1 lower garment, 2 lids, 3 smile, 4 beard, 5 face,
@@ -8155,6 +8232,12 @@ void main(){
  float sat=smoothstep(.26,.64,max(col.r,max(col.b,col.g))-min(col.r,min(col.b,col.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.12-.08*sat);
  v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ if(night>.0){
+  // Faces and clothes take the lamp as one soft wash; the hero never gets lost.
+  vec3 beam=lampLight(world,u,u);
+  vec3 g=byNight(col,beam*mix(.72,1.,sun),sun,dot(n,u))+col*(.09+.11*isHero);
+  v=mix(v,mix(g,vec3(.055,.10,.19),.42*walk*smoothstep(16.,48.,d)),night);
+ }
  c=vec4(v,(228.+27.*.94)/255.);
  facet=vec4(id,ink);
 }`;
@@ -8495,7 +8578,7 @@ const walker=(()=>{
 })();
 function figure(){walker.build()}
 function visitors(){
- residents.build();scenes.build();streetlife.build()
+ residents.build();scenes.build();streetlife.build();nightlife.build();teachNight()
 }
 
 // Neighbours in the summer miniature. Each person has a local frame (+Y up,
@@ -9346,9 +9429,11 @@ const scenes=(()=>{
  }
  // ---- One conversation at a time --------------------------------------------
  const talk={scene:null,line:0,clock:0,who:null,shown:false,w:0,h:0};
+ // After dark most neighbours have other things on their mind.
+ const words=s=>dusk.level>.5&&s.night?s.night:s.scripts;
  function hush(){if(talk.shown){$('#talk').hidden=true;talk.shown=false}talk.who=null}
  function speak(){
-  const s=talk.scene,[who,text]=s.scripts[s.turn%s.scripts.length][talk.line],p=s.cast[who];
+  const s=talk.scene,[who,text]=talk.words[talk.line],p=s.cast[who];
   talk.who=p;talk.clock=1.35+text.length*.056;
   $('#talkName').textContent=p.name;$('#talkText').textContent=text;$('#talk').hidden=false;talk.shown=true;talk.w=0
  }
@@ -9356,12 +9441,12 @@ const scenes=(()=>{
  function converse(dt){
   if(!mode||closet.open){if(talk.scene){talk.scene.ready=0;talk.scene=null}hush();return}
   let best=null;
-  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&(!best||s.d<best.d))best=s}
+  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&!(s.only==='night'&&dusk.level<.6)&&(!best||s.d<best.d))best=s}
   const s=talk.scene;
   // Walking away ends it politely; the next visit brings the next topic.
   if(s&&s.d>s.r+2.6)finishTalk(3);
-  else if(s){if((talk.clock-=dt)<=0){if(++talk.line<s.scripts[s.turn%s.scripts.length].length)speak();else finishTalk(s.rest)}}
-  else if(best){talk.scene=best;talk.line=0;speak()}
+  else if(s){if((talk.clock-=dt)<=0){if(++talk.line<talk.words.length)speak();else finishTalk(s.rest)}}
+  else if(best){const all=words(best);talk.scene=best;talk.line=0;talk.words=all[best.turn%all.length];speak()}
  }
  function advance(dt){
   for(const s of list)if(s.step&&(!mode||away(s.n())<34))s.step(dt);
@@ -9375,16 +9460,21 @@ const scenes=(()=>{
  function paint(){
   if(!talk.shown)return;
   const p=talk.who,box=$('#talk'),W0=innerWidth,H0=innerHeight,small=W0<761||H0<510;
-  const top=p.anchor?p.anchor(p):p.joints&&p.joints.head?add(p.joints.head.slice(12,15),p.n,.44*(p.scale||1)):add(mul(p.n,R),p.n,.95);
+  const high=p.lift>2,top=high?mul(p.n,R+p.floor+p.lift-.32):p.anchor?p.anchor(p):p.joints&&p.joints.head?add(p.joints.head.slice(12,15),p.n,.44*(p.scale||1)):add(mul(p.n,R),p.n,.95);
   const v=sub(top,cam.eye),z=dot(v,cam.ez),[fx,fy,ox,oy]=cam.lens;
   let x=dot(v,cam.ex)>0?W0:0,y=H0*.4;
   if(z>.3){x=(dot(v,cam.ex)*fx/z+ox+1)/2*W0;y=(1-dot(v,cam.ey)*fy/z-oy)/2*H0}
-  if(!talk.w){talk.w=box.offsetWidth||240;talk.h=box.offsetHeight||80}
-  const m=small?8:16,cx=clamp(x,m+talk.w/2,W0-m-talk.w/2);
+  if(!talk.w||talk.card!==!$('#recollection').hidden){
+   talk.w=box.offsetWidth||240;talk.h=box.offsetHeight||80;talk.card=!$('#recollection').hidden;
+   // On a wide screen the memory card keeps the right side for itself.
+   const card=talk.card&&!small&&$('#recollection').getBoundingClientRect?.();talk.edge=card&&card.left>W0*.4?card.left-10:W0
+  }
+  const m=small?8:16,cx=clamp(x,m+talk.w/2,(small?W0:talk.edge||W0)-m-talk.w/2);
   // The note never covers the hero: over his head it goes one step up.
   const u=sub(mul(player.n,R+player.floor+player.jump+1.72),cam.eye),q=dot(u,cam.ez),hx=(dot(u,cam.ex)*fx/q+ox+1)/2*W0,hy=(1-dot(u,cam.ey)*fy/q-oy)/2*H0,wide=.42*fx/q/2*W0;
-  const over=abs(cx-hx)<talk.w/2+wide&&y>hy-14,cy=clamp(over?hy-14:y,talk.h+(small?66:92),H0*(small?.62:.74));
-  box.classList.toggle('aside',over&&abs(x-hx)<wide);
+  if(high&&z>.3)y+=talk.h+14;
+  const over=!high&&abs(cx-hx)<talk.w/2+wide&&y>hy-14,cy=clamp(over?hy-14:y,talk.h+(small?66:92),H0*(small?.62:.74));
+  box.classList.toggle('aside',over&&abs(x-hx)<wide);box.classList.toggle('under',!!high);
   box.style.transform='translate3d('+(cx-talk.w/2).toFixed(1)+'px,'+(cy-talk.h).toFixed(1)+'px,0)';
   box.style.setProperty('--tail',clamp(x-cx,-talk.w/2+22,talk.w/2-22).toFixed(1)+'px')
  }
@@ -9681,6 +9771,282 @@ const streetlife=(()=>{
  function build(){walkers();film();sofa();kvass();pit();stop();banner();cat();dance();tour();ducks();music();lemonade();phone();lunch();yoga();stars();melons();boat()}
  return {build,routes,brood}
 })();
+
+// The town after dark: a map of all lamps, halos, garlands, a night sky and
+// what the neighbours say when the street lights come on.
+const dusk={level:0,want:0,map:null,ready:false,work:null,sparks:[],lamps:[],
+ beamAt:new Float32Array(12).fill(.001),beamTo:new Float32Array(12).fill(1),beamTint:new Float32Array(9),glow:null};
+const lampW=768,lampH=768;
+// ---- One map for all standing lights ---------------------------------------
+// The globe is unfolded like an octahedron, the shader does the same without a
+// single sine. Walls stop the light, so a lamp in front of a house leaves the
+// yard behind it dark.
+function unfold(n){
+ const s=abs(n[0])+abs(n[1])+abs(n[2]),x=n[0]/s,z=n[2]/s;
+ return n[1]>=0?[x,z]:[(1-abs(z))*(n[0]<0?-1:1),(1-abs(x))*(n[2]<0?-1:1)]
+}
+function refold(x,z){const y=1-abs(x)-abs(z);return unit(y>=0?[x,y,z]:[(1-abs(z))*(x<0?-1:1),y,(1-abs(x))*(z<0?-1:1)])}
+// The page has four loose corners on the far side of the globe.
+const flap=n=>n[1]>=0?0:1+(n[0]<0?1:0)+(n[2]<0?2:0);
+function lampTexel(n){const [x,z]=unfold(n);return min(lampH-1,floor((z*.5+.5)*lampH))*lampW+min(lampW-1,floor((x*.5+.5)*lampW))}
+function gatherLamps(){
+ const out=[];
+ for(const p of glows){
+  if(len(p)<R)continue;const near=out.find(q=>len(sub(q.p,p))<1.1);
+  if(near){near.sum=add(near.sum,p);near.n++;near.p=mul(near.sum,1/near.n)}else out.push({p,sum:p,n:1,c:[1,.79,.44],r:5.6,k:1,post:true})
+ }
+ // Shop letters and lit fronts spill on the pavement in their own colour.
+ for(const o of lettering){
+  if(!o.glow||len(o.at)>R+6.4)continue;const t=rgb(o.tone),m=max(...t,.01),p=add(o.at,o.n,.8);
+  if(out.some(q=>q.sign&&len(sub(q.p,p))<1.7))continue;out.push({p,c:[.62+.38*t[0]/m,.5+.36*t[1]/m,.34+.42*t[2]/m],r:3.7,k:.72,sign:true})
+ }
+ out.push({p:surface(0,1.95,1.2),c:[.42,.86,1],r:5.2,k:1.05},{p:surface(wheelX,-10.6,hill.h+3),c:[1,.62,.5],r:7.5,k:.8});
+ return out
+}
+function* bakeLamps(){
+ const F=new Float32Array(lampW*lampH*3),tall=blockers.filter(b=>b.h>2.2);
+ for(const L of dusk.lamps){
+  const n=unit(L.p),a=L.r/R,e=unit([n[1],-n[0],0]),s=cross(e,n),boxes=[],parts=new Map();
+  for(const b of tall)if(dot(b.n,n)>cos(a+.16)){
+   const q=[dot(b.right,e),dot(b.right,s)],w=[dot(b.back,e),dot(b.back,s)],x=dot(b.n,e)*R,z=dot(b.n,s)*R,o=[-(x*q[0]+z*q[1]),-(x*w[0]+z*w[1])];
+   if(abs(o[0])<b.w&&abs(o[1])<b.d)continue;boxes.push({q,w,x,z,o,W:b.w-.04,D:b.d-.04})
+  }
+  // Where the round spot of this lamp lands on the unfolded page.
+  for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){
+   const q=unit(add(add(n,e,i/6*a*1.04),s,j/6*a*1.04)),[x,z]=unfold(q),k=flap(q),p=parts.get(k);
+   if(p){p[0]=min(p[0],x);p[1]=max(p[1],x);p[2]=min(p[2],z);p[3]=max(p[3],z)}else parts.set(k,[x,x,z,z])
+  }
+  const pad=.012,cell=(v,size)=>clamp(floor((v*.5+.5)*size),0,size-1);
+  for(const [part,[x0,x1,z0,z1]] of parts)for(let j=cell(z0-pad,lampH);j<=cell(z1+pad,lampH);j++)for(let i=cell(x0-pad,lampW);i<=cell(x1+pad,lampW);i++){
+   const g=refold((i+.5)/lampW*2-1,(j+.5)/lampH*2-1);if(flap(g)!==part)continue;
+   const u=dot(g,e)*R,v=dot(g,s)*R,d2=(u*u+v*v)/(L.r*L.r);
+   if(d2>=1||dot(g,n)<.5)continue;let k=(1-d2)*(1-d2)*L.k,dark=false;
+   for(const b of boxes){
+    // Does the straight way from the lamp to this spot cross the house?
+    const X=(u-b.x)*b.q[0]+(v-b.z)*b.q[1]-b.o[0],Z=(u-b.x)*b.w[0]+(v-b.z)*b.w[1]-b.o[1];
+    let t0=0,t1=1;const tx1=(-b.W-b.o[0])/(X||1e-9),tx2=(b.W-b.o[0])/(X||1e-9),tz1=(-b.D-b.o[1])/(Z||1e-9),tz2=(b.D-b.o[1])/(Z||1e-9);
+    t0=max(t0,min(tx1,tx2),min(tz1,tz2));t1=min(t1,max(tx1,tx2),max(tz1,tz2));if(t0<t1){dark=true;break}
+   }
+   if(dark)continue;const q=(j*lampW+i)*3;F[q]+=L.c[0]*k;F[q+1]+=L.c[1]*k;F[q+2]+=L.c[2]*k
+  }
+  yield
+ }
+ const out=new Uint8Array(lampW*lampH*4);
+ for(let j=0;j<lampH;j++){for(let i=0;i<lampW;i++){const q=j*lampW+i;for(let k=0;k<3;k++)out[q*4+k]=min(255,F[q*3+k]*255);out[q*4+3]=255}if(j%32===31)yield}
+ return out
+}
+function lampTexture(w,h,data){
+ gl.activeTexture(gl.TEXTURE3);if(!dusk.map)dusk.map=gl.createTexture();gl.bindTexture(tex,dusk.map);gl.texImage2D(tex,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+ for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(tex,k,gl.LINEAR);gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+}
+function blankLamps(){lampTexture(1,1,new Uint8Array([0,0,0,255]))}
+// ---- Halos -----------------------------------------------------------------
+const glowVS=`#version 300 es
+layout(location=0) in vec4 at;
+layout(location=1) in vec3 tint;
+uniform vec3 eye,ex,ey,ez;
+uniform vec4 lens;
+uniform float clipping,size;
+out vec2 q;out vec3 hue;
+void main(){
+ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;hue=tint;
+ vec3 v=at.xyz-eye;v*=1.-min(.5,.35/length(v));
+ float d=dot(v,ez);
+ gl_Position=vec4(vec2(dot(v,ex)+q.x*at.w*size,dot(v,ey)+q.y*at.w*size)*lens.xy+lens.zw*d,(1.+.002*clipping)*d-(2.+.002*clipping)*clipping,d);
+ if(d<.2)gl_Position=vec4(2.,2.,2.,1.);
+}`,glowFS=`#version 300 es
+precision highp float;
+in vec2 q;in vec3 hue;
+uniform float night;
+layout(location=0) out vec4 c;
+layout(location=1) out vec4 facet;
+void main(){
+ float r=length(q);if(r>1.)discard;
+ c=vec4(hue*night*(.44*pow(1.-r,2.4)+.13*smoothstep(.45,.41,r)+.10*smoothstep(.74,.70,r)),0.);facet=vec4(0);
+}`;
+const mostSparks=260;
+function drawGlows(cam,clip){
+ if(!dusk.ready)return;
+ if(!dusk.glow){
+  const make=(rows,usage)=>{const vao=gl.createVertexArray(),store=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,store);gl.bufferData(gl.ARRAY_BUFFER,rows,usage);
+   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,28,0);gl.vertexAttribDivisor(0,1);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,28,16);gl.vertexAttribDivisor(1,1);return {vao,store}};
+  const posts=dusk.lamps.filter(l=>l.post);dusk.glow={p:program(glowVS,glowFS),n:posts.length,still:make(new Float32Array(posts.flatMap(l=>[...l.p,1.55,...l.c])),gl.STATIC_DRAW),live:make(mostSparks*28,gl.DYNAMIC_DRAW),rows:new Float32Array(mostSparks*7)}
+ }
+ const g=dusk.glow,p=g.p;gl.useProgram(p.p);
+ for(const k of ['eye','ex','ey','ez'])gl.uniform3fv(p[k],cam[k]);gl.uniform4fv(p.lens,cam.lens);gl.uniform1f(p.clipping,clip);gl.uniform1f(p.night,dusk.level);gl.uniform1f(p.size,quality.rich?1:.72);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+ gl.bindVertexArray(g.still.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,g.n);
+ let n=0;for(const s of dusk.sparks){if(n>=mostSparks)break;const q=s(time);if(q){g.rows.set(q,n*7);n++}}
+ if(n){gl.bindVertexArray(g.live.vao);gl.bindBuffer(gl.ARRAY_BUFFER,g.live.store);gl.bufferSubData(gl.ARRAY_BUFFER,0,g.rows.subarray(0,n*7));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
+ gl.disable(gl.BLEND);gl.depthMask(true);gl.bindVertexArray(null)
+}
+// A small light with a place of its own in some moving frame.
+function spark(pose,p,c,r=.3,{twinkle=0,phase=0,reach=30,shine=1}={}){
+ const t=rgb(c);dusk.sparks.push(time=>{
+  const m=pose&&pose();if(pose&&!m)return null;const q=m?transform(m,p):p;if(cam.walk>.6&&len(sub(q,cam.eye))>reach)return null;
+  const k=shine*(twinkle?.55+.45*sin(time*twinkle+phase):1);return [...q,r,t[0]*k,t[1]*k,t[2]*k]})
+}
+function beam(slot,at,to,reach,cone,c,k){dusk.beamAt.set([...at,reach],slot*4);dusk.beamTo.set([...to,cone],slot*4);dusk.beamTint.set(c.map(v=>v*k),slot*3)}
+// ---- What people hang up ---------------------------------------------------
+const bulbs=['ffd15c','ff6b5e','6fd0ff','8fe07a','ff9ad0'];
+const nightlife=(()=>{
+ const {someone,scene,herd,own,facing,chat,on}=scenes.kit,sides=[-1,1];let watch=null,party=null;
+ function festoon(h,a,b,sag,step=.42,warm=false){
+  const n=max(4,Math.round(len(sub(b,a))/step)),up=unit(add(a,b)),at=t=>add(lerp(a,b,t),up,-sag*4*t*(1-t));
+  for(let i=0;i<n;i++){rod(at(i/n),at((i+1)/n),.008,'33433f',3,.008,false);if(i){const q=add(at(i/n),up,-.07),c=warm?'ffd98a':bulbs[i%5];orb(...q,.042,.052,.042,shining(c),5,3);if(i%2)spark(null,q,c,.3,{twinkle:warm?0:1.3+.3*(i%4),phase:i*1.9,reach:24,shine:.8})}}
+ }
+ // Between street lamps that stand close to each other.
+ function garlands(){
+  const posts=dusk.lamps.filter(l=>l.post&&len(l.p)-R<7),used=new Set();
+  for(const [x,z,most,warm] of [[parkX,3,3,0],[flowerX,-27,3,1],[marketX,3,2,0],[wineryX,3,2,1],[stationX+3,3,2,1],[46,2,2,0],[laneX,-6,2,1],[yardX,7,2,0]]){
+   const c=normal(x,z),near=posts.filter(p=>len(sub(unit(p.p),c))*R<13),pairs=[];
+   for(const [i,a] of near.entries())for(const b of near.slice(i+1)){const d=len(sub(a.p,b.p));if(d>3&&d<11&&!blockers.some(q=>q.h>2.6&&crosses(a.p,b.p,q)))pairs.push([d+.4*len(sub(unit(add(a.p,b.p)),c))*R,a,b])}
+   pairs.sort((a,b)=>a[0]-b[0]);
+   for(const [,a,b] of pairs.slice(0,most)){
+    const key=[a,b].map(p=>posts.indexOf(p)).join();if(used.has(key))continue;used.add(key);
+    const low=p=>add(p.p,unit(p.p),-.42),mid=unit(add(a.p,b.p)),h=herd(()=>mid,30);festoon(h,low(a),low(b),.42,.46,!!warm);own(h,()=>I);
+    dusk.lamps.push({p:mul(mid,R+2.6),c:warm?[1,.8,.46]:[1,.66,.62],r:3.6,k:.62})
+   }
+  }
+ }
+ const crosses=(a,b,q)=>{for(let i=1;i<8;i++){const v=sub(unit(lerp(a,b,i/8)),q.n);if(dot(unit(a),q.n)>.9&&abs(dot(v,q.right))*R<q.w+.2&&abs(dot(v,q.back))*R<q.d+.2)return true}return false};
+ // A paraffin lamp on the ground for every company without a street light.
+ function campLamps(){
+  const roaming=new Set(streetlife.routes.map(w=>w.cast));let n=0;
+  for(const s of scenes.list){
+   if(['diver','newyear','watch'].includes(s.id)||roaming.has(s.cast))continue;const c=s.n();
+   if(dusk.lamps.some(l=>len(sub(unit(l.p),c))*R<4&&l.k>.7&&!blockers.some(q=>q.h>2.2&&crosses(mul(c,R),l.p,q))))continue;
+   let best=null,far=0;
+   for(let i=0;i<16;i++)for(const d of [1.15,1.6]){
+    const q=unit(add(c,add(mul(onPlane(X,c),cos(i*PI/8)),mul(cross(onPlane(X,c),c),sin(i*PI/8))),d/R)),x=R*atan2(q[0],q[1]),z=R*Math.asin(q[2]);
+    if(len(sub(q,resolve(q)))*R>.01||waterAt(x,z,.2))continue;const gap=min(...s.cast.map(p=>len(sub(p.n,q))*R));if(gap>far&&gap<2.6){far=gap;best=[x,z,q]}
+   }
+   if(!best||far<.45)continue;const [x,z,q]=best,h=herd(()=>q,26),m=on(x,z,n,0),up=walker.support(q);n++;
+   cyl(0,.035,0,.085,.07,'3f5a52',9);cyl(0,.075,0,.06,.02,'2f4640',9);cyl(0,.17,0,.052,.17,shining('ffd98a'),9,.06);orb(0,.17,0,.02,.05,.02,shining('fffbe0'),5,3);cyl(0,.28,0,.066,.05,'3f5a52',9,.03);
+   for(const s of sides)rod([s*.075,.06,0],[s*.07,.28,0],.007,'3f5a52',4);for(let i=0;i<6;i++){const a=t=>[.075*cos(t*PI/6),.28+.11*sin(t*PI/6),0];rod(a(i),a(i+1),.006,'3f5a52',3,.006,false)}own(h,()=>m);
+   spark(null,mul(q,R+up+.18),'ffcf7a',.62,{twinkle:5+n%3,phase:n,reach:40});dusk.lamps.push({p:mul(q,R+up+1.1),c:[1,.74,.40],r:4.5,k:.95,camp:s.id})
+  }
+ }
+ // ---- New Year in July
+ function newYear(){
+  const goal=normal(7,24.6),best=balconies.map(b=>{const p=b.m.slice(12,15),h=len(p)-R;return {b,p,h,d:len(sub(unit(p),goal))*R}}).filter(o=>o.h>2.3&&o.h<4.4&&o.b.kind!=='glass'&&o.b.w>1.3&&o.b.load>=.76&&[1.9,2.6,3.6,4.8].every(k=>{const n=unit(add(o.p,o.b.m.slice(8,11),k));return len(sub(n,resolve(n)))*R<.02&&!grove.some(t=>!t.gone&&len(sub(t.n,n))*R<1.3)})).sort((a,b)=>a.d-b.d)[0];
+  if(!best)return;const {m,w}=best.b,out=m.slice(8,11),D=.86,n=unit(best.p),h=herd(()=>n,30);party=best;
+  object(m,()=>{
+   // Bulbs in waves along the rail, tinsel, a sign, a tree and a snowman of cotton wool.
+   let k=0;const bulb=(x,y,z,r=.036)=>{const c=bulbs[k++%5];orb(x,y,z,r,r*1.2,r,shining(c),5,3);if(k%2)spark(null,transform(m,[x,y,z]),c,.27,{twinkle:2+.4*(k%5),phase:k*1.3,reach:26,shine:.85})};
+   for(let i=0;i<=16;i++){const x=-w/2+w*i/16;bulb(x,1.0-.13*abs(sin(i*PI/4)),D+.06);if(i)rod([x-w/16,1.0-.13*abs(sin((i-1)*PI/4)),D+.055],[x,1.0-.13*abs(sin(i*PI/4)),D+.055],.006,'2f6f4e',3,.006,false)}
+   for(const s of sides)for(let i=1;i<5;i++)bulb(s*(w/2+.03),1.0-.1*(i%2),D*i/5);
+   for(let i=0;i<8;i++){const x=-w/2+w*(i+.5)/8;tri([x-w/16,.98,D+.045],[x+w/16,.98,D+.045],[x,.82,D+.05],i%2?'e2574c':'f7d774')}
+   box(0,.5,D+.06,min(w-.1,1.62),.36,.03,'c8372f');unlisted(()=>write('З НОВИМ РОКОМ!',0,.5,D+.078,.135,shining('fff3c4'),{gap:8,always:true}));
+   for(const s of sides)object(local(s*(w/2-.02),0,.02,0,0,0),()=>{for(let i=0;i<7;i++)bulb(0,.2+i*.3,0)});
+   object(local(-w/2+.32,0,.42),()=>{cyl(0,.09,0,.1,.18,'c9573f',8,.12);rod([0,.18,0],[0,.4,0],.03,'7a5236',5);for(const [y,r] of [[.32,.3],[.58,.24],[.82,.17]])rod([0,y,0],[0,y+.36,0],r,'2f7d55',9,.02);for(let i=0;i<14;i++){const y=.4+i*.05,r=.27-.017*i;bulb(r*cos(i*2.4),y,r*sin(i*2.4),.026)}const star=i=>[.09*(i%2?.42:1)*sin(i*PI/5),1.25+.09*(i%2?.42:1)*cos(i*PI/5),0];for(let i=0;i<10;i++)tri([0,1.25,.02],star(i),star(i+1),shining('ffe36b'))});
+   object(local(w/2-.26,0,.5),()=>{orb(0,.17,0,.17,.17,.17,'fbfbf6',9,6);orb(0,.42,0,.12,.12,.12,'fbfbf6',9,6);for(const s of sides)orb(s*.04,.45,.1,.013,.013,.01,ink,4,3);rod([0,.42,.11],[0,.415,.2],.018,'ee8a34',5,.004);cyl(0,.55,0,.08,.05,'c8372f',8);cyl(0,.6,0,.05,.08,'c8372f',8)})
+  });own(h,()=>I);
+  dusk.lamps.push({p:add(best.p,out,D+1.1),c:[1,.72,.6],r:4.4,k:.85});
+  const spot=add(add(best.p,out,.44),n,0),q=unit(spot),x=R*atan2(q[0],q[1]),z=R*Math.asin(q[2]),east=[cos(x/R),-sin(x/R),0],south=cross(east,q),yaw=atan2(-dot(out,east),-dot(out,south));
+  const p=someone('Пан Валентин',x,z,yaw,.92,{build:2,style:3,hair:'d5d2cb',beard:3,hat:3,cap:'c8372f',top:1,upper:'ffffff',accent:'c8372f',legs:2,lower:'3f7f5a',shoe:2,carry:2,face:2},{still:true,
+   props:bind=>{const f='fbfbf6';for(let i=0;i<12;i++)orb(.155*cos(i*PI/6),.145,.012+.16*sin(i*PI/6),.045,.04,.045,f,5,3);orb(0,.39,.02,.055,.055,.055,f,6,4);bind('head');rod([0,-.09,0],[0,.09,0],.012,'d9b25a',5);for(let i=0;i<7;i++)rod([0,.09,0],[.07*cos(i*.9),.2,.07*sin(i*.9)],.004,shining('fff0a0'),3,.004,false);bind('sparkler')},
+   act:c=>{const h=1.01,a=c.p.saying,w=local(.3,h+.36+.05*sin(3*c.t),-.24);c.part('sparkler',w);return {pitch:-.05,look:-.18*a+.02,glance:.35*sin(.5*c.t),grip:{1:w.slice(12,15),...chat(c,h,-1)}}}});
+  p.lift=len(spot)-R-p.floor;spark(()=>p.joints.sparkler,[0,.2,0],'fff0a0',.42,{twinkle:17,reach:26});
+  scene({id:'newyear',cast:[p],n:()=>unit(add(best.p,out,2.3)),r:5.2,rest:6,scripts:[['Гірлянду не знімаю. Пів року минуло, ще пів, і вона знову вчасно.'],['Ялинка штучна. Настрій справжній.'],['Сусіди спершу сміялися. Тепер звіряють за мною грудень.'],['Сніговик з вати. Це єдиний у місті, хто не скаржиться на спеку.']].map(([l])=>[[0,l]]),
+   night:['Оце мій час. Удень гірлянда просто дріт.','Загадуй бажання. Черги нема, я тут один на весь липень.','Куранти поставив на опівніч. Щоночі зустрічаю, і щоночі вдалося.'].map(l=>[[0,l]])})
+ }
+ // ---- The night watchman, only after dark
+ function watchman(){
+  const [x,z]=[.1,24.2],p=someone('Сторож Семен',x,z,0,.93,{build:2,style:9,hair:'b9b5ae',beard:2,hat:1,cap:'4a5648',top:4,upper:'55624a',accent:'c9b98a',legs:1,lower:'3f4640',boots:1,shoe:3,carry:2},{hidden:true,yaw0:0,
+   props:bind=>{rod([0,0,.08],[0,0,-.1],.024,'2b3338',8);rod([0,0,-.1],[0,0,-.15],.03,'2b3338',9,.042);turned(0,0,-.15,-1,[[.04,0],[0,.004,shining('fff6d0')]],9);bind('torch')},
+   act:c=>{const h=1.01,a=c.p.saying,m=local(.2,h+.1,-.36,-.16+.05*sin(.9*c.t),.5*sin(.6*c.t)*(1-a));c.part('torch',m);return {pitch:-.07,look:-.03,glance:.45*sin(.6*c.t)*(1-a),grip:{1:transform(m,[0,0,.05]),...chat(c,h,-1)}}}});
+  watch=p;
+  scene({id:'watch',cast:[p],r:4.6,rest:6,only:'night',step:()=>{const turn=len(sub(player.n,p.n))*R<5&&mode?0:.7*sin(.17*p.t);if(!turn&&mode){const v=sub(player.n,p.n),e=[cos(x/R),-sin(x/R),0];p.yaw+=angle(atan2(-dot(v,e),-dot(v,cross(e,p.n)))-p.yaw)*.06}else p.yaw+=.006;p.forward=rot(onPlane(mul(Z,-1),p.n),p.n,p.yaw)},
+   scripts:['Хто йде? А, свій. Тут усі свої, а я питаю для порядку.','Стережу тишу. Досі не вкрали.','Ліхтарик світить на десять кроків. Далі довіряю.','За двадцять років украли одну лопату. І ту вранці повернули: незручна.'].map(l=>[[0,l]])});
+  spark(()=>dusk.level>.4&&p.joints.torch,[0,0,-.18],'fff3cc',.34,{reach:26})
+ }
+ // ---- Everything that shines and moves
+ function movingLights(){
+  const wheel=()=>combined(at(wheelX,-10.6,.1),local(0,7,0,0,0,wheelTurn));
+  for(let j=0;j<48;j++){const a=j*TAU/48,c=['ffcf4a','ff6f5f','7fdcd0'][j%3];dusk.sparks.push(t=>{const m=wheel(),q=transform(m,[5.76*cos(a),5.76*sin(a),0]),k=.7+1.1*max(0,sin(j*TAU/12-t*2.6)),v=rgb(c);return [...q,cam.walk>.5?.72:1.5,v[0]*k,v[1]*k,v[2]*k]})}
+  spark(wheel,[0,0,.8],'ffd77a',1.2,{reach:80});spark(wheel,[0,0,-.8],'ffd77a',1.2,{reach:80});
+  const trolley=()=>trolleyPose(trolleyDistance);
+  for(const s of sides){spark(trolley,[3.3,.64,s*.47],'fff2cf',.62,{reach:60});spark(trolley,[-3.27,.7,s*.5],'ff4a3a',.34,{reach:40})}
+  // Fireflies over the grass by the water and in the park.
+  for(let i=0;i<16;i++)dusk.sparks.push(t=>{
+   if(cam.walk<.9)return null;const a=i*2.4+.13*t*(i%2?1:-1),d=1.6+.45*(i%7),n=unit(add(player.n,add(mul(X,cos(a)),mul(Z,sin(a))),d/R)),x=R*atan2(n[0],n[1]),z=R*Math.asin(n[2]);
+   if(!waterAt(x,z,5)&&hillAt(x,z)<1&&abs(z)<41)return null;const k=max(0,sin(1.7*t+i*2.1))**3*.8;return k<.03?null:[...mul(n,R+.5+.5*sin(.7*t+i)+hillAt(x,z)),.17,.75*k,1*k,.35*k]});
+ }
+ // The torch of the hero, the headlights and the watchman's lamp.
+ function beams(){
+  const h=mul(player.n,R+player.floor+player.jump+1.05),d=unit(add(player.dir,player.n,-.16));beam(0,h,d,mode?7.5:.001,.80,[1,.95,.80],.72);
+  const m=trolleyPose(trolleyDistance);beam(1,transform(m,[3.1,.75,0]),unit(add(m.slice(0,3),m.slice(4,7),-.09)),11,.86,[1,.92,.70],1.1);
+  const j=watch&&!watch.hidden&&watch.joints.torch;if(j)beam(2,j.slice(12,15),mul(unit(j.slice(8,11)),-1),8,.90,[1,.95,.78],1);else beam(2,[0,0,0],Y,.001,1,[0,0,0],0)
+ }
+ function build(){dusk.lamps=gatherLamps();garlands();newYear();watchman();campLamps();movingLights()}
+ return {build,beams,get watch(){return watch},get party(){return party}}
+})();
+// ---- Words for the night ----------------------------------------------------
+const nightWords={
+ reader:['Уночі газету не видно, зате всі новини добрі.'],flowers:['Троянди вночі пахнуть голосніше.'],basket:['Помідори виставлю на балкон. Хай на зірки подивляться.'],
+ dog:['Рудий боїться темряви. Тому вигулює мене з ліхтарем.'],traveller:['Нічний потяг найкращий. Заснув тут, прокинувся, а там море.'],coffee:['Кава о цій порі? Ні, це какао. Кава вже спить.'],
+ pigeons:['Сплять мої. Аристарх хропе, не лякайся.','Уночі вони просто птахи. А вдень характери.'],miner:['Ніч як ніч. Тільки стеля висока.','Каску вдень ношу з поваги. А вночі з ліхтариком, то вже з користю.'],
+ kittens:['Ніч, а вони тільки прокинулися. Дякую, природо.','У темряві світяться десять очей. Ділю на два. Усі!'],stars:['Нарешті! Бачиш? Усі прийшли. Я ж казав.','Велика Ведмедиця на місці. Перевіряю щоночі, вона довірлива.'],
+ melons:['Уночі кавун холодніший і чесніший.','Сплю тут, поруч. Вони без мене перестигають.'],ducks:['Нічне чергування. Качки перейшли, а я лишився про всяк випадок.'],
+ runner:['Уночі бігти легше. Не видно, скільки лишилося.'],lover:['Вікно світиться. Значить, не спить. Значить, ще коло.'],sweeper:['Уночі сміття не видно. Але я знаю, що воно там.'],
+ balloons:['На ніч я їх прив’язую. Щоб не снилися людям.'],stroller:['Друга ночі, ми гуляємо. Він вважає, що це він мене вкладає.'],courier:['Нічна доставка. Двері відчиняють пошепки.'],
+ umbrella:['Парасолька від місяця. Теж сушить.'],student:['Уночі вчитися легше. Ніхто не бачить, що я сплю.'],gentleman:['Уночі місто моє. Удень ділюся.'],radio:['Нічний ефір. Диктор теж сам, я чую.'],
+ mushrooms:['Кажуть, гриби вночі світяться. Іду питати, чого вони не сплять.'],marrows:['Поклала сусідам під двері. Вертаюся, а під моїми вже три.'],
+ babusi:[[[0,'Дивись, у сьомій світло горить.'],[1,'То вона не спить.'],[2,'Або спить при світлі. Багата.'],[0,'А в нас чого горить?'],[2,'А в нас, щоб вона бачила.']]],
+ friends:[[[1,'Бачиш вікна? Як кросворд.'],[0,'По горизонталі Петренки не сплять.'],[1,'А по вертикалі?'],[0,'Хто ніколи не вимикає світла, п’ять літер.'],[1,'Степан? Ні, шість.'],[0,'Надія. З третього поверху.']]],
+ anglers:[[[0,'Уночі краще клює.'],[1,'Звідки знаєш?'],[0,'Не видно, що не клює.'],[1,'Мудро.'],[0,'А на полюванні зараз сови.'],[1,'І ми тут як дві сови. Тільки з термосом.']]],
+ domino:[[[1,'Не видно ж нічого.'],[0,'Тому й граю чесно. Сам не бачу, що маю.'],[1,'А рахуємо як?'],[0,'По пам’яті.'],[1,'Тоді я виграв ще в суботу.']]],
+ garage:[[[1,'Дядю Вово, ніч уже.'],[0,'Під машиною завжди ніч. Я звик.'],[1,'А ліхтарик?'],[0,'Світи лівіше. Ні, моє ліво.'],[1,'Ваше ліво там, де ноги?'],[0,'Там, де серце. Світи.']]],
+ rail:[[[0,'Михаю, останній потяг пішов.'],[1,'То був передостанній.'],[0,'А останній?'],[1,'Останній завжди наш.'],[0,'Тоді грай тихіше. Місто спить.'],[1,'Я йому й граю.']]],
+ wedding:[[[2,'Нічна зйомка! Моргаємо по черзі.'],[1,'Ми за цей час встигли посваритися й помиритися.'],[0,'Двічі.'],[2,'Чудово, видно характер!'],[1,'То характер чи спалах?'],[2,'У шлюбі це одне й те саме.']]],
+ kvass:[[[2,'Ви ще працюєте?'],[0,'Квас не знає, що ніч.'],[1,'А я досі останній.'],[2,'Черги ж нема.'],[1,'Тим почесніше.']]],
+ dance:[[[0,'Ліхтар світить, як тоді.'],[1,'Тоді не було ліхтаря.'],[0,'А що світило?'],[1,'Ти.'],[0,'…Сорок сім років мовчав.'],[1,'Беріг.']]],
+ stop:[[[0,'Останній о котрій?'],[1,'Був о десятій.'],[0,'А ми чого стоїмо?'],[1,'Вечір гарний.'],[0,'Тоді й я чекатиму. На перший.']]],
+ music:[[[1,'Уночі берете дорожче?'],[0,'Уночі беру тихіше.'],[1,'То заграйте щось під ліхтар.'],[0,'Під цей? Він блимає не в такт.'],[1,'Зате щиро.']]],
+ phone:[[[0,'Світиться, як у космосі.'],[1,'Бабусю, зменш яскравість.'],[0,'Не хочу. Раптом хтось дзвонитиме, хай бачить, що я вдома.'],[1,'Ти на лавці.'],[0,'Отож. А думатиме, що вдома.']]],
+ pit:[[[0,'Хлопці, темно!'],[1,'То ніч.'],[0,'Я вже думав, докопав.'],[2,'До чого?'],[0,'До Австралії. Там теж ніч?'],[1,'Там ранок. Копай, зігрієшся.']]],
+ sofa:[[[0,'Льошо, ніч.'],[1,'Бачу.'],[0,'А диван є.'],[1,'І ковдра в рюкзаку.'],[0,'Оце й приїхали.'],[1,'Адресу запиши. Раптом сподобається.']]],
+ cat:[[[0,'Барсику, ніч надворі.'],[1,'Мяу.'],[0,'Удома світло, сметана, серіал.'],[1,'Мр-р?'],[0,'Твоя серія. Та, де він гавкає й програє.'],[1,'Мяу!']]],
+ bikes:[[[0,'Фари ввімкнули?'],[1,'У мене нема фари. У мене очі.'],[0,'Тоді я попереду, я з ліхтариком.'],[1,'Мама кличе вже третій раз.'],[0,'Третій іще не рахується.']]],
+ chalk:[[[0,'Сонце намальоване, а темно.'],[1,'Бо жовта скінчилася.'],[0,'Тоді домалюй місяць.'],[1,'Він білий. Біла є.'],[0,'От і ніч готова.']]],
+ tour:[[[0,'Нічна екскурсія: усе те саме, але загадковіше.'],[1,'А це що за силует?'],[0,'Дванадцяте століття! …Ні, смітник.'],[2,'Гарний смітник.'],[0,'Щире захоплення екскурсія враховує.']]],
+ lemonade:[[[1,'Може, додому?'],[0,'Уночі ціна подвійна.'],[1,'А хто купить?'],[0,'Сови.'],[1,'У сов нема грошей.'],[0,'Тому й бізнес складний.']]],
+ yoga:[[[0,'Поза «ніч». Лягаємо й дихаємо.'],[1,'Оце моє.'],[2,'Я вже пів години в ній.'],[0,'Гено, ви сидите.'],[2,'У душі лежу.']]],
+ boat:[[[1,'Тату, нічого ж не видно.'],[0,'Капітан бачить серцем.'],[1,'Ти врізався в очерет.'],[0,'Серце задивилося на місяць.'],[1,'Моя черга. А ти світи ліхтариком.']]],
+ lunch:[[[0,'Третя зміна, а котлета перша.'],[1,'Уночі вона вважається сніданком.'],[0,'А вдень?'],[1,'Удень спогадом.'],[0,'Глибоко, Михайловичу.']]],
+ film:[[[1,'Останній сеанс був сумний.'],[0,'Вечірні всі такі. Удень той самий фільм веселіший.'],[1,'Бо світло?'],[0,'Бо є час виправити.'],[1,'…Ходімо пішки.']]],
+ banner:[[[0,'Я нічого не бачу.'],[1,'Я теж.'],[0,'То як там, рівно?'],[1,'Уночі все рівно.'],[0,'Можна злазити?'],[1,'Зачекайте до ранку. Раптом ні.']]],
+ goose:[[[0,'Борисе, ніч! Пошта зачинена!'],[1,'Га.'],[0,'Телеграма? Яка телеграма?'],[1,'Га-га-га.'],[0,'Гаразд, передам. Дослівно.']]]
+};
+function teachNight(){for(const s of scenes.list){const w=nightWords[s.id];if(w)s.night=typeof w[0]==='string'?w.map(l=>[[0,l]]):w}}
+// ---- Day and night ----------------------------------------------------------
+function setNight(on){
+ if(softened())return;dusk.want=on?1:0;
+ document.body.classList.toggle('night',!!on);$('#night').setAttribute('aria-pressed',String(!!on));$('#night').title=(on?'День':'Ніч')+' · N';$('#menuNight').textContent=on?'увімкнено':'вимкнено';
+ try{localStorage.setItem('bakhmut-night',on?'1':'')}catch(e){}
+}
+function advanceNight(dt){
+ if(nightlife.watch)nightlife.watch.hidden=dusk.level<.45;
+ // The map is painted in small portions as soon as the walk has begun.
+ if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(dusk.want||mode&&time-start>5)){
+  dusk.work=dusk.work||bakeLamps();const from=Date.now(),most=dusk.want?9:2;
+  do{const r=dusk.work.next();if(r.done){lampTexture(lampW,lampH,r.value);dusk.ready=true;dusk.work=null;break}}while(Date.now()-from<most)
+ }
+ const goal=dusk.want&&dusk.ready?1:0;dusk.level=goal>dusk.level?min(goal,dusk.level+dt/2.2):max(goal,dusk.level-dt/2.2);
+ if(dusk.level)nightlife.beams()
+}
+// Moon, stars and clouds of ink over the evening gradient.
+function nightSky(pen,w,h,k){
+ const s=min(w,h),dome=pen.createLinearGradient(0,0,w*.12,h);dome.addColorStop(0,'#091430');dome.addColorStop(.55,'#142a53');dome.addColorStop(1,'#33507c');
+ pen.globalAlpha=k;pen.fillStyle=dome;pen.fillRect(0,0,w,h);
+ for(let i=0;i<110;i++){const x=(sin(i*127.1)*43758.5%1+1)%1*w,y=((sin(i*311.7)*24634.6%1+1)%1)**1.25*h*.74,r=s*(i%9?.0011:.0021)*(1+.35*sin(time*(1+.2*(i%5))+i));
+  pen.fillStyle=i%7?'#dfe9ff':'#ffe9bd';pen.globalAlpha=k*(.45+.5*((i*7)%10)/10);pen.beginPath();if(i%9)pen.arc(x,y,max(.5,r),0,TAU);else for(let j=0;j<8;j++)pen.lineTo(x+r*(j%2?.8:3)*cos(j*PI/4),y+r*(j%2?.8:3)*sin(j*PI/4));pen.fill()}
+ const x=w*.77,y=h*.17,r=s*.052;
+ for(const [q,a] of [[2.5,.07],[1.65,.12]]){pen.globalAlpha=k*a;pen.fillStyle='#ffeec2';pen.beginPath();pen.arc(x,y,r*q,0,TAU);pen.fill()}
+ pen.globalAlpha=k;pen.fillStyle='#fff3d2';pen.beginPath();pen.arc(x,y,r,0,TAU);pen.fill();pen.fillStyle='#efdcae';for(const [u,v,q] of [[-.3,-.2,.24],[.28,.3,.18],[.2,-.42,.12],[-.12,.45,.1]]){pen.beginPath();pen.arc(x+u*r,y+v*r,q*r,0,TAU);pen.fill()}
+ pen.globalAlpha=1
+}
 
 // Reading uses active elapsed time, independently of the physics timestep.
 // No pending timers can keep typing after a dialog opens or the player leaves.
@@ -10222,6 +10588,8 @@ function toggleMenu(open=!menuOpen){
  $('#menuSound').textContent=$('#sound').getAttribute('aria-pressed')==='true'?'увімкнено':'вимкнено'
 }
 $('#menu').onclick=()=>toggleMenu();
+$('#night').onclick=()=>setNight(!dusk.want);if(softened())$('#night').hidden=true;
+try{if(localStorage.getItem('bakhmut-night'))setNight(true)}catch(e){}
 $('#sheet').onclick=e=>{
  const act=e.target.closest?.('[data-act]')?.dataset.act;if(!act)return;
  $('#'+act).click();toggleMenu(act==='sound')
@@ -10287,7 +10655,8 @@ const cloudShapes=[0,1,2,3,4].map(i=>{
  return [ring(0,0,.78,.2,q,84),ring(.98+.1*sin(q),-.09,.17,.045,q+1,34),ring(-.93,.11+.03*sin(q*2),.21,.05,q+2.4,38),ring(.36,.33,.12,.032,q+4,26),ring(1.26,.05,.06,.02,q+5,16)]
 });
 function drawSky(){
- const w=sky.width,h=sky.height;pen.clearRect(0,0,w,h);
+ const w=sky.width,h=sky.height,k=dusk.level;pen.clearRect(0,0,w,h);if(k)nightSky(pen,w,h,k);
+ const inked=(day,night)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),a=p(day),b=p(night);return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join()+')'};
  // Flat banks of colour with a single thin outline, including on turns.
  const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.9);
  for(const [i,rings] of cloudShapes.entries()){
@@ -10297,14 +10666,16 @@ function drawSky(){
    const travel=w+3*r;
    const x=(phase-floor(phase))*travel-r*1.5;
    const y=h*[.09,.36,.17,.27,.46][i]+r*.018*sin(.17*time+i),s=i%2?-r:r;
-   pen.fillStyle=['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i];
-   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle='#32666b8c';
+   pen.fillStyle=k?inked(['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i],['#1b3157','#20385f','#182c50','#243e66','#1b3157'][i]):['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i];pen.globalAlpha=1-.22*k;
+   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle=k>.5?'#0b1a3a99':'#32666b8c';
    for(const ring of rings){
     pen.beginPath();for(const [j,[u,v]] of ring.entries())pen[j?'lineTo':'moveTo'](x+u*s,y+v*r);
     pen.closePath();pen.fill();pen.stroke()
    }
  }
- for(let j=0;j<6;j++){
+ pen.globalAlpha=1;
+ // Swifts sleep at night.
+ for(let j=0;j<(k>.5?0:6);j++){
    const x=w*(.27+(time*.007+j*.021)%1.2-.18),y=h*(.18+sin(j*.9)*.037+.02*sin(.31*time+j));let s=min(1,w/900)*(.69+.04*j);
    pen.save();pen.translate(x,y);pen.scale(s,s);pen.beginPath();let a=4*sin(time*3.6+j);
    pen.moveTo(-8,a);pen.quadraticCurveTo(-4,-3,0,2);pen.quadraticCurveTo(3,-4,8,a-1);pen.lineWidth=1.65;pen.strokeStyle='#264b4bb0';pen.stroke();pen.restore()
@@ -10344,6 +10715,7 @@ window.addEventListener('keydown',e=>{
  if(closet.open){if(e.code==='Escape'||e.code==='KeyG')closeCloset();return}
  if(e.code==='Escape'&&menuOpen){toggleMenu(false);return}
  if(mode&&e.code==='KeyG'&&!e.repeat){openCloset();return}
+ if(e.code==='KeyN'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){setNight(!dusk.want);return}
  if(e.code==='Escape'&&mode)go(false);
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
  if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
@@ -10443,7 +10815,7 @@ function resolve(n){
 }
 function update(dt,readingDelta=dt){
  advanceTrolley(dt);wheelTurn+=dt*.118;
- residents.advance(dt);scenes.advance(dt);
+ residents.advance(dt);scenes.advance(dt);advanceNight(dt);
  const k=x=>held.has(x)?1:0,p=player;
  if(mode&&!dialog.open){
    const a=stick[0]+k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'),b=stick[1]+k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown');

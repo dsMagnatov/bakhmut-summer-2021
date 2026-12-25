@@ -89,7 +89,7 @@ function stationModel(){
      for(let h of [2.06,3.45,4.75])panel(0,h,3.16,2.78,.08,milk);
      for(let j of [-1,1]){
        panel(j*.68,.9,3.15,1.22,1.79,'b5813f');
-       panel(j*.68,1.26,3.18,.92,.87,glass);
+       panel(j*.68,1.26,3.18,.92,.87,litGlass);
        box(.17*j,.92,3.23,.06,.34,.08,gold);
      }
      for(let i=0;i<3;i++)box(0,.18-.088*i,3.28+.16*i,3.74+.27*i,.22,.57,stone);
@@ -117,7 +117,7 @@ function stationModel(){
     box(0,4.62,0,3.52,.22,5.58,milk);tileRoof(0,0,3.85,5.91,4.79,1.26,slate);
     for(let t of [0,PI])object(local(0,0,0,0,t),()=>{
       for(let j of [-.78,.78])for(let y of [1.16,3.36]){
-        panel(j,y,2.7,1.22,1.85,milk);panel(j,y,2.74,.99,1.59,glass);
+        panel(j,y,2.7,1.22,1.85,milk);panel(j,y,2.74,.99,1.59,litGlass);
         panel(j,y,2.77,.055,1.65,milk);panel(j,y+.36,2.78,1,.065,milk)
       }
       box(0,2.2,2.7,3.5,.15,.25,bronze)
@@ -152,7 +152,7 @@ function storefront(x,z,label,c,turn=0,name=label,number=''){
   // The plate hangs clear of the awning, on the pier beside the window.
   if(number)addressPlate(0,1.98,2.05,'',number);
   for(let i of [-1,1]){
-   panel(1.68*i,1.29,1.97,1.86,2.03,glass);panel(1.68*i,1.85,1.99,1.89,.058,milk);
+   panel(1.68*i,1.29,1.97,1.86,2.03,litGlass);panel(1.68*i,1.85,1.99,1.89,.058,milk);
    panel(1.68*i,1.3,2.01,.066,2.06,milk);
    box(1.76*i,.37,2.01,1.99,.39,.31,'b9a084');
    retrace(.778*i,.503,2.707*i,.519,2.173,.016);
@@ -163,7 +163,7 @@ function storefront(x,z,label,c,turn=0,name=label,number=''){
   const cloth=awningColour(name,c);if(cloth)awning(0,2.63,2.12,5.35,.94,cloth);
   retrace(.634,.264,.628,2.37,2.025,.019);
   shopDetails(label,c);sideWall(label,c);
-  box(1,3.87,-.58,1.54,.47,.99,glass);
+  box(1,3.87,-.58,1.54,.47,.99,litGlass);
   for(let i of [-1,1])panel(i*1.49,1.64,-1.96,1.23,1.65,iron)
  },turn)
 }
@@ -213,7 +213,7 @@ function bazaar(){
      box(s*1.53,4.52,2.99,.217,2.73,.32,butter);
      arched(u,.21,2.96,1.35,2.41,milk,iron);
      quad([-1.74,6.1,s*3.36],[1.74,6.1,s*3.36],[1.74,8,0],[-1.74,8,0],'81908d');
-     panel(u,4.46,-2.94,1.04,1.89,butter);panel(u,4.46,-2.957,.87,1.75,glass);
+     panel(u,4.46,-2.94,1.04,1.89,butter);panel(u,4.46,-2.957,.87,1.75,litGlass);
      panel(u,4.51,-2.976,.054,1.69,butter);panel(u,4.87,-2.982,.916,.073,butter);
      object(local(u,0,-2.948,0,PI),()=>arched(0,.24,.012,1.28,2.37,butter,iron));
      if(k%2)awning(u,2.839,-2.96,1.63,-.643,k===-3?'476d8a':jade);
@@ -221,7 +221,7 @@ function bazaar(){
     }
     if(k%2){
       tri([-1.19,6.11,3.34],[0,7.73,3.34],[1.19,6.11,3.34],milk);
-      tri([-.93,6.16,3.36],[0,7.51,3.36],[.93,6.16,3.36],glass);
+      tri([-.93,6.16,3.36],[0,7.51,3.36],[.93,6.16,3.36],litGlass);
       for(let s of [-1,1])quad([1.28*s,6.11,3.42],[0,7.87,3.42],[0,7.87,0],[1.28*s,6.11,0],iron);
       panel(0,6.68,3.385,.092,1.19,milk);
     }
@@ -234,8 +234,8 @@ function bazaar(){
     if(k===-3)object(local(-1.703,0,0,0,-PI/2),()=>{
       box(0,2.81,.038,5.81,.78,.146,'476d8a');
       sign('АСТРОН',0,2.82,.132,.499,milk);
-      for(let j of [-1,0,1])arched(j*1.54,.186,.04,1.37,2.17,butter,glass);
-      for(let j of [-1,0,1])panel(j*1.54,4.352,.05,.92,1.68,glass)
+      for(let j of [-1,0,1])arched(j*1.54,.186,.04,1.37,2.17,butter,litGlass);
+      for(let j of [-1,0,1])panel(j*1.54,4.352,.05,.92,1.68,litGlass)
     });
     if(!name){if(k%2===0)awning(0,2.84,3.02,3.09,.62,k===0?jade:'bc6b52');return}
     box(0,2.78,3.21,3.22,.642,.54,col);sign(name,0,2.78,3.5,.398,milk);
@@ -384,7 +384,7 @@ function tower(){
      arched(0,8.54,2.451,.65,1.54,trim,iron);
      if(i%2){
        arched(0,3.8,1.921,.64,1.83,trim,iron);
-       panel(0,4.72,1.99,.39,1.31,glass)
+       panel(0,4.72,1.99,.39,1.31,litGlass)
      }
    });
    for(let t of [0,PI])object(local(0,0,0,0,t),()=>arched(0,.21,2.07,1.41,2.61,trim,iron))
@@ -519,7 +519,7 @@ function winery(){
    for(let j of [-1,1]){
      const u=1.61*j;
      box(u,3.13,3.41,1.37,4.66,.23,brick);
-     panel(u,3.13,3.55,1.15,4.39,glass);
+     panel(u,3.13,3.55,1.15,4.39,litGlass);
      for(let h of [2.17,3.97])panel(u,h,3.57,1.23,.13,wood);
      tri([u-1.46,6.14,3.52],[u,7.99,3.52],[u+1.46,6.14,3.52],brick);
      arched(u,6.21,3.54,1.06,1.07,wood,iron);

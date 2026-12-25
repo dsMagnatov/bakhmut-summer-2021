@@ -417,9 +417,11 @@ const scenes=(()=>{
  }
  // ---- One conversation at a time --------------------------------------------
  const talk={scene:null,line:0,clock:0,who:null,shown:false,w:0,h:0};
+ // After dark most neighbours have other things on their mind.
+ const words=s=>dusk.level>.5&&s.night?s.night:s.scripts;
  function hush(){if(talk.shown){$('#talk').hidden=true;talk.shown=false}talk.who=null}
  function speak(){
-  const s=talk.scene,[who,text]=s.scripts[s.turn%s.scripts.length][talk.line],p=s.cast[who];
+  const s=talk.scene,[who,text]=talk.words[talk.line],p=s.cast[who];
   talk.who=p;talk.clock=1.35+text.length*.056;
   $('#talkName').textContent=p.name;$('#talkText').textContent=text;$('#talk').hidden=false;talk.shown=true;talk.w=0
  }
@@ -427,12 +429,12 @@ const scenes=(()=>{
  function converse(dt){
   if(!mode||closet.open){if(talk.scene){talk.scene.ready=0;talk.scene=null}hush();return}
   let best=null;
-  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&(!best||s.d<best.d))best=s}
+  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&!(s.only==='night'&&dusk.level<.6)&&(!best||s.d<best.d))best=s}
   const s=talk.scene;
   // Walking away ends it politely; the next visit brings the next topic.
   if(s&&s.d>s.r+2.6)finishTalk(3);
-  else if(s){if((talk.clock-=dt)<=0){if(++talk.line<s.scripts[s.turn%s.scripts.length].length)speak();else finishTalk(s.rest)}}
-  else if(best){talk.scene=best;talk.line=0;speak()}
+  else if(s){if((talk.clock-=dt)<=0){if(++talk.line<talk.words.length)speak();else finishTalk(s.rest)}}
+  else if(best){const all=words(best);talk.scene=best;talk.line=0;talk.words=all[best.turn%all.length];speak()}
  }
  function advance(dt){
   for(const s of list)if(s.step&&(!mode||away(s.n())<34))s.step(dt);
@@ -446,16 +448,21 @@ const scenes=(()=>{
  function paint(){
   if(!talk.shown)return;
   const p=talk.who,box=$('#talk'),W0=innerWidth,H0=innerHeight,small=W0<761||H0<510;
-  const top=p.anchor?p.anchor(p):p.joints&&p.joints.head?add(p.joints.head.slice(12,15),p.n,.44*(p.scale||1)):add(mul(p.n,R),p.n,.95);
+  const high=p.lift>2,top=high?mul(p.n,R+p.floor+p.lift-.32):p.anchor?p.anchor(p):p.joints&&p.joints.head?add(p.joints.head.slice(12,15),p.n,.44*(p.scale||1)):add(mul(p.n,R),p.n,.95);
   const v=sub(top,cam.eye),z=dot(v,cam.ez),[fx,fy,ox,oy]=cam.lens;
   let x=dot(v,cam.ex)>0?W0:0,y=H0*.4;
   if(z>.3){x=(dot(v,cam.ex)*fx/z+ox+1)/2*W0;y=(1-dot(v,cam.ey)*fy/z-oy)/2*H0}
-  if(!talk.w){talk.w=box.offsetWidth||240;talk.h=box.offsetHeight||80}
-  const m=small?8:16,cx=clamp(x,m+talk.w/2,W0-m-talk.w/2);
+  if(!talk.w||talk.card!==!$('#recollection').hidden){
+   talk.w=box.offsetWidth||240;talk.h=box.offsetHeight||80;talk.card=!$('#recollection').hidden;
+   // On a wide screen the memory card keeps the right side for itself.
+   const card=talk.card&&!small&&$('#recollection').getBoundingClientRect?.();talk.edge=card&&card.left>W0*.4?card.left-10:W0
+  }
+  const m=small?8:16,cx=clamp(x,m+talk.w/2,(small?W0:talk.edge||W0)-m-talk.w/2);
   // The note never covers the hero: over his head it goes one step up.
   const u=sub(mul(player.n,R+player.floor+player.jump+1.72),cam.eye),q=dot(u,cam.ez),hx=(dot(u,cam.ex)*fx/q+ox+1)/2*W0,hy=(1-dot(u,cam.ey)*fy/q-oy)/2*H0,wide=.42*fx/q/2*W0;
-  const over=abs(cx-hx)<talk.w/2+wide&&y>hy-14,cy=clamp(over?hy-14:y,talk.h+(small?66:92),H0*(small?.62:.74));
-  box.classList.toggle('aside',over&&abs(x-hx)<wide);
+  if(high&&z>.3)y+=talk.h+14;
+  const over=!high&&abs(cx-hx)<talk.w/2+wide&&y>hy-14,cy=clamp(over?hy-14:y,talk.h+(small?66:92),H0*(small?.62:.74));
+  box.classList.toggle('aside',over&&abs(x-hx)<wide);box.classList.toggle('under',!!high);
   box.style.transform='translate3d('+(cx-talk.w/2).toFixed(1)+'px,'+(cy-talk.h).toFixed(1)+'px,0)';
   box.style.setProperty('--tail',clamp(x-cx,-talk.w/2+22,talk.w/2-22).toFixed(1)+'px')
  }

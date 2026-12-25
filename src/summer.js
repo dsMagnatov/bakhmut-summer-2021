@@ -302,7 +302,7 @@ function coachStop(){
    box(0,1.85,0,9.73,4.53,4.44,'dbbb9a');
    box(0,4.25,0,10.1,.44,4.64,'ece2ca');
    for(let j=-4;j<=4;j++){
-     panel(j,1.68,2.234,.947,2.68,glass);
+     panel(j,1.68,2.234,.947,2.68,litGlass);
      panel(j,2.34,2.251,.944,.057,milk);
      panel(j,2.71,2.255,.84,.59,'82a6a8')
    }

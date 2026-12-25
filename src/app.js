@@ -125,6 +125,8 @@ function toggleMenu(open=!menuOpen){
  $('#menuSound').textContent=$('#sound').getAttribute('aria-pressed')==='true'?'увімкнено':'вимкнено'
 }
 $('#menu').onclick=()=>toggleMenu();
+$('#night').onclick=()=>setNight(!dusk.want);if(softened())$('#night').hidden=true;
+try{if(localStorage.getItem('bakhmut-night'))setNight(true)}catch(e){}
 $('#sheet').onclick=e=>{
  const act=e.target.closest?.('[data-act]')?.dataset.act;if(!act)return;
  $('#'+act).click();toggleMenu(act==='sound')
@@ -190,7 +192,8 @@ const cloudShapes=[0,1,2,3,4].map(i=>{
  return [ring(0,0,.78,.2,q,84),ring(.98+.1*sin(q),-.09,.17,.045,q+1,34),ring(-.93,.11+.03*sin(q*2),.21,.05,q+2.4,38),ring(.36,.33,.12,.032,q+4,26),ring(1.26,.05,.06,.02,q+5,16)]
 });
 function drawSky(){
- const w=sky.width,h=sky.height;pen.clearRect(0,0,w,h);
+ const w=sky.width,h=sky.height,k=dusk.level;pen.clearRect(0,0,w,h);if(k)nightSky(pen,w,h,k);
+ const inked=(day,night)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),a=p(day),b=p(night);return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join()+')'};
  // Flat banks of colour with a single thin outline, including on turns.
  const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.9);
  for(const [i,rings] of cloudShapes.entries()){
@@ -200,14 +203,16 @@ function drawSky(){
    const travel=w+3*r;
    const x=(phase-floor(phase))*travel-r*1.5;
    const y=h*[.09,.36,.17,.27,.46][i]+r*.018*sin(.17*time+i),s=i%2?-r:r;
-   pen.fillStyle=['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i];
-   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle='#32666b8c';
+   pen.fillStyle=k?inked(['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i],['#1b3157','#20385f','#182c50','#243e66','#1b3157'][i]):['#94e1d3','#9de5d6','#8bdacd','#a9e8d9','#94dfd2'][i];pen.globalAlpha=1-.22*k;
+   pen.lineWidth=penWidth;pen.lineJoin='round';pen.strokeStyle=k>.5?'#0b1a3a99':'#32666b8c';
    for(const ring of rings){
     pen.beginPath();for(const [j,[u,v]] of ring.entries())pen[j?'lineTo':'moveTo'](x+u*s,y+v*r);
     pen.closePath();pen.fill();pen.stroke()
    }
  }
- for(let j=0;j<6;j++){
+ pen.globalAlpha=1;
+ // Swifts sleep at night.
+ for(let j=0;j<(k>.5?0:6);j++){
    const x=w*(.27+(time*.007+j*.021)%1.2-.18),y=h*(.18+sin(j*.9)*.037+.02*sin(.31*time+j));let s=min(1,w/900)*(.69+.04*j);
    pen.save();pen.translate(x,y);pen.scale(s,s);pen.beginPath();let a=4*sin(time*3.6+j);
    pen.moveTo(-8,a);pen.quadraticCurveTo(-4,-3,0,2);pen.quadraticCurveTo(3,-4,8,a-1);pen.lineWidth=1.65;pen.strokeStyle='#264b4bb0';pen.stroke();pen.restore()
@@ -247,6 +252,7 @@ window.addEventListener('keydown',e=>{
  if(closet.open){if(e.code==='Escape'||e.code==='KeyG')closeCloset();return}
  if(e.code==='Escape'&&menuOpen){toggleMenu(false);return}
  if(mode&&e.code==='KeyG'&&!e.repeat){openCloset();return}
+ if(e.code==='KeyN'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){setNight(!dusk.want);return}
  if(e.code==='Escape'&&mode)go(false);
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
  if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
@@ -346,7 +352,7 @@ function resolve(n){
 }
 function update(dt,readingDelta=dt){
  advanceTrolley(dt);wheelTurn+=dt*.118;
- residents.advance(dt);scenes.advance(dt);
+ residents.advance(dt);scenes.advance(dt);advanceNight(dt);
  const k=x=>held.has(x)?1:0,p=player;
  if(mode&&!dialog.open){
    const a=stick[0]+k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'),b=stick[1]+k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown');

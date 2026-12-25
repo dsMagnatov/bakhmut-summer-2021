@@ -107,7 +107,7 @@ function cinema(){
      tri([p-.414,.871,3.58],[p+.409,.871,3.58],[p+.14,1.694,3.58],slate);
      panel(p,.912,3.599,.61,.099,paper)
    }
-   for(let k=-2;k<=2;k++)box(5.174*s,3.71,k*1.21,.092,1.97,.93,glass)
+   for(let k=-2;k<=2;k++)box(5.174*s,3.71,k*1.21,.092,1.97,.93,litGlass)
   }
   box(0,5.97,3.49,w+.21,1.043,.15,'7d3e36');
   retrace(-4.9,6.409,4.9,6.425,3.576,.019,'392f35');
@@ -142,7 +142,7 @@ function cornerHouse(){
      retrace(2.921,.31,2.929,5.41,d+.004,.018);
      for(let j of [-1,0,1]){
        arched(1.842*j,.23,d+.02,1.41,2.32,'edcfad',iron);
-       arched(1.842*j,3.27,d+.019,1.13,1.92,butter,glass);
+       arched(1.842*j,3.27,d+.019,1.13,1.92,butter,litGlass);
        box(1.842*j,5.09,d+.1,.188,.381,.22,paper);
        if(a===PI&&j)awning(1.842*j,2.695,d+.092,1.99,.7,j>0?'c7503f':jade)
      }
@@ -155,7 +155,7 @@ function cornerHouse(){
    cyl(-2.55,5.68,-2.77,1.34,.23,butter,8);
    cyl(-2.55,6.66,-2.77,1.45,1.98,iron,8,.48);
    cyl(-2.55,8.1,-2.77,.074,.96,iron);
-   for(let j=0;j<4;j++)object(local(-2.55,0,-2.77,0,-.39-j*PI/4),()=>arched(0,3.45,1.162,.72,1.76,butter,glass))
+   for(let j=0;j<4;j++)object(local(-2.55,0,-2.77,0,-.39-j*PI/4),()=>arched(0,3.45,1.162,.72,1.76,butter,litGlass))
  });
  solid(x,z,6.14,6.51,7.21);tree(26.89,23.53,5.37,1);bench(24.18,25.4,PI);
  finish()
@@ -226,7 +226,7 @@ function sideWall(label,c){
    }
    if(s===1){
      panel(.66,1.69,.026,1.643,1.469,paper);
-     panel(.66,1.686,.046,1.501,1.335,glass);
+     panel(.66,1.686,.046,1.501,1.335,litGlass);
      panel(.66,1.942,.061,1.53,.076,paper);
      for(let k of [-1,1])panel(.66+.266*k,1.399,.073,.057,.87,paper);
      box(.65,.931,.119,1.741,.122,.299,butter);

@@ -129,6 +129,7 @@ uniform vec3 dye[16];
 uniform mat3 poise;
 uniform float look[16];
 uniform float walk,t,isHero;
+${nightGLSL}
 layout(location=0) out vec4 c;
 layout(location=1) out vec4 facet;
 // look: 0 upper pattern, 1 lower garment, 2 lids, 3 smile, 4 beard, 5 face,
@@ -289,6 +290,12 @@ void main(){
  float sat=smoothstep(.26,.64,max(col.r,max(col.b,col.g))-min(col.r,min(col.b,col.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.12-.08*sat);
  v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ if(night>.0){
+  // Faces and clothes take the lamp as one soft wash; the hero never gets lost.
+  vec3 beam=lampLight(world,u,u);
+  vec3 g=byNight(col,beam*mix(.72,1.,sun),sun,dot(n,u))+col*(.09+.11*isHero);
+  v=mix(v,mix(g,vec3(.055,.10,.19),.42*walk*smoothstep(16.,48.,d)),night);
+ }
  c=vec4(v,(228.+27.*.94)/255.);
  facet=vec4(id,ink);
 }`;

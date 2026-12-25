@@ -164,6 +164,7 @@ function palace(){
 }
 
 const seatHeight=.48;
+const litGlass=homely(glass);
 function lantern(x,z){
  place(x,z,()=>{
   cyl(0,1.59,0,.068,3.23,iron,6,.046);cyl(0,.39,0,.14,.74,iron,6,.08);

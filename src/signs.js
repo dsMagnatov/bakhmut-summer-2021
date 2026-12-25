@@ -1,11 +1,13 @@
 // Lettering and shop signs. Names, shapes and colours follow photographs of
 // Bakhmut before 2022. The marks are redrawn here in the flat style of the town.
-const lettering=[];
+const lettering=[];let matt=false;
 // Lit letters: painted evenly, without shade.
 function neon(c){const [r,g,b]=rgb(c);return [r+2,g,b]}
 const signInk=c=>rgb(c);
 // Real letterforms in one flat layer, or raised when `depth` is given.
 function write(str,x,y,z,h,c,{face='grot',sx=1,gap=8,align=.5,depth=0,side,back=false,turf=null,always=false}={}){
+ // Big letters over a shop are lamps after dark, small plates are not.
+ const plain=c,glow=h>=.2&&!turf&&!matt&&rgb(c)[0]<1.9;if(glow)c=shining(c);
  const s=h/200,w=textWidth(face,str,gap)*s*sx,left=x-w*align,floorY=y-h/2;let q=left;
  // Small print is only worth drawing for a reader standing near it.
  const near=h<.13&&!back&&!always?detail:fn=>fn();
@@ -19,10 +21,10 @@ function write(str,x,y,z,h,c,{face='grot',sx=1,gap=8,align=.5,depth=0,side,back=
    const a=r[i],b=r[(i+1)%r.length],L=Math.hypot(b[0]-a[0],b[1]-a[1])*s;if(b[0]-a[0]<abs(b[1]-a[1])*.35)continue;
    for(let k=0;k*.06<L;k++){const t=(k+.5)*.06/max(.06,L),p=at([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],z+rand(.02,depth));tri([p[0]-.02,p[1],p[2]],[p[0]+.02,p[1],p[2]],[p[0]+rand(-.03,.03),p[1]+rand(.03,.07),p[2]],turf[k%2])}
   }});
-  if(depth)for(const r of g.rings)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];quad(at(a,z),at(b,z),at(b,z+depth),at(a,z+depth),side||tint(c,.7))}
+  if(depth)for(const r of g.rings)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];quad(at(a,z),at(b,z),at(b,z+depth),at(a,z+depth),side||tint(plain,.7))}
   q+=(g.advance+gap)*s*sx
  }});
- lettering.push({str,at:transform(base,[left+w/2,y,z+depth]),x:base.slice(0,3),y:base.slice(4,7),n:base.slice(8,11),w,h});
+ lettering.push({str,at:transform(base,[left+w/2,y,z+depth]),x:base.slice(0,3),y:base.slice(4,7),n:base.slice(8,11),w,h,glow,tone:plain});
  return w
 }
 // The older call: a board of a given room for every letter.

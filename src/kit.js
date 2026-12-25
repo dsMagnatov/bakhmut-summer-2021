@@ -71,17 +71,20 @@ function bar(x,y,w,h,z,c,t=.05){
 }
 const panes=['4d727b','466873','587d85','3f606c'];
 function glazing(o,z,kind='sash',f='f1ecdc'){
- const {x,y,w,h}=o,b=.075,g=o.glass||pick(panes);
+ const {x,y,w,h}=o,b=.075,tone=o.glass||pick(panes);
+ // Not everybody is at home. Shops always leave the light on.
+ const spot=transform(base,[x,y,z]),lot=abs(sin(spot[0]*12.99+spot[1]*78.23+spot[2]*37.72)*43758.5)%1;
+ const at=kind==='shop'||kind!=='louvre'&&lot<(kind==='stair'?.8:.47)?homely:c=>c,g=at(tone);
  panel(x,y+h/2,z,w,h,g);
  // Curtains, a sill plant or a cat, then two slanting reflections.
  if(kind!=='stair'&&kind!=='shop'&&kind!=='louvre'){
-  const r=rand(),cloth=pick(['e9e2cd','d6dfd6','e7c9a4','c9d3dc','dfb3a0']);
+  const r=rand(),cloth0=pick(['e9e2cd','d6dfd6','e7c9a4','c9d3dc','dfb3a0']),cloth=at(cloth0);
   if(r<.55){
    const s=chance(.5)?-1:1,u=w*rand(.2,.36);
    panel(x+s*(w-u)/2,y+h*.5,z+.006,u,h,cloth);
    if(chance(.55))panel(x-s*(w-u*.8)/2,y+h*.5,z+.006,u*.8,h,cloth);
-   detail(()=>{for(let i=1;i<3;i++)panel(x+s*(w/2-u*i/3),y+h/2,z+.009,.018,h,tint(cloth,.84))})
-  }else if(r<.68)panel(x,y+h*.8,z+.006,w,h*.4,tint(cloth,.94));
+   detail(()=>{for(let i=1;i<3;i++)panel(x+s*(w/2-u*i/3),y+h/2,z+.009,.018,h,at(tint(cloth0,.84)))})
+  }else if(r<.68)panel(x,y+h*.8,z+.006,w,h*.4,at(tint(cloth0,.94)));
   else if(r<.8)detail(()=>{
    const u=x+rand(-.25,.25)*w;
    panel(u,y+.13,z+.02,.17,.16,'b9694a');
@@ -92,7 +95,7 @@ function glazing(o,z,kind='sash',f='f1ecdc'){
    panel(u,y+.17,z+.02,.2,.28,c);panel(u,y+.36,z+.022,.17,.15,c);
    for(const s of [-1,1])tri([u+s*.02,y+.42,z+.022],[u+s*.085,y+.42,z+.022],[u+s*.07,y+.51,z+.022],c)
   });
-  const lite=tint(g,1.34),u=x-w*.5+b,t=y+h-b-(o.arch?w*.3:0),k=min(w*.55,h*.5);
+  const lite=at(tint(tone,1.34)),u=x-w*.5+b,t=y+h-b-(o.arch?w*.3:0),k=min(w*.55,h*.5);
   quad([u,t-k*.5,z+.012],[u,t-k*.95,z+.012],[u+k*.95,t,z+.012],[u+k*.5,t,z+.012],lite)
  }
  if(o.arch){
@@ -199,7 +202,9 @@ function flowerbox(x,y,z,w){
  })
 }
 // One projecting balcony. The slab top is at y. Residents rebuilt most of them.
+const balconies=[];
 function balcony(x,y,w,kind,c){
+ balconies.push({m:combined(base,local(x,y,0)),w,kind});
  const D=.86,h=1.02,t=pick(['5d7a7c','8a6a55','f0ead9','4d6a80']);
  box(x,y-.075,D/2,w,.15,D,'c9c3b2');
  stub(x,y-.03,D,w+.04,.1,.03,'b2ab99');
@@ -240,7 +245,7 @@ function balcony(x,y,w,kind,c){
    return
   }
  }
- const r=rand();
+ const r=rand();balconies.at(-1).load=r;
  if(r<.4)washing(x,y+h-.04,D-.02,w*.92);
  else if(r<.62)flowerbox(x,y+h-.12,D,w*.62);
  else if(r<.76)dish(x+w*.36,y+h+.12,D-.05,-1);
