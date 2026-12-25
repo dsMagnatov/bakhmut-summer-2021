@@ -111,12 +111,12 @@ dialog{overscroll-behavior:contain;touch-action:pan-y}
 
  dialog{max-height:calc(100dvh - var(--top) - var(--B));max-width:calc(100vw - var(--L) - var(--R));padding:24px}
  .stops button{padding:11px 8px;font-size:16px}
- .action{margin-bottom:env(safe-area-inset-bottom)}
  footer{bottom:calc(6px + env(safe-area-inset-bottom))}
 }
 @media(max-width:600px) and (orientation:portrait){
  .stamp{width:min(21vw,93px)}
- #intro{top:max(11%,calc(env(safe-area-inset-top) + 61px));bottom:6%}
+ /* The hint keeps the last line of the screen for itself. */
+ #intro{top:max(11%,calc(env(safe-area-inset-top) + 61px));bottom:calc(env(safe-area-inset-bottom) + 42px)}
  h1{font-size:min(18.5vw,10.6vh)}
 }
 @media(max-width:375px){#pad{width:84px;height:84px}#pad i{inset:19px}#jump{width:54px;height:54px}}

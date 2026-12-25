@@ -233,7 +233,7 @@ function go(active){
  $('#enter').disabled=active;
  $('#intro').inert=active;
  if(active){start=time;moveHome();paintMail();reading.entryDelay=1.75;$('#guide').style.opacity=1}
- else{resetReading();homeAngle=-.118;homeTilt=.411;blend=0}
+ else{resetReading();homeAngle=-.118;homeTilt=.411;blend=0;globe.spin=0;globe.way=1}
 }
 function moveHome(){arrive(0)}
 $('#enter').onclick=()=>go(true);$('#back').onclick=()=>go(false);$('#reset').onclick=moveHome;
@@ -242,10 +242,13 @@ $('#jump').onclick=e=>{if(e.pointerType!=='touch')hop()};
 $('#jump').addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'){e.preventDefault();hop()}
 });
-function clearInputs(){
- held.clear();stick.fill(0);drag=null;pad=null;$('#pad').classList.remove('active');$('#pad i').style.transform='';$('#pad').style.left='';$('#pad').style.top=''
+function dropPad(){
+ pad=null;stick.fill(0);const el=$('#pad');el.style.left=el.style.top='';el.classList.remove('active');$('#pad i').style.transform=''
 }
-window.addEventListener('blur',clearInputs);
+function clearInputs(){held.clear();drag=null;dropPad()}
+// An app around the page may take the focus in the middle of a swipe. A finger
+// that turns the view does no harm, everything that makes the hero run stops.
+window.addEventListener('blur',()=>{held.clear();dropPad();if(drag?.mouse)drag=null});
 board.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
  if(dialog.open)return;
@@ -292,18 +295,21 @@ board.addEventListener('pointerdown',e=>{
  if(menuOpen)toggleMenu(false);
  const mouse=e.pointerType==='mouse',x=e.clientX,y=e.clientY,id=e.pointerId;
  const steer=mode&&!mouse&&!closet.open&&padZone(x,y);
+ // The first finger on an empty screen: whatever is still held is a release
+ // that the phone never reported.
+ if(e.isPrimary){drag=null;if(pad)dropPad()}
  if(steer?pad:drag)return;
  if(e.cancelable)e.preventDefault();
  try{board.setPointerCapture(id)}catch{}
  if(steer){
    const el=$('#pad'),r=(el.offsetWidth||100)/2;
    const midX=clamp(x,r+8,innerWidth-r-8),midY=clamp(y,r+8,innerHeight-r-8);
-   pad={id,x,y,radius:max(19,r*.53)};
+   pad={id,x,y,radius:max(19,r*.53),at:e.timeStamp};
    el.style.left=midX-r+'px';el.style.top=midY-r+'px';el.classList.add('active');
    if(drag)drag.shared=true;
    goal=null;setStick(x,y)
  }else{
-   drag={x,y,id,d:0,mouse,shared:!!pad,started:time};
+   drag={x,y,id,d:0,mouse,shared:!!pad,started:time,at:e.timeStamp};globe.spin=0;
    if(!mouse)goal=null
  }
 });
@@ -320,23 +326,31 @@ board.addEventListener('pointermove',e=>{
    tilt=clamp(tilt+dy*(drag.mouse?.004:.00355),-.07,.98);goal=null;
    if(!drag.mouse)lookedAt=time
  }else{
-   homeAngle-=dx*.006;homeTilt=clamp(homeTilt-dy*.006,-1.36,1.36)
+   homeAngle-=dx*.006;homeTilt=clamp(homeTilt-dy*.006,-1.36,1.36);
+   const pass=clamp((e.timeStamp-drag.at)/1000||.016,.004,.1);drag.at=e.timeStamp;globe.spin+=(clamp(-dx*.006/pass,-3,3)-globe.spin)*.5
  }
 });
+// On the title the town turns by itself. A swipe hurries it on, and later it
+// keeps the direction it was given.
+const globe={spin:0,way:1};
+function turnGlobe(dt){
+ if(mode||drag)return;
+ if(abs(globe.spin)>.2)globe.way=Math.sign(globe.spin);
+ globe.spin+=((calmMotion.matches?0:.05*globe.way)-globe.spin)*(1-Math.exp(-dt*1.7));homeAngle+=globe.spin*dt
+}
 function release(e){
  if(drag&&drag.id===e.pointerId){
    if(mode&&!closet.open&&cam&&blend>.96&&!drag.shared&&!pad&&drag.d<6&&e.type==='pointerup'&&
       (drag.mouse||time-drag.started<.32)){tap(e.clientX,e.clientY);follow=!drag.mouse}
    drag=null
  }
- if(pad&&pad.id===e.pointerId){
-   pad=null;stick.fill(0);const el=$('#pad');el.style.left=el.style.top='';
-   el.classList.remove('active');$('#pad i').style.transform=''
- }
+ if(pad&&pad.id===e.pointerId)dropPad()
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(event,release);
 board.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 board.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+// No finger left on the glass means nothing is held, whatever else was missed.
+for(const event of ['touchend','touchcancel'])window.addEventListener(event,e=>{if(!e.touches?.length)setTimeout(()=>{if(drag&&!drag.mouse&&drag.at<=e.timeStamp)drag=null;if(pad&&pad.at<=e.timeStamp)dropPad()},0)},{passive:true});
 board.addEventListener('wheel',e=>{e.preventDefault();if(mode)dist=clamp(dist+.006*e.deltaY,3.7,9)},{passive:false});
 function resolve(n){
  for(let b of blockers){
@@ -352,7 +366,7 @@ function resolve(n){
 }
 function update(dt,readingDelta=dt){
  advanceTrolley(dt);wheelTurn+=dt*.118;
- residents.advance(dt);scenes.advance(dt);advanceNight(dt);
+ residents.advance(dt);scenes.advance(dt);advanceNight(dt);turnGlobe(dt);
  const k=x=>held.has(x)?1:0,p=player;
  if(mode&&!dialog.open){
    const a=stick[0]+k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'),b=stick[1]+k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown');
@@ -504,7 +518,10 @@ function loop(t){
 let resizePending=false;
 function syncSize(){
  if(resizePending)return;
- resizePending=true;requestAnimationFrame(()=>{resizePending=false;clearInputs();fit()})
+ // A bar that slides away changes the height a little. Only a turned phone
+ // has to be taken in hand anew.
+ const upright=W<=H;
+ resizePending=true;requestAnimationFrame(()=>{resizePending=false;if(upright!==innerWidth<=innerHeight)clearInputs();fit()})
 }
 window.addEventListener('resize',syncSize);
 window.addEventListener('orientationchange',syncSize);

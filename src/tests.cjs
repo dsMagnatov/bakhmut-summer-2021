@@ -607,6 +607,21 @@ for(const act of ['places','album','reset','back','sound','help']){
 contact('pointerdown',5,200,200);assert.ok(!menuOpen,'A touch outside closes the menu');contact('pointercancel',5,200,200);
 $('#menu').onclick();hooks.keydown({code:'Escape'});assert.ok(!menuOpen&&mode);
 console.log('PASS: thumb ownership, camera behind the hero, one menu, edge limits, dead zone, simultaneous movement and view, lost capture, cancellations and blur across four viewports');
+// A phone may never report a release, and the app around the page may move its
+// bars in the middle of a swipe. The next finger always works.
+{
+ let stamp=5000;const finger=(type,id,x,y,isPrimary=true)=>hooks[type]({type,pointerType:'touch',pointerId:id,isPrimary,button:0,clientX:x,clientY:y,timeStamp:stamp+=16,cancelable:true,preventDefault(){}});
+ innerWidth=W=393;innerHeight=H=738;go(false);const swipe=id=>{const from=homeAngle;finger('pointerdown',id,120,400);for(let i=1;i<9;i++)finger('pointermove',id,120+12*i,400);return Math.round((from-homeAngle)/.006)};
+ assert.equal(swipe(90),96);assert.ok(drag,'Held on purpose');assert.equal(swipe(91),96,'A lost release stops the globe');
+ {const from=homeAngle;hooks.blur();finger('pointermove',91,246,400);assert.ok(abs(from-homeAngle-.18)<1e-9,'Blur takes the finger away')}
+ finger('pointerup',91,246,400);assert.ok(!drag);
+ // Left alone, the town turns on slowly the way it was pushed.
+ for(let i=0;i<120;i++)update(.05);const from=homeAngle;for(let i=0;i<200;i++)update(.05);assert.ok(from-homeAngle>.45&&from-homeAngle<.56,'Turns by itself '+(from-homeAngle));
+ go(true);blend=1;finger('pointerdown',92,196,700);finger('pointermove',92,196,640);assert.ok(stick[1]>.9);
+ finger('pointerdown',93,300,300,false);assert.equal(pad.id,92,'A second finger must not take the walk');finger('pointerup',93,300,300,false);
+ finger('pointerdown',94,196,700);assert.equal(pad.id,94,'A lost release stops the walk');finger('pointerup',94,196,700);assert.ok(!pad&&!drag&&!stick[1]);
+ console.log('PASS: a lost release, a blur in mid-swipe, a globe that turns by itself')
+}
 innerWidth=393;innerHeight=852;
 $('#memoryWindow').clientWidth=262;$('#memoryLine').offsetWidth=1577;
 startReading(14);
