@@ -1,0 +1,441 @@
+const $=s=>document.querySelector(s),dialog=$('dialog'),sky=$('#sky'),pen=sky.getContext('2d');
+initReading();
+const held=new Set(),stick=[0,0];
+let mode=false,blend=0,homeAngle=-.118,homeTilt=.411,tilt=.34,dist=5.3;
+let goal=null,drag=null,pad=null,lastMove=0,start=0,idle=true,memory=-1;
+let audio=null,volume=null,waterGain=null,chimesAt=-30,birdAt=0;
+const notes=[
+ {p:normal(0,-5),r:10.8,title:'Годинник на площі',text:'Щогодини з вежі Палацу культури лунала мелодія. Наталія Волошина згадувала, як улітку крізь відчинені вікна її квартири на вулиці Миру було чути і годинник, і голубів на площі.',ref:'Спогади Наталії Волошиної · Свої.City',url:'https://svoi.city/articles/398088/vulicya-miru-u-bahmuti'},
+ {p:normal(0,2),r:8.3,title:'Літня площа',text:'На клумбах у центрі міста цвіли троянди. На свята вулицею Миру йшла урочиста хода, а в парку збиралися на гуляння. Діти з навколишніх будинків могли дивитися на ходу просто з балконів.',ref:'Спогади Наталії Волошиної · Свої.City',url:'https://svoi.city/articles/398088/vulicya-miru-u-bahmuti'},
+ {p:normal(parkX,-10.85),r:14.7,title:'Колесо огляду',text:'Колесо огляду видно над деревами на світлинах Бахмута навесні 2021 року. В архіві Дмитра Балховітіна поруч із ним збереглися вулиці, магазини й міська площа.',ref:'Фото міста · Бахмут IN.UA',url:'https://bahmut.in.ua/arhivni-foto-vesnyanogo-bahmuta-yak-vyglyadalo-misto-do-rujnuvan/'},
+ {p:normal(...railPoint(stationX,-3.51)),r:14,title:'Під годинником вокзалу',text:'Вокзал звели у 1912–1913 роках, коли прокладали залізницю між Лиманом і Микитівкою. Знайомий багатьом силует з округлим фронтоном з’явився пізніше. Центральну частину відбудували в 1953 році за іншим проєктом.',ref:'Історія вокзалу · Свій дім',url:'https://sviydim.media/articles/stories/takym-zalyshytsya-v-istoriyi-vokzal-bahmut/'},
+ {p:normal(marketX,-2.5),r:13.2,title:'Під синіми дахами',text:'На весняній світлині Дмитра Балховітіна ятки стоять майже впритул одна до одної. Над синіми дахами видно другий поверх старого будинку, чотири трикутні віконця й вивіску аптеки.',ref:'Світлини ринку · Бахмут IN.UA',url:'https://bahmut.in.ua/arhivni-foto-vesnyanogo-bahmuta-yak-vyglyadalo-misto-do-rujnuvan/'},
+ {p:normal(52,0),r:9.55,title:'Прогулянка біля води',text:'На фотографіях, які надіслали до місцевої редакції самі бахмутяни, можна побачити улюблені місця їхніх прогулянок. Серед них — набережна, алея троянд і міські парки.',ref:'Місто очима мешканців · Бахмут IN.UA',url:'https://bahmut.in.ua/40-noviny/5572-yak-vyhliadav-bakhmut-do-viiny-fotopidbirka/'},
+ {p:normal(0,-15.5),r:11.85,title:'Двадцять сім ясенів',text:'1 квітня 2017 року бахмутяни висадили на площі Свободи 27 золотих ясенів. Кожне дерево присвятили одному з регіонів України. Так у центрі міста з’явилася Алея Єднання.',ref:'Бахмутська міська рада',url:'https://artemrada.gov.ua/news/16180'},
+ {p:normal(stationX+8,-26.61),r:11,title:'Вода для паровозів',text:'Біля залізниці звели цегляну водонапірну вежу, щоб заправляти паровози. Для неї облаштували Північний став. Згодом його береги стали місцем відпочинку бахмутян.',ref:'З історії залізниці · Свій дім',url:'https://sviydim.media/articles/stories/takym-zalyshytsya-v-istoriyi-vokzal-bahmut/'},
+ {p:normal(wineryX,-3.6),r:14.4,title:'Підземні галереї',text:'Під Бахмутом видобували гіпс. Згодом у старих штольнях почали витримувати ігристе вино. Галереї заводу розташовані на глибині 72 метрів.',ref:'Історія виробництва · АртВайнері',url:'https://artwinery.com.ua/'},
+ {p:normal(laneX,-1.3),r:11.85,title:'На вулиці Миру',text:'У довоєнному путівнику навпроти назв кав’ярень стоять знайомі адреси. «Франс.уа» працювала на Миру, 50, а Aroma Kava — на Миру, 53. У мініатюрі відстань між ними скорочено.',ref:'Путівник Бахмутом · Свої.City',url:'https://svoi.city/articles/40531/putivnik-bahmutom'},
+ {p:normal(flowerX,-28),r:8.93,title:'Кава серед троянд',text:'На Соборній, 30 була квіткова кав’ярня «Далівія». Тут пили каву серед троянд та еустом і купували львівський шоколад. Вивіска й фасад у цій прогулянці намальовані за мотивами опису.',ref:'Путівник Бахмутом · Свої.City',url:'https://svoi.city/articles/40531/putivnik-bahmutom'},
+ {p:normal(yardX,.5),r:12.2,title:'Двір з дитинства',text:'На знімку бахмутського двору видно жовтий фасад, блакитні балкони, дитячу гірку й ряд вкопаних шин. Гойдалки, карусель і пісочницю змодельовано за описами міських майданчиків. У цієї сцени немає точної адреси.',ref:'Фотографії бахмутян · Бахмут IN.UA',url:'https://bahmut.in.ua/40-noviny/5572-yak-vyhliadav-bakhmut-do-viiny-fotopidbirka/'},
+ {p:northEnd.axis(-2,-.71),r:14.88,title:'Північний ставок',text:'На північному заході Бахмута за залізницею лежав довгий ставок. Краєзнавці пов’язують його появу з потребами залізниці. Форму водойми й піщаний берег підказала карта. Місток, човен і будиночок тут уявні.',ref:'Про ставки Бахмута · Вільне радіо',url:'https://freeradio.com.ua/u-bakhmuti-znyk-vosmyi-stavok-na-zakhidnii-okolytsi-shcho-pro-tse-kazhut-fakhivtsi/'},
+ {p:southEnd.axis(-7.02,1.09),r:9.65,title:'Зустрінемось біля Літака',text:'На перехресті Чайковського й Корсунського, у сквері Дружби, стояв МіГ-17 на блакитному постаменті. Від цього орієнтира пішла й місцева назва мікрорайону. Поруч у мініатюрі можна знайти дві стіни з родинними муралами.',ref:'Сквер на околиці · Вільне радіо',url:'https://freeradio.com.ua/v-bahmuti-majzhe-za-5-miljoniv-griven-onovljat-skver-na-okolici-mista-foto/'},
+ {p:southEnd.axis(0,5.26),r:8.8,title:'Два будинки, одна історія',text:'На Чайковського, 105 і 107 у 2020 році з’явилися парні мурали. Батько посадив сина на плечі, а мама підняла доньку у вінку. Ці дві ілюстрації передають сюжети оригіналів. Більшість інших малюнків у мініатюрі вигадані.',ref:'Спогади й світлини · МеморіДім',url:'https://saltway.in.ua/natalya-tkachenko-murali-na-samoloti/'},
+ {p:normal(-80,-36.27),r:5.14,title:'Поміж літер',text:'На Леваневського, 117 у серпні 2021 року Ян Птушко створив мурал про те, як легко повірити яскравій картинці. Придивись до двох слів, TRUE і FAKE. У цій мініатюрі вони складені заново, за мотивами оригіналу.',ref:'Відкриття муралу · Вільне радіо',url:'https://freeradio.com.ua/true-fake-v-bakhmuti-prezentuvaly-prosvitnii-mural-z-prykhovanym-sensom/'}
+];
+// Arrival viewpoints are on walkable ground. Angles follow the local horizon.
+const stops=[
+ ['Площа Свободи',...spawnCoords,0,.143,5.42],
+ ['Вокзал Бахмут II',...railPoint(stationX-3.94,7.33),1.555,.123,5.88],
+ ['Нижній парк',parkX+.66,2.98,-.028,.104,6.12],
+ ['Центральний ринок',marketX,3.04,0,.176,5.26],
+ ['Міст через Бахмутку',52,.61,.93,.439,5.72],
+ ['Алея Єднання',4.23,-14.83,1.55,.24,4.39],
+ ['Водонапірна вежа',stationX+7.14,-36.82,-3.09,-.04,6.81],
+ ['АртВайнері',wineryX+1.38,2.82,.065,.158,5.76],
+ ['Вулиця Миру',laneX-.54,3.57,-.062,.137,4.79],
+ ['Квіткова кав’ярня',flowerX-1.15,-25.08,-.174,.015,5.22],
+ ['Двір із гойдалками',yardX-.91,5.12,-.043,.255,6.67],
+ ['Заміна труб',-.21,worksZ+4.26,.118,.582,6.06],
+ ['Поле за містом',fieldX-1.86,29.67,-.023,.301,6.33],
+ ['Кінотеатр «Перемога»',-80.33,-23.61,1.58,.073,5.61],
+ ['Будинок із колонами',-18.13,9.64,-.962,-.062,7.56],
+ ['За площею',16.81,15.41,-2.32,.108,6.09],
+ ['Північний ставок',...northEnd.look(-2.76,8.096,-1.809,-.831),.71,8.86],
+ ['Сквер Дружби',...southEnd.look(-2.92,-7.451,-7.02,1.09),.213,6.06],
+ ['Родинні мурали',...southEnd.look(.64,.822,0,7.14),-.179,7.89],
+ ['Поміж літер',-76.54,-35.41,1.41,-.156,4.39]
+];
+function arrive(i){
+ const [,x,z,turn,t,d]=stops[i],p=player;
+ clearInputs();goal=null;memory=-1;
+ p.n=i===0?spawn:normal(x,z);p.dir=p.forward=rot(onPlane(mul(Z,-1),p.n),p.n,turn);
+ p.jump=p.vy=p.step=p.gait=0;walker.reset();tilt=t;dist=arm=W<H&&i>=10&&i<=12?[8.21,7.22,7.92][i-10]:d;
+ resetReading();
+}
+// Diagram in walking coordinates, north at the top. Landmark pins are anchored
+// to the buildings rather than to the viewing positions in front of them.
+const guidePoints=[[0,3],[stationX+2,-4],[parkX,-11],[marketX,-3],[52,0],[2,-15],[stationX+8,-28],[wineryX,-12],[laneX,-3.89],[flowerX,-30],[yardX,1],[0,worksZ],[fieldX,25],[-90.92,-23.79],[-13.55,8.11],[22.67,21.25],northEnd.pos(-2,-.71),southEnd.pos(-5.68,.42),southEnd.pos(0,6.552),[-80,-36.27]];
+function walkMap(){
+ // Fit a whole circumference so the streets that cross the map seam
+ // emerge on the opposite side at exactly the same height.
+ const px=u=>188+u*1.65,py=v=>91+v*2.19;
+ const scale=180/(1.65*half),screenX=u=>180+(u-188)*scale;
+ const lon=R*atan2(player.n[0],player.n[1]),lat=R*Math.asin(player.n[2]);
+ let active=-1,nearest=10.41;
+ for(let i=0;i<stops.length;i++){
+   const [x,z]=guidePoints[i],d=min(len(sub(player.n,normal(x,z))),len(sub(player.n,normal(stops[i][1],stops[i][2]))))*R;
+   if(d<nearest){nearest=d;active=i}
+ }
+ const caption=stops.map(s=>s[0]);
+ // The two polar streets are projected in the inset below.
+ const roadInk=roads.filter(([,,points])=>!points.some(([,z])=>z>46)).map(([,w,points])=>'<path d="M'+points.map(([x,z])=>px(x).toFixed(1)+' '+py(z).toFixed(1)).join('L')+'" stroke-width="'+(w*3.54).toFixed(1)+'"/>').join('');
+ const plots=blockers.filter(b=>b.w>1.97&&b.d>1.64&&b.h>2.56).map(b=>{
+   const x=R*atan2(b.n[0],b.n[1]),z=R*Math.asin(b.n[2]),axis=at(x,z);
+   const a=atan2(dot(b.right,axis.slice(8,11)),dot(b.right,axis.slice(0,3)))*180/PI;
+   return '<rect fill="#c9b591" width="'+3.3*b.w+'" height="'+4.38*b.d+'" x="'+(-1.65*b.w)+'" y="'+(-2.19*b.d)+'" transform="translate('+px(x).toFixed(1)+' '+py(z).toFixed(1)+') rotate('+a.toFixed(1)+')"/>'
+ }).join('');
+ let plan='<div class="plan"><svg viewBox="0 -27 360 236" aria-hidden="true"><rect width="360" y="-27" height="236" fill="#a1c899"/><rect width="360" height="182" fill="#e9e1c7"/><g transform="translate(180 0) scale('+scale+' 1) translate(-188 0)">'+plots+
+ '<path fill="#a1c899" d="M107 45h47v63h-47zM5 67h41v43H5zM165 53h45v56h-45zM250 0h51v182h-51z"/>'+
+ '<path fill="#f4c65d" d="M109 134h49v48h-49z"/><path d="M115 137v44m8-44v44m8-44v44m8-44v44m8-44v44m8-44v44" stroke="#ffdf8f" stroke-width="4"/>'+
+ '<path fill="none" stroke="#5cb7bd" stroke-width="13" d="M274 -3V187"/>'+
+ '<g fill="none" stroke="#fffbee" stroke-linejoin="round" stroke-linecap="round">'+roadInk+'<path stroke-width="4" d="M261 91h44M157 152h58M114 91h25M130 74v37"/><path d="M214 56h48" stroke-width="2.4" stroke-dasharray="2 3"/></g>'+
+  '<path stroke="#536360" fill="none" stroke-width="1.4" d="M65 55v54m5-54v54"/><path stroke="#536360" stroke-dasharray="1 3" stroke-width="8" d="M67.5 55v54"/>'+
+ '<g fill="#24383d" text-anchor="middle" font-size="10" font-weight="800"><text x="14" y="17">Пн</text><path d="M14 21l-5 14 5-3 5 3z"/><text x="268" y="153" font-size="9" transform="rotate(-90 268 153)">Бахмутка</text></g>';
+ plan+='<path d="M5 -7L76 -22L89 -11L25 0Z" fill="#5cb7bd"/><path fill="none" stroke="#fffbee" stroke-width="5" d="M60 -9L59 18M50 172L49 184L59 199L140 199L179 194L203 179M49 184L75 181L101 172"/><path fill="#c7ac90" d="M66 178h9v26h-9zM82 178h9v26h-9z"/>';
+ const onMap=screenX(px(lon))>4&&screenX(px(lon))<356&&py(lat)>-9&&py(lat)<188;
+ if(active<0&&onMap)plan+='<circle fill="#d54b32" stroke="#fff" stroke-width="2" cx="'+px(lon)+'" cy="'+py(lat)+'" r="5"/>';
+ plan+='</g></svg>';
+ const inset={16:[35,-8],17:[30,192],18:[79,192],19:[74,12]};
+ const pins=guidePoints.map(([x,z],i)=>{
+  const [u,v]=inset[i]||[px(x),py(z)];
+  return [screenX(u),v]
+ });
+ // Small offsets separate the touch targets on the condensed map.
+ // Only the circles move. The waypoints and the street geometry stay put.
+ for(let pass=0;pass<5;pass++)for(const [i,a] of pins.entries())for(let j=0;j<i;j++){
+  const b=pins[j],dx=a[0]-b[0],dy=a[1]-b[1],d=Math.hypot(dx,dy);
+  if(!d||d>=33)continue;
+  const t=(33-d)/d*.5;
+  a[0]+=dx*t;a[1]+=dy*t;b[0]-=dx*t;b[1]-=dy*t
+ }
+ for(const [i,[u,v]] of pins.entries()){
+   plan+='<button class="pin'+(active===i?' here':'')+'" style="left:'+u/3.6+'%;top:'+(27+v)/2.36+'%" data-stop="'+i+'" aria-label="'+caption[i]+'" title="'+caption[i]+'">'+(i+1)+'</button>'
+ }
+ return plan+'</div><div class="mapkey"><span>Схема прогулянки</span><span>'+(onMap||active>=0?'<i></i> Ти тут':'Ти за межами схеми')+'</span></div>'
+}
+function destinations(){
+ const details=['Палац культури','Залізничний вокзал','Колесо огляду','Торгова','Набережна','За Палацом культури','Біля колій','Велика Покровська, 87','Крамниці та аптека','«Далівія» · Соборна, 30','Дитячий майданчик','Ремонт у кварталі','Маки й соняшники','Ювілейна, 10','Миру, 53 · Топталівка','Поворот з Незалежності','Піщаний берег за залізницею','Літак · Чайковського й Корсунського','Чайковського, 105 і 107','Леваневського, 117'];
+ openPanel('БАХМУТ   /   2021','Куди підемо?',walkMap()+'<div class="stops">'+stops.map(([name],i)=>
+  '<button data-stop="'+i+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+name+'<small>'+details[i]+'</small></span><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>').join('')+'</div><p class="scaleNote">Відстані скорочено. Зупинки й крамниці розташовано приблизно. Мурали у місцях 19 і 20 створено за мотивами реальних робіт. Решту малюнків вигадано.</p>');
+ dialog.scrollTop=0
+}
+$('#places').onclick=destinations;
+$('#story').onclick=e=>{
+ const item=e.target.closest('[data-stop]');
+ if(!item)return;
+ dialog.close();arrive(+item.dataset.stop);blend=1;start=time-1.43;idle=false;
+ $('#guide').style.opacity=0
+};
+function openPanel(k,title,content){
+ goal=null;clearInputs();$('#kicker').textContent=k;$('h2').textContent=title;$('#story').innerHTML=content;dialog.showModal()
+}
+$('#close').onclick=()=>dialog.close();
+dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні веди пальцем зліва для руху, справа для огляду. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p><hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
+function tone(freq,end,dur,gain,delay=0,type='sine'){
+ if(!volume)return;
+ const t=audio.currentTime+delay,osc=audio.createOscillator(),g=audio.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(end,t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.021);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ osc.connect(g).connect(volume);osc.start(t);osc.stop(t+dur+.01)
+}
+function chime(){for(let i=0;i<3;i++)for(let h of [1,2.006,3.02]){const f=[659,523,392][i]*h;tone(f,f*.999,2.9,.13/h,i*.57)}chimesAt=time}
+$('#sound').onclick=async()=>{
+ if(!audio){
+  audio=new AudioContext();volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination);
+  const buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),arr=buf.getChannelData(0);
+  for(let i=0;i<arr.length;i++)arr[i]=Math.random()*2-1;
+  for(let f of [350,2700]){
+   let src=audio.createBufferSource(),low=audio.createBiquadFilter(),g=audio.createGain();low.frequency.value=f;g.gain.value=f===350?.11:0;
+   if(f===2700)waterGain=g;src.buffer=buf;src.loop=true;src.connect(low).connect(g).connect(volume);src.start()
+  }
+ }
+ await audio.resume();let on=$('#sound').getAttribute('aria-pressed')!=='true';
+ $('#sound').setAttribute('aria-pressed',String(on));volume.gain.setTargetAtTime(on?.55:0,audio.currentTime,.08);
+ if(on){birdAt=0;chime()}
+};
+function soundscape(){
+ if(!volume||$('#sound').getAttribute('aria-pressed')!=='true')return;
+ waterGain.gain.setTargetAtTime(mode?.19*clamp(1-len(sub(notes[1].p,player.n))*R/12):0,audio.currentTime,.16);
+ if(time>birdAt){
+   let f=rand(2100,3100);tone(f,f*1.42,.14,.055);tone(f*1.38,f*.91,.16,.044,.13);tone(f,f*1.21,.11,.025,.31);
+   birdAt=time+rand(2.1,6.55)
+ }
+ if(memory===0&&time-chimesAt>38)chime()
+}
+function drawSky(){
+ const w=sky.width,h=sky.height;pen.clearRect(0,0,w,h);
+ // Quiet banks of colour. Keep a single thin outline, including on turns.
+ const span=min(w,h),penWidth=max(1,sky.width/innerWidth*.78);
+ for(let i=0;i<5;i++){
+   const r=span*[.59,.36,.46,.29,.55][i];
+   const speed=.006+.0019*(i%3);
+   const phase=i*.617+time*speed+homeAngle*.049;
+   const travel=w+2.35*r;
+   const x=(phase-floor(phase))*travel-r*1.16;
+   const y=h*[.071,.303,.146,.233,.415][i]+r*.018*sin(.17*time+i);
+   pen.save();pen.translate(x,y);pen.rotate(-.069+.028*sin(i*12));
+   pen.scale(i%2?-r:r,r);
+   pen.fillStyle=['#94e1d3','#9de5d6','#82d5ca','#b7e9d8','#91ddd0'][i];
+   pen.lineWidth=penWidth/r;pen.lineJoin='round';pen.strokeStyle='#32666b97';
+   pen.beginPath();pen.moveTo(-1,.032);
+   pen.lineTo(-.92,.004);pen.lineTo(-.75,-.011);
+   pen.quadraticCurveTo(-.69,-.092,-.53,-.078);
+   pen.lineTo(-.417,-.082);pen.lineTo(-.36,-.127);
+   pen.quadraticCurveTo(-.14,-.24-.037*sin(8*i),.038,-.144);
+   pen.lineTo(.114,-.145);pen.lineTo(.214,-.09);
+   pen.quadraticCurveTo(.41,-.128,.539,-.036);pen.lineTo(.63,-.038);
+   pen.lineTo(.71,-.012);pen.lineTo(.91,.018);pen.lineTo(1,.047);
+   pen.lineTo(.46,.054);pen.lineTo(.29,.078);pen.lineTo(-.11,.068);
+   pen.lineTo(-.36,.089);pen.lineTo(-.62,.063);pen.closePath();
+   pen.fill();pen.stroke();pen.restore()
+ }
+ for(let j=0;j<6;j++){
+   const x=w*(.27+(time*.007+j*.021)%1.2-.18),y=h*(.18+sin(j*.9)*.037+.02*sin(.31*time+j));let s=min(1,w/900)*(.69+.04*j);
+   pen.save();pen.translate(x,y);pen.scale(s,s);pen.beginPath();let a=4*sin(time*3.6+j);
+   pen.moveTo(-8,a);pen.quadraticCurveTo(-4,-3,0,2);pen.quadraticCurveTo(3,-4,8,a-1);pen.lineWidth=1.65;pen.strokeStyle='#264b4bb0';pen.stroke();pen.restore()
+ }
+}
+function fit(){
+ resize();
+ const ratio=min(2,devicePixelRatio,sqrt(1540000/max(1,innerWidth*innerHeight)));
+ const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
+ if(sky.width!==w||sky.height!==h){sky.width=w;sky.height=h}
+ drawSky();measureReading()
+}
+function go(active){
+ mode=active;goal=null;clearInputs();idle=true;
+ document.body.classList.toggle('explore',active);
+ for(const s of ['#route','#ingame','#back','#reset'])$(s).hidden=!active;
+ $('#enter').disabled=active;
+ $('#intro').inert=active;
+ if(active){start=time;moveHome();reading.entryDelay=1.75;$('#guide').style.opacity=1}
+ else{resetReading();homeAngle=-.118;homeTilt=.411;blend=0}
+}
+function moveHome(){arrive(0)}
+$('#enter').onclick=()=>go(true);$('#back').onclick=()=>go(false);$('#reset').onclick=moveHome;
+function hop(){if(mode&&player.jump===0&&player.vy===0){player.vy=5.8;tone(180,290,.2,.05)}}
+$('#jump').onclick=e=>{if(e.pointerType!=='touch')hop()};
+$('#jump').addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'){e.preventDefault();hop()}
+});
+function clearInputs(){
+ held.clear();stick.fill(0);drag=null;pad=null;$('#pad').classList.remove('active');$('#pad i').style.transform='';$('#pad').style.left='';$('#pad').style.top=''
+}
+window.addEventListener('blur',clearInputs);
+board.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{
+ if(dialog.open)return;
+ if(e.code==='Escape'&&mode)go(false);
+ if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
+ if(!mode){if(e.code==='Enter'&&e.target===document.body)go(true);return}
+ if(e.code==='Space'&&e.target?.closest?.('#recollection'))return;
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight'){held.add(e.code);return}
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code)){
+  e.preventDefault();held.add(e.code);goal=null;
+  if(e.code==='Space'&&!e.repeat)hop()
+ }
+});
+window.addEventListener('keyup',e=>held.delete(e.code));
+function tap(x,y){
+ let [a,b,u,v]=cam.lens;
+ let dir=unit(add(add(cam.ez,cam.ex,(2*x/innerWidth-1-u)/a),cam.ey,(1-2*y/innerHeight-v)/b));
+ let q=dot(cam.eye,dir),det=q*q-dot(cam.eye,cam.eye)+R*R;
+ if(det>0){const dest=unit(add(cam.eye,dir,-q-sqrt(det)));if(dot(dest,player.n)>.6)goal=dest}
+ else if(y>innerHeight*.36 && q<0)goal=unit(add(player.n,onPlane(add(cam.eye,dir,-q),player.n),.28));
+}
+// A thumb owns its gesture until release. A second contact must never redirect a walk.
+function setStick(x,y){
+ const dx=x-pad.x,dy=y-pad.y,d=Math.hypot(dx,dy),push=clamp((d-4)/32)/(d||1);
+ stick[0]=dx*push;stick[1]=-dy*push;
+ $('#pad i').style.transform='translate('+stick[0]*pad.radius+'px,'+(-stick[1]*pad.radius)+'px)'
+}
+board.addEventListener('pointerdown',e=>{
+ if(e.button!==0||dialog.open)return;
+ const mouse=e.pointerType==='mouse',x=e.clientX,y=e.clientY,id=e.pointerId;
+ const left=mode&&!mouse&&x<innerWidth*.46;
+ if(left?pad:drag)return;
+ if(e.cancelable)e.preventDefault();
+ try{board.setPointerCapture(id)}catch{}
+ if(left){
+   const el=$('#pad'),r=(el.offsetWidth||100)/2;
+   // The ticker owns only the bottom strip. Keep the floating pad above it.
+   const room=readingNarrow()&&innerWidth<=innerHeight?readingInset:8;
+   const midX=clamp(x,r+8,innerWidth-r-8),midY=clamp(y,r+8,innerHeight-r-room);
+   pad={id,x,y,radius:max(19,r*.53)};
+   el.style.left=midX-r+'px';el.style.top=midY-r+'px';el.classList.add('active');
+   if(drag)drag.shared=true;
+   goal=null;setStick(x,y)
+ }else{
+   drag={x,y,id,d:0,mouse,shared:!!pad,started:time};
+   if(!mouse)goal=null
+ }
+});
+board.addEventListener('pointermove',e=>{
+ if(pad&&pad.id===e.pointerId){setStick(e.clientX,e.clientY);return}
+ if(!drag||e.pointerId!==drag.id)return;
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ drag.x=e.clientX;drag.y=e.clientY;drag.d+=abs(dx)+abs(dy);
+ if(!drag.mouse&&drag.d<3)return;
+ if(mode){
+   const yaw=-dx*(drag.mouse?.006:.00545);
+   player.forward=rot(player.forward,player.n,yaw);
+   tilt=clamp(tilt+dy*(drag.mouse?.004:.00355),-.07,.98);goal=null
+ }else{
+   homeAngle-=dx*.006;homeTilt=clamp(homeTilt-dy*.006,-1.36,1.36)
+ }
+});
+function release(e){
+ if(drag&&drag.id===e.pointerId){
+   if(mode&&cam&&blend>.96&&!drag.shared&&!pad&&drag.d<6&&e.type==='pointerup'&&
+      (drag.mouse||time-drag.started<.32))tap(e.clientX,e.clientY);
+   drag=null
+ }
+ if(pad&&pad.id===e.pointerId){
+   pad=null;stick.fill(0);const el=$('#pad');el.style.left=el.style.top='';
+   el.classList.remove('active');$('#pad i').style.transform=''
+ }
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(event,release);
+board.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+board.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+board.addEventListener('wheel',e=>{e.preventDefault();if(mode)dist=clamp(dist+.006*e.deltaY,3.7,9)},{passive:false});
+function resolve(n){
+ for(let b of blockers){
+  if(dot(n,b.n)<.89)continue;
+  const dx=dot(n,b.right)*R,dz=dot(n,b.back)*R;
+  const gx=b.w+.32-abs(dx),gz=b.d+.32-abs(dz);
+  if(gx>0&&gz>0)n=unit(add(n,gx<gz?b.right:b.back,(gx<gz?(dx<0?-gx:gx):(dz<0?-gz:gz))/R));
+ }
+ const lat=Math.asin(n[2])*R,lon=atan2(n[0],n[1])*R;
+ if(lon>westBank-.09&&lon<eastBank+.09&&abs(lat)<51&&!crossings.some(([z,h])=>abs(lat-z)<h-.19))
+  n=normal(lon<52?westBank-.09:eastBank+.09,lat);
+ return shoreCollision(n)
+}
+function update(dt,readingDelta=dt){
+ advanceTrolley(dt);
+ residents.advance(dt);
+ const k=x=>held.has(x)?1:0,p=player;
+ if(mode&&!dialog.open){
+   const a=stick[0]+k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'),b=stick[1]+k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown');
+   p.forward=rot(p.forward,p.n,dt*2.18*(k('KeyQ')-k('KeyE')));
+   let vec=add(mul(p.forward,b),cross(p.forward,p.n),a);
+   if(goal){if(len(sub(goal,p.n))*R>.19)vec=onPlane(goal,p.n);else goal=null}
+   const walk=k('ShiftLeft')||k('ShiftRight');
+   const speed=min(1,len(vec))*(walk?.35:1);
+   let covered=0,yaw=0;
+   if(speed>.036){
+    const dir=unit(vec),old=p.n,next=resolve(residents.pass(old,unit(add(old,dir,dt*speed*4.97/R))));
+    p.n=next;p.forward=onPlane(p.forward,next);
+    let t=atan2(dot(cross(p.dir,dir),p.n),dot(p.dir,dir));
+    p.dir=onPlane(rot(p.dir,p.n,t*(1-Math.exp(-dt*16))),next);
+    if(goal&&len(sub(old,next))<dt*.012)goal=null;
+    covered=min(4.97*speed,len(sub(old,next))*R/max(.0001,dt));
+    yaw=t;lastMove=time;
+   }
+   const wasInAir=p.jump>0;
+   p.vy-=16.5*dt;p.jump=max(0,p.jump+p.vy*dt);if(!p.jump)p.vy=0;
+   walker.advance(dt,covered,yaw,wasInAir&&!p.jump);
+   if(idle&&(time-start>8||lastMove>start+.3)){idle=false;$('#guide').style.opacity=0}
+   let distTo=notes.map(n=>len(sub(p.n,n.p))*R);
+   memory=distTo.findIndex((x,i)=>x<notes[i].r);
+   if(Math.asin(p.n[2])*R< -11.99&&distTo[6]<notes[6].r)memory=6;
+   if(distTo[14]<notes[14].r&&distTo[14]<distTo[13])memory=14;
+   if(distTo[15]<notes[15].r)memory=15;
+   updateReading(memory,readingDelta);
+   let lat=Math.asin(p.n[2])*R,lon=atan2(p.n[0],p.n[1])*R;
+   let area=lat< -48.2?'Північний ставок':
+    lat>45.3?(memory===14?'Чайковського · 105 і 107':'Сквер Дружби'):
+    abs(lon+79)<3.93&&lat< -22?'Вулиця Леваневського':
+    abs(lon-52)<7.36?'Набережна Бахмутки':
+    lat< -40?'Парк біля ставка':
+    lat>40?'Сквер Дружби':
+    abs(lon+90.92)<12&&abs(lat+23.79)<6?'Кінотеатр «Перемога»':
+    lon< -79&&lat<-26.5&&lat>-36.78?'Вулиця Ювілейна':
+    abs(lon+29.9)<1.7&&lat>-21&&lat< -3.74?'Вулиця Свободи':
+    abs(lon+29.6)<1.68&&lat>=-3.74&&lat<13?'Вулиця Садова':
+    abs(lon-61)<2.01?'Вулиця Партизанська':
+    abs(lon-16)<2.45&&abs(lat)<35?'Вулиця Незалежності':
+    lat>-18&&lat<-14.2&&lon>17&&lon<44?'Вулиця Торгова':
+    abs(lon-39.7)<2.41&&lat<-16?'Вулиця Магістратська':
+    lat<-18.1&&lat>-23.97&&lon>-46&&lon<80?'Велика Покровська':
+    abs(lat-13)<1.71&&lon>-43&&lon<16.46?'Василя Першина':
+    lon>17&&lon<43&&lat>10.33&&lat<15.53?'Сквер біля ринку':
+    abs(lon-22.67)<5.53&&abs(lat-21.25)<5.55?'Вулиця Незалежності':
+    abs(lon)>115&&lat>4&&lat<18.4?'Житловий двір':
+    lat>16.25?abs(lon-fieldX)<13.56?'Поле за містом':abs(lon)<14?'Заміна труб':'Приватний сектор':
+    abs(lon-wineryX)<12&&lat>=-19.15&&lat<9?'АртВайнері':
+    lat< -18?memory===7?'Водонапірна вежа':abs(lon-flowerX)<9.7?'Вулиця Соборна':'Житловий квартал':
+    abs(lon+15.06)<3.49&&abs(lat+8.69)<2.82?'Укрпошта · Миру, 41':
+    abs(lon-laneX)<7.42?'Вулиця Миру':abs(lon-16)<2.85?'Вулиця Незалежності':
+    abs(lon-yardX)<14?'Двір із гойдалками':abs(lon-stationX)<13?'Вокзал Бахмут II':
+    abs(lon-wineryX)<14?'АртВайнері':abs(lon-marketX)<13?'Центральний ринок':abs(lon-parkX)<11.8?'Нижній парк':
+    abs(lon)<13.35?(lat< -12?'Алея Єднання':'Площа Свободи'):'Житловий квартал';
+   if($('#location').textContent!==area)$('#location').textContent=area
+ }
+
+}
+// Shorten the camera arm at walls and tree crowns. Restore it gradually in open space.
+let arm=5.42;
+function cameraRange(o,v,dt){
+ let limit=dist;
+ for(const b of blockers){
+   if(dot(player.n,b.n)<.932||b.h<1.24||b.w<.11)continue;
+   const crown=b.w<=.16&&b.h>2.4,extra=crown?min(b.h*.293,1.57):.15;
+   let enter=0,leave=limit;
+   for(let i=0;i<3;i++){
+     const ax=i===0?b.right:i===1?b.back:b.n;
+     const r=i===0?b.w+extra:i===1?b.d+extra:b.h/2+.1;
+     const a=dot(o,ax)-(i===2?R+b.h/2:0),d=dot(v,ax);
+     if(abs(d)<1e-6){if(abs(a)>r)leave=-1}
+     else{
+       let lo=(-r-a)/d,hi=(r-a)/d;
+       enter=max(enter,min(lo,hi));leave=min(leave,max(lo,hi))
+     }
+     if(leave<=enter)break
+   }
+   if(leave>enter&&leave>1.04)limit=min(limit,max(2.42,enter-.39))
+ }
+ arm=min(limit,arm+(limit-arm)*(1-Math.exp(-dt*6.9)));
+ return arm
+}
+function camera(dt){
+ const p=player,asp=W/H,tall=asp<=1,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ blend=clamp(blend+(mode?1:-1)*dt*(reduce?8:(typeof soft!=='undefined'&&soft?2.55:phone?1.26:.51)));
+ const w=smooth(blend);
+ let a=(angle(homeAngle)+.065*sin(time*.24)*(reduce?0:1))*(1-smooth(blend*1.69))-.12*smooth(blend*1.69);
+ const home=normal(a*R,(homeTilt+(.411-homeTilt)*smooth(1.8*blend))*R);
+ const homeUp=unit(cross([cos(a),-sin(a),0],home));
+ const hr=mul(homeUp,-1),walkDir=unit(add(mul(p.n,sin(tilt)),p.forward,-cos(tilt)));
+ const f=1/Math.tan((tall?.92:.86)*.5);
+ const radius=tall?min(.415*asp,.246):min(.275*asp,.412);
+ const D=sqrt(1+pow(f/(2*radius),2))*(R+6.7);
+ let to=mul(p.n,R+1.075+p.jump*.43),eye1=mul(home,D),eye2=add(to,walkDir,mode?cameraRange(to,walkDir,dt):dist);
+ const eye=lerp(eye1,eye2,w),aim=lerp(O,to,w),ez=unit(sub(aim,eye));
+ const guide=unit(lerp(hr,p.n,w)),ex=unit(cross(ez,guide)),ey=cross(ex,ez);
+ // Use the local east and north of the town, independent of camera yaw.
+ // The tangent contribution vanishes continuously at the two poles.
+ const east=cross(guide,Z),north=cross(guide,east);
+ const day=unit(add(add(mul(guide,.846),east,-.76),north,-.41));
+ const sun=unit(lerp(unit(add(add(mul(guide,.86),ex,-.76),ez,-.41)),day,w));
+ // Narrow the walk lens to compress the distance between people and the
+ // facades. Open it gradually when the camera is pushed in by a wall.
+ const near=1-smooth((arm-2.42)/2.52);
+ const g=1/Math.tan((tall?1.078+.312*near:.95+.298*near)*.5);
+ let focal=f+(g-f)*w;
+ cam={eye,ex,ey,ez,lens:[focal/asp,focal,(tall?0:.401)*(1-w),(tall?-.13:-.018)*(1-w)-(tall?.218:.346)*w*smooth((arm-2.35)/2.42)],walk:w,sun}
+}
+let last=0,skyTime=-1,drawnAt=-100;
+function loop(t){
+ if(soft&&!mode&&!drag&&t-drawnAt<96){requestAnimationFrame(loop);return}
+ drawnAt=t;
+ const raw=last?(t-last)*.001:0;last=t;
+ let dt=clamp(raw,0,.066);
+ if(!dialog.open&&!document.hidden){time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);
+  if(time-skyTime>.064){drawSky();soundscape();skyTime=time}
+ }
+ requestAnimationFrame(loop)
+}
+let resizePending=false;
+function syncSize(){
+ if(resizePending)return;
+ resizePending=true;requestAnimationFrame(()=>{resizePending=false;clearInputs();fit()})
+}
+window.addEventListener('resize',syncSize);
+window.addEventListener('orientationchange',syncSize);
+window.addEventListener('pagehide',clearInputs);
+document.addEventListener?.('visibilitychange',()=>{clearInputs();last=0;goal=null});
+board.addEventListener('webglcontextlost',e=>e.preventDefault());
+board.addEventListener('webglcontextrestored',()=>location.reload());
+city();figure();visitors();initGPU();fit();requestAnimationFrame(loop)

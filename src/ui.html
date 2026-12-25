@@ -1,0 +1,54 @@
+<!doctype html><html lang="uk"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Бахмут · Літо 2021</title><style>/*STYLES*/</style></head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="view" aria-label="Тривимірна прогулянка Бахмутом"></canvas>
+<div id="top">
+ <div class="stamp"><svg viewBox="0 0 156 92" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+ <circle cx="46" cy="46" r="43"/><circle cx="46" cy="46" r="39" stroke-width=".85"/><circle cx="46" cy="46" r="27"/>
+ <path id="arc" d="M14 46a32 32 0 0 1 64 0" stroke="none"/><path id="arc2" d="M9.5 46a36.5 36.5 0 0 0 73 0" stroke="none"/>
+ <g font-size="8.7" letter-spacing="2.3" fill="currentColor" stroke="none" text-anchor="middle"><text><textPath href="#arc" startOffset="50%">ДОНЕЧЧИНА</textPath></text><text><textPath href="#arc2" startOffset="50%">УКРАЇНА</textPath></text></g>
+ <path d="M46 67Q45 51 53 39M47 58Q32 57 29 45Q40 44 47 58ZM47 62Q64 60 65 48Q54 49 47 62ZM49 46Q33 43 38 28Q42 29 44 32Q50 23 57 29Q65 32 59 41ZM39 30Q53 30 51 44Q45 34 60 32"/>
+ <g transform="translate(81,44)"><path id="wave" d="M0 0Q11 -6 18 -1T38 0T57 0T73 -1"/><use href="#wave" y="6"/><use href="#wave" y="12"/><use href="#wave" y="18"/></g>
+ </svg></div>
+ <div id="route" hidden><span class="eyebrow">БАХМУТ &nbsp; / &nbsp; ЛІТО 2021</span><strong id="location">Площа Свободи</strong></div>
+ <nav>
+  <button id="back" hidden title="До мініпланети" aria-label="До мініпланети"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
+  <button id="reset" hidden title="Повернутися на площу" aria-label="Повернутися на площу"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
+  <button id="sound" title="Звук міста" aria-pressed="false" aria-label="Звук міста"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path id="off" d="m16 10 5 5m-5 0 5-5"/><path id="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+  <button id="help" title="Керування" aria-label="Керування"><svg viewBox="0 0 24 24"><path d="M8 8c0-5 8-5 8 0 0 3-4 3-4 6m0 4.4v.3" stroke-width="2.35"/></svg></button>
+ </nav>
+</div>
+<main id="intro">
+ <h1>Бахмут</h1>
+ <div class="script">Літо 2021<svg viewBox="0 0 220 18"><path d="M2 14Q113 -4 218 8Q145 8 25 17Q73 11 103 8" fill="currentColor"/></svg></div>
+ <button class="action" id="enter">Прогулятися <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+</main>
+<footer id="note"><svg viewBox="0 0 24 24"><path d="M18 3h4v4m-1-3C11-2 1 6 2 12m4 9H2v-4m1 3c10 6 20-2 19-8"/></svg> <span>Потягни, щоб обернути місто</span></footer>
+<div id="ingame" hidden>
+ <button id="places" title="Місця · M"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Місця <kbd>M</kbd></button>
+ <div id="guide"><span class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> Рух <em></em> Shift · Крок <em></em> Миша · Огляд <em></em> Пробіл · Стрибок</span><span class="touch">Зліва рухайся, справа оглядайся</span></div>
+ <div id="pad"><i></i></div>
+ <button id="jump" class="touch" aria-label="Стрибок"><svg viewBox="0 0 24 24"><path d="M4 20h16m-8-5V4m-6 6 6-6 6 6"/></svg></button>
+ <aside id="recollection" hidden aria-label="Спогад про місце">
+  <button id="memory" aria-haspopup="dialog" aria-label="Відкрити весь спогад і джерело">
+   <svg class="book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-4-3-10-1v13q6-2 10 1 4-3 10-1V5q-6-2-10 1v13"/></svg>
+   <span class="story-kicker" aria-hidden="true">Спогад</span>
+   <strong id="memoryTitle"></strong>
+   <span id="memoryWindow" aria-hidden="true"><span id="memoryLine"><span id="typed"></span><span id="unwritten"></span></span></span>
+   <svg class="open-page" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg>
+  </button>
+  <button id="readingControl" aria-label="Призупинити спогад">
+   <svg class="stop-reading" viewBox="0 0 24 24"><path d="M8 6v12m8-12v12"/></svg>
+   <svg class="continue-reading" viewBox="0 0 24 24"><path d="m7 5 11 7-11 7z"/></svg>
+   <svg class="replay-reading" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg>
+  </button>
+ </aside>
+ <span id="readableMemory" class="a11y-story" role="status" aria-atomic="true"></span>
+</div>
+<dialog><button id="close" aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+ <span class="eyebrow" id="kicker"></span><h2></h2><section id="story"></section>
+</dialog>
+<div id="unsupported" hidden>Не вдалося запустити графіку. Відкрий прогулянку в браузері.</div>
+<script>/*APP*/</script></body></html>

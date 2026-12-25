@@ -1,0 +1,685 @@
+// Run from the project directory with Node.js, after build.py.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('index.html','utf8');
+assert.ok(!html.includes('/*APP*/')&&!html.includes('/*STYLES*/'));
+const script=html.split('<script>')[1].split('</script>')[0];
+new vm.Script(script);
+// GPU-independent quality limits and colour/depth MSAA compatibility.
+{
+ const load=(from,to)=>script.slice(script.indexOf('function '+from+'('),script.indexOf('function '+to+'('));
+ const source=load('viewScale','resize')+load('chooseSamples','releaseMulti');
+ const gl={RGBA8:1,DEPTH_COMPONENT24:2};
+ const {viewScale,chooseSamples}=vm.runInNewContext(source+'({viewScale,chooseSamples})',{gl,min:Math.min,max:Math.max,sqrt:Math.sqrt});
+ const sets=[[[],[],0],[[8,4,2],[4,2],4],[[8,4,2],[2],2],[[4],[2],0],[[3],[3],0]];
+ for(const [color,depth,n] of sets){
+   gl.getInternalformatParameter=(_,format)=>Int32Array.from(format===gl.RGBA8?color:depth);
+   assert.equal(chooseSamples(),n)
+ }
+ for(const [w,h,ratio,mobile] of [[393,852,3,true],[852,393,3,true],[375,667,2,true],[430,932,3,true],[1240,780,1,false],[3840,2160,2,false]]){
+   const full=viewScale(w*h,ratio,mobile,false,1),low=viewScale(w*h,ratio,mobile,false,0);
+   assert.ok(full*full*w*h<=(mobile?1950001:3020001));
+   assert.ok(low>=full*.74&&low<=full);
+   if(w===393)assert.ok(Math.round(w*full)>=940&&Math.round(w*low)>=690)
+ }
+ // Check all 28 encodable pressure levels. A resolved edge must have
+ // exactly the same coverage whether the pen is lifted or pressed down.
+ for(const samples of [1,2,4])for(let n=0;n<=samples;n++)for(let ink=0;ink<=27;ink++){
+   const alpha=Math.round((228+ink)*n/samples)/255;
+   assert.equal(Math.floor(alpha*4+.5)/4,n/samples)
+ }
+ console.log('PASS: adaptive rendering at six screen sizes, MSAA compatibility and independent coverage')
+}
+const hooks={},state={};
+function el(s){
+ if(!state[s])state[s]={style:{},open:false,showModal(){this.open=true},close(){this.open=false},classList:{toggle(){},remove(){},add(){}},addEventListener:(type,cb)=>{if(s==="#view"||!hooks[type])hooks[type]=cb},setPointerCapture(){},getContext(){return {}},offsetWidth:100,offsetHeight:100};
+ return state[s]
+}
+const src=script.slice(0,script.indexOf('const gl=board'))+'let W=1280,H=800,cam;'+script.slice(script.indexOf('const milk='),script.indexOf('city();figure();visitors();initGPU()'));
+const suite=`
+// Observe actual placements, including benches on the opposite side of the seam.
+const audit={signs:new Set(),seats:[],trees:0,crops:0};
+{
+ const drawSign=sign,drawBench=bench,drawTree=tree,plantWheat=wheat,plantSun=sunflower;
+ sign=function(label,...args){
+   for(const c of label)assert.ok(c===' '||strokes[c],'Missing glyph '+c+' in '+label);
+   audit.signs.add(label);drawSign(label,...args)
+ };
+ bench=function(...args){drawBench(...args);audit.seats.push(blockers.at(-1))};
+ tree=function(x,z,...args){
+   const before=blockers.length;drawTree(x,z,...args);
+   if(blockers.length>before){assert.ok(!waterAt(x,z,.44),'Tree on water');audit.trees++}
+ };
+ const crop=plant=>(x,z)=>{
+   assert.ok(!waterAt(x,z,1)&&abs(x-fieldX)<13.3&&z>=17&&z<40,'Outside field '+[x,z]);
+   audit.crops++;plant(x,z)
+ };
+ sunflower=crop(plantSun);wheat=crop(plantWheat);
+ city();figure();visitors();
+ sign=drawSign;tree=drawTree;bench=drawBench;wheat=plantWheat;sunflower=plantSun
+}
+for(const label of ['Франс.уа','Aroma Kava','Gusto','Укрпошта','84511','АРТВАЙНЕРІ'])
+ assert.ok(audit.signs.has(label),'Missing sign '+label);
+assert.ok(!audit.signs.has('ПОШТА')&&!audit.signs.has('ARTWINERY'));
+assert.ok(audit.crops>100&&audit.trees>50&&audit.seats.length>20);
+function separation(a,b){
+ const along=(v,r)=>abs(dot(v,b.n))*R-r-abs(dot(v,b.right))*b.w-abs(dot(v,b.back))*b.d;
+ return max(along(a.right,a.w),along(a.back,a.d))
+}
+for(const a of audit.seats)for(const b of blockers){
+ if(a===b||dot(a.n,b.n)<.8)continue;
+ const clearance=max(separation(a,b),separation(b,a));
+ assert.ok(clearance>(b.w>=1.35&&b.h>2.5?.24:0),'Obstructed bench at '+a.n)
+}
+console.log('PASS:',audit.seats.length,'benches,',audit.crops,'crops,',audit.trees,'trees and shop lettering');
+
+// Compare joint-local and world-space pressure with the inverse projection
+// used in the software renderer. The same roof points must keep their gaps
+// through an orbit, viewport rotation or quality change.
+{
+ const shop=at(-39.61,-26.24,0,.08);
+ const line=Array.from({length:301},(_,i)=>transform(shop,[-2.62+i*.0174,3.86,1.915]));
+ const pressure=line.map(v=>penLoad(...penAxes.map(a=>dot(a,v))));
+ const lifts=pressure.filter(p=>p<.08).length;
+ assert.ok(lifts>15&&lifts<118&&pressure.filter(p=>p>.8).length>105);
+ for(const [w,h,turn] of [[943,1550,0],[698,1147,.11],[1363,936,-.41]]){
+   const eye=transform(shop,[8*sin(turn),1.73,1.9+8*cos(turn)]);
+   const ez=unit(sub(line[150],eye)),ex=unit(cross(ez,normal(-39.61,-26.24))),ey=cross(ex,ez);
+   const lens=[1.7*h/w,1.7,.063,-.2];
+   const axes=penFrame({eye,ex,ey,ez,lens},w,h);
+   line.forEach((pt,i)=>{
+     const v=sub(pt,eye),z=dot(v,ez);
+     const x=.5*w*(1+lens[2]+lens[0]*dot(v,ex)/z)-.5;
+     const y=.5*h*(1-lens[3]-lens[1]*dot(v,ey)/z)-.5;
+     const next=penLoad(...axes.map(a=>penAt(a,x,y,z)));
+     assert.ok(abs(next-pressure[i])<1e-8)
+   })
+ }
+ const saved=buffer,initial=seed;
+ function sample(){
+   buffer=[];object(shop,()=>retrace(-2.774,3.803,2.76,3.811,1.923));
+   return buffer
+ }
+ const first=sample();
+ assert.ok(first.length>108&&first.every(Number.isFinite));
+ assert.deepEqual(sample(),first);assert.equal(seed,initial);
+ buffer=saved;
+ console.log('PASS: surface-fixed pressure across three views and repeatable architectural strokes')
+}
+const batches=[...staticBatches,...dynamicBatches];
+for(const b of batches){
+ assert.ok(b.data.length%18===0&&b.data.every(Number.isFinite));
+ assert.ok(b.pose().every(Number.isFinite));
+}
+go(true);
+for(let i=0;i<3;i++)update(.066,.5);
+assert.equal(reading.id,-1);
+update(.066,.5);
+assert.equal(reading.id,1);
+assert.ok(reading.count>0);
+go(false);go(true);blend=1;
+function tick(n=1){for(let i=0;i<n;i++){time+=1/60;update(1/60);camera(1/60);assert.ok(Math.abs(len(player.n)-1)<1e-6);assert.ok(Math.abs(dot(player.n,player.forward))<1e-5);assert.ok(cam.eye.every(Number.isFinite))}}
+tick(130);assert.equal(memory,1);
+assert.ok(!dialog.open&&!$('#recollection').hidden);
+assert.equal(reading.id,1);
+const initialLetters=$('#typed').textContent;
+assert.ok(initialLetters.length>0&&initialLetters.length<notes[1].text.length);
+tick(14);assert.ok($('#typed').textContent.length>initialLetters.length);
+$('#readingControl').onclick();assert.equal(reading.state,'paused');
+const oldCount=reading.count;
+tick(22);assert.equal(reading.count,oldCount);
+$('#readingControl').onclick();tick(10);assert.ok(reading.count>oldCount);
+const old=player.n;held.add('KeyW');tick(110);held.clear();
+assert.ok(len(sub(old,player.n))*R>3);
+assert.ok(len(sub(player.n,notes[1].p))*R>2.35);
+assert.equal(memory,0);
+assert.equal(reading.id,0);
+assert.ok(notes[0].text.startsWith($('#typed').textContent));
+const firstPass=reading.count;
+for(let i=0;i<8;i++)updateReading(1,1/60);
+updateReading(0,.04);
+assert.equal(reading.id,0);assert.ok(reading.count>=firstPass);
+for(let i=0;i<250;i++)updateReading(0,.1);
+assert.equal(reading.state,'finished');
+assert.equal($('#typed').textContent,notes[0].text);
+$('#readingControl').onclick();assert.equal(reading.count,0);
+for(let i=0;i<7;i++)updateReading(-1,.1);
+assert.equal(reading.id,0);
+for(let i=0;i<6;i++)updateReading(-1,.1);
+assert.equal(reading.id,-1);assert.ok($('#recollection').hidden);
+console.log('PASS: hands-free typing, stable boundaries, pause, resume, replay and exit');
+hop();tick(16);assert.ok(player.jump>.6);tick(60);assert.equal(player.jump,0);
+moveHome();tick();assert.deepEqual(player.n,spawn);
+hooks.pointerdown({button:0,pointerType:'touch',pointerId:1,clientX:95,clientY:595});
+hooks.pointermove({pointerId:1,clientX:116,clientY:570});tick(15);
+hooks.pointerup({pointerId:1});assert.ok(len(sub(spawn,player.n))>.01);assert.equal(stick[0],0);
+function dragBy(dx,dy,pointerType='mouse'){
+ const start={button:0,pointerType,pointerId:2,clientX:780,clientY:410};
+ hooks.pointerdown(start);
+ hooks.pointermove({...start,clientX:780+dx,clientY:410+dy});
+ hooks.pointerup({...start,type:'pointerup',clientX:780+dx,clientY:410+dy});
+ camera(0)
+}
+function screenPoint(pos){
+ const v=sub(pos,cam.eye),z=dot(v,cam.ez);
+ return [dot(v,cam.ex)*cam.lens[0]/z,-dot(v,cam.ey)*cam.lens[1]/z]
+}
+for(const [dx,dy] of [[80,0],[-80,0],[0,40],[0,-40]]){
+  go(false);camera(0);
+  const point=mul(unit(cam.eye),R);
+  dragBy(dx,dy);
+  const [x,y]=screenPoint(point);
+  assert.ok(x*dx+y*dy>0,'The globe must follow the mouse while dragging');
+  for(const n of [spawn,normal(61,-18),normal(-45,36),normal(87,1)]){
+    go(true);blend=1;player.n=n;player.forward=onPlane(mul(Z,-1),n);camera(0);
+    const view=cam;
+    dragBy(dx,dy);
+    const horizontal=dot(cam.ez,view.ex),vertical=dot(cam.ez,view.ey);
+    if(dx)assert.ok(horizontal*dx>0,'A horizontal drag must turn the view in the same direction');
+    if(dy)assert.ok(vertical*dy<0,'A vertical drag must tilt the view in the same direction');
+    assert.ok(Math.abs(dx?vertical:horizontal)<.03);
+    assert.ok(!goal)
+  }
+}
+go(true);blend=1;camera(0);
+const viewBeforeTouch=cam;
+dragBy(72,-31,'touch');
+assert.ok(dot(cam.ez,viewBeforeTouch.ex)>0&&dot(cam.ez,viewBeforeTouch.ey)>0);
+go(true);blend=1;
+moveHome();tick();tap(872,638);assert.ok(goal);tick(30);assert.ok(len(sub(spawn,player.n))>.01);
+moveHome();player.n=normal(parkX,-3.5);player.forward=onPlane(mul(Z,-1),player.n);tick();assert.equal(memory,2);
+for(let i=0;i<360;i++){player.n=unit(trolleyPose(i*routeLength/360).slice(12,15));player.forward=onPlane(mul(Z,-1),player.n);tick()}
+let samples=0;
+for(const [name,w,line] of roads){
+  for(const q of roadSections(line)){
+   const n=normal(q.x,q.z);
+   assert.ok(len(sub(n,resolve(n)))*R<.01,'Road blocked at '+name+' '+[q.x,q.z]);
+   for(const offset of [-1,-.87,-.5,.5,.87,1]){
+    const p=unit(q.point(w*offset,0));
+    assert.ok(!blockers.some(b=>dot(p,b.n)>.95&&abs(dot(p,b.right))*R<b.w+.11&&abs(dot(p,b.back))*R<b.d+.11),'Road edge at '+name+' '+[q.x,q.z])
+   }
+   samples++
+  }
+}
+console.log('PASS:',roads.length,'road sections,',samples,'samples checked at center and both edges');
+// Measure in 3D, including the wrap around the planet. A strip of sidewalk
+// touching a neighbour does not count as an asphalt connection.
+const axes=roads.map(([,w,line])=>roadSections(line).map(q=>normal(q.x,q.z)));
+const links=axes.map(()=>new Set());
+for(const [i,axis] of axes.entries())for(const p of [axis[0],axis.at(-1)]){
+ let connected=false;
+ axes.forEach((path,j)=>{
+  if(i===j||!path.some(n=>len(sub(n,p))*R<roads[j][1]*.92))return;
+  connected=true;links[i].add(j);links[j].add(i)
+ });
+ assert.ok(connected,'Unconnected road end '+[i,roads[i][0],p===axis[0]?'start':'end'])
+}
+const reached=new Set([0]);
+for(const i of reached)for(const j of links[i])reached.add(j);
+assert.equal(reached.size,roads.length,'Disconnected neighbourhood');
+console.log('PASS:',2*roads.length,'road ends joined into a single network');
+// Rasterise asphalt footprints on the globe, including across the longitude
+// seam. Count the ground left between roads, weighting pixels by latitude.
+function streetBlocks(lines){
+ const W=2400,H=W/2,k=W/(2*Math.PI*R);
+ const used=new Uint8Array(W*H),queue=new Uint32Array(W*H),areas=[];
+ const scale=Array.from({length:H},(_,y)=>Math.cos((y+.5-H/2)/(k*R)));
+ for(const [,w,path] of lines)for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[a,b]=path[i],n=Math.ceil(Math.hypot(a-x,b-z)*k*.6);
+   const radius=w*k;
+   for(let j=0;j<=n;j++){
+     const u=(x+(a-x)*j/n)*k+W/2-.5,v=(z+(b-z)*j/n)*k+H/2-.5;
+     for(let y=Math.ceil(v-radius);y<=v+radius;y++){
+       const span=Math.sqrt(radius*radius-(v-y)**2)/scale[y];
+       for(let p=Math.ceil(u-span);p<=u+span;p++)used[y*W+(p+W)%W]=1
+     }
+   }
+ }
+ function addCell(i){if(used[i]===0){queue[tail++]=i;used[i]=1}}
+ let tail;
+ for(let i=0;i<used.length;i++)if(!used[i]){
+   tail=0;addCell(i);let area=0;
+   for(let j=0;j<tail;j++){
+     const p=queue[j],x=p%W;
+     area+=scale[Math.floor(p/W)];
+     addCell(p-W);addCell(p+W);addCell(x?p-1:p+W-1);addCell(x===W-1?p-W+1:p+1)
+   }
+   areas.push([area/(k*k),((i%W)-W/2)/k,(Math.floor(i/W)-H/2)/k])
+ }
+ return areas.sort((a,b)=>a[0]-b[0])
+}
+// Ignore sub-pixel sampling slivers at tangents. A road loop around a
+// few square units of kerb is a failure even if every endpoint meets.
+const slivers=streetBlocks(roads).filter(([area])=>area>.1&&area<10);
+assert.equal(slivers.length,0,'Degenerate asphalt loop(s) '+JSON.stringify(slivers));
+console.log('PASS: no tiny blocks from duplicate road connections');
+assert.equal(crossings.length,2);
+assert.ok(len(sub(byDistance(0),byDistance(routeLength)))<1e-6);
+for(let d=0;d<routeLength;d+=.48){
+ const m=trolleyPose(d);
+ assert.ok(m.every(Number.isFinite));
+ for(const u of [-3.16,-1.5,0,1.5,3.16])for(const v of [-.87,.87]){
+   const p=unit(transform(m,[u,0,v]));
+   assert.ok(!blockers.some(b=>dot(p,b.n)>.94&&abs(dot(p,b.right))*R<b.w+.02&&abs(dot(p,b.back))*R<b.d+.02),'Trolley obstruction at '+d)
+ }
+}
+const position=player.n,initialTime=trolleyDistance;
+trolleyDistance=0;trolleySpeed=2.38;boardingTime=0;player.n=byDistance(6.53);
+for(let i=0;i<195;i++)advanceTrolley(.033);
+assert.ok(trolleyDistance<3.2&&trolleySpeed<.08,'Yield before player');
+player.n=position;
+let paused=false;
+for(let i=0;i<1800;i++){advanceTrolley(.033);if(boardingTime>0)paused=true}
+assert.ok(paused&&trolleyDistance>50,'Service resumes after a stop');
+trolleyDistance=initialTime;trolleySpeed=2.38;boardingTime=0;
+assert.equal(shelterStops.length,7);
+for(const {x,z,yaw,label,rx,rz} of shelterStops){
+ const front=at(x,z,0,yaw).slice(8,11);
+ assert.ok(dot(front,sub(normal(rx,rz),normal(x,z)))>0,'Shelter facing roadway');
+ assert.ok(label!=='БАХМУТ'&&[...label].every(c=>c===' '||strokes[c]));
+ for(let t=.25;t<1.9;t+=.15)for(let u of [-.65,0,.65]){
+    const p=normal(...offsetPoint(x,z,yaw,u,t));
+    assert.ok(len(sub(p,resolve(p)))*R<.01,'Blocked shelter entrance '+label);
+ }
+ const rear=normal(...offsetPoint(x,z,yaw,0,-.77));
+ assert.ok(len(sub(rear,resolve(rear)))*R>.05,'Shelter back wall');
+}
+// Conservative triangle bounds in sign-local space, including non-solid
+// balconies, foliage and poles. Ignore the sign’s own isolated mesh.
+for(const [i,q] of [...streetBoards,...posters].entries()){
+ const {x,z,yaw,w,label,mesh}=q,m=at(x,z,0,yaw),u=m.slice(4,7),v=m.slice(8,11);
+ const failures=[];
+ for(let b of staticBatches){
+  if(b===mesh)continue;
+  const t=b.data;
+  for(let j=0;j<t.length;j+=18){
+   if(abs(t[j]-m[12])>6||abs(t[j+1]-m[13])>6||abs(t[j+2]-m[14])>6)continue;
+   for(const [lo,hi,d,h] of [[w?2.16:.86,2.73,.17,w?w/2+.055:1.405],...(w?[[.23,2.18,.08,.08]]:[])]){
+   let ok=true;
+   for(const [a,l,r] of [[u,R+lo,R+hi],[v,-d,d],[m,-h,h]]){
+    const A=a[0]*t[j]+a[1]*t[j+1]+a[2]*t[j+2],B=a[0]*t[j+6]+a[1]*t[j+7]+a[2]*t[j+8],C=a[0]*t[j+12]+a[1]*t[j+13]+a[2]*t[j+14];
+    if(A<l&&B<l&&C<l||A>r&&B>r&&C>r){ok=false;break}
+   }
+   if(ok){failures.push(staticBatches.indexOf(b));break}
+   }
+   if(failures.length)break
+  }
+ }
+ assert.equal(failures.length,0,'Panel intersects static mesh '+[i,label,...failures]);
+ if(label){
+   assert.equal(label,roads[q.id][0].toUpperCase());
+   assert.ok([...label].every(c=>c===' '||strokes[c]),label);
+   assert.ok(dot(v,onPlane(normal(q.rx,q.rz),u))>.999)
+ }
+}
+assert.equal(streetBoards.length,17);
+assert.ok(wearCount.every(n=>n>=15));
+console.log('PASS: stop signs, road markings, open entrances and correctly oriented shelters');
+const dots=Array.from(walkMap().matchAll(/left:([0-9.]+)%;top:([0-9.]+)%/g),m=>[3.6*m[1],2.36*m[2]]);
+assert.equal(dots.length,stops.length);
+for(const [i,[u,v]] of dots.entries()){
+ assert.ok(u>14&&u<346&&v>14&&v<222,'Map pin clipped '+i);
+ for(const [x,y] of dots.slice(0,i))assert.ok(Math.hypot(x-u,y-v)>31,'Overlapping map pins')
+}
+assert.equal(stops.length,20);
+assert.equal(notes.length,16);
+assert.equal(new Set(wallArt.map(q=>q.id)).size,21);
+assert.equal(wallArt.length,21);
+assert.ok(endWrapCount>0&&insulationCount>endWrapCount);
+console.log('PASS:',insulationCount,'insulation sections including',endWrapCount,'on end walls');
+// Probe a sample frame without altering the scene. No masonry should
+// intersect the glazing, nor extend onto the wall reserved for a mural.
+{
+ const saved=[buffer,insulationCount,endWrapCount,seed];
+ for(const side of [-1,1]){
+  buffer=[];retrofit(11.85,-3.81,7.38,7.14,4,4,side);
+  for(let i=0;i<buffer.length;i+=18){
+   const values=axis=>[0,6,12].map(a=>buffer[i+a+axis]);
+   const xs=values(0),ys=values(1),zs=values(2);
+   assert.ok(max(...xs.map(x=>side*x))<=3.69+.001,'Clear mural surface');
+   const end=xs.every(x=>abs(x)>3.68),axis=end?zs:xs;
+   if(!end&&abs(zs[0])<2.28)continue;
+   for(let level=1;level<4;level++){
+    const center=(level+(end?.5:.54))*7.14/4;
+    if(min(...ys)>=center+.39||max(...ys)<=center-.39)continue;
+    const bays=end?[-1,1]:[-1.5,-.5,.5,1.5].map(k=>k*7.38/4);
+    for(const u of bays)assert.ok(max(...axis)<=u-.35||min(...axis)>=u+.35,'Unobstructed glass')
+   }
+  }
+ }
+ [buffer,insulationCount,endWrapCount,seed]=saved
+}
+assert.equal(new Set(shelterStops.map(q=>q.label)).size,7);
+assert.equal(posters.length,4);
+assert.ok(len(sub(resolve(northEnd.axis(-2,-.71)),northEnd.axis(-2,-.71)))*R>3,'No walking into the pond');
+for(let t=1.55;t<5.45;t+=.1){
+ const p=northEnd.axis(jettyX,t);
+ assert.ok(len(sub(resolve(p),p))*R<.01,'Walkable jetty')
+}
+for(let s of [-1,1])assert.ok(resolve([0,0,s]).every(Number.isFinite),'Polar seam');
+console.log('PASS: bank, jetty, pole crossings, 21 murals, 17 signposts and four advertising boards');
+for(let i=0;i<stops.length;i++){
+  const [name,x,z]=stops[i];
+  hooks.keydown({code:'KeyM'});assert.equal(dialog.open,true);
+  assert.ok($('#story').innerHTML.includes(name));
+  $('#story').onclick({target:{closest:()=>({dataset:{stop:String(i)}})}});
+  assert.equal(dialog.open,false);
+  tick(42);
+  const diagram=walkMap();
+  assert.equal((diagram.match(/<button/g)||[]).length,20);
+  assert.ok(diagram.split('class="pin here"')[1].split('>')[0].includes('data-stop="'+i+'"'),name+' position indicator');
+  assert.ok(len(sub(resolve(player.n),player.n))<1e-4,'Arrival collision at '+name);
+  assert.ok(len(sub(normal(x,z),player.n))<1e-6);
+  assert.ok(Math.abs(arm-dist)<1e-3,'Obstructed view at '+name);
+  assert.equal(memory,[1,3,2,4,5,6,7,8,9,10,11,-1,-1,-1,9,-1,12,13,14,15][i],name);
+  assert.equal($('#recollection').hidden,memory===-1);
+  assert.equal(reading.id,memory);
+  assert.equal(dialog.open,false);
+  if(memory>=0){
+    assert.equal($('#memoryTitle').textContent,notes[memory].title);
+    assert.ok($('#typed').textContent.length>0);
+    assert.equal($('#typed').textContent+$('#unwritten').textContent,notes[memory].text);
+  }
+  if(memory>=0){
+  $('#memory').onclick();assert.ok(dialog.open);assert.ok($('#story').innerHTML.includes(notes[memory].url));
+  dialog.close();}
+  const prev=player.n;held.add('KeyW');tick(19);held.clear();
+  assert.ok(len(sub(player.n,prev))*R>1,'First step at '+name);
+}
+for(const [lat] of crossings){
+ for(const dir of [1,-1]){
+   const lon=dir===1?westBank-.98:eastBank+.98;
+   player.n=normal(lon,lat);
+   player.forward=player.dir=mul([cos(lon/R),-sin(lon/R),0],dir);
+   held.add('KeyW');tick(124);held.clear();
+   const end=atan2(player.n[0],player.n[1])*R;
+   assert.ok(dir>0?end>eastBank:end<westBank,'Bridge at '+lat+' dir '+dir+' ended at '+end);
+   assert.ok(Math.abs(Math.asin(player.n[2])*R-lat)<1.23)
+ }
+}
+for(let z of [-30,-7,5,22,45]){
+ const bank=resolve(normal(westBank+.12,z));
+ assert.ok(atan2(bank[0],bank[1])*R<westBank)
+}
+const railA=railPoint(stationX-10,-14.4),railB=railPoint(stationX+10,-14.4);
+assert.ok(Math.abs(railA[0]-railB[0])<1&&railA[1]-railB[1]>18);
+assert.ok(railA[0]<stationX);
+assert.ok(stationX<parkX&&parkX<laneX&&laneX<0&&flowerX>0&&marketX<westBank&&wineryX>eastBank);
+for(let z of [worksZ-.9,worksZ+.94]){
+ const n=normal(0,z);
+ assert.ok(len(sub(n,resolve(n)))*R>.51,'Open trench must be fenced')
+}
+go(true);blend=1;moveHome();tick();
+const longArm=arm;
+player.n=normal(0,-1.76);player.forward=onPlane(Z,player.n);
+tick();assert.ok(arm<longArm);assert.ok(arm>=2.42);
+player.n=spawn;player.forward=onPlane(mul(Z,-1),spawn);tick(100);assert.ok(arm>longArm-.02);
+console.log('Geometry:',batches.length,'batches,',batches.reduce((n,b)=>n+b.data.length/18,0),'triangles,',blockers.length,'colliders');
+// Exercise independent pointer IDs at actual phone widths, including rotation.
+function contact(type,id,x,y){hooks[type]({type,pointerType:'touch',pointerId:id,button:0,clientX:x,clientY:y,cancelable:true,preventDefault(){}})}
+for(const [w,h] of [[320,568],[393,852],[852,393],[768,1024]]){
+ innerWidth=W=w;innerHeight=H=h;
+ go(true);blend=1;tick();
+ const startView=cam;
+ contact('pointerdown',13,16,h-15);
+ assert.ok(parseFloat($('#pad').style.left)>=0&&parseFloat($('#pad').style.top)+100<h);
+ contact('pointermove',13,16,h-17);assert.equal(Math.hypot(...stick),0);
+ contact('pointermove',13,16,h-67);assert.ok(stick[1]>.98);
+ contact('pointerdown',77,.78*w,h*.62);contact('pointerup',77,.78*w,h*.62);
+ assert.equal(goal,null,'Second finger must not set a destination');
+ contact('pointerdown',36,.7*w,h*.5);contact('pointermove',36,.7*w+47,h*.5-21);
+ tick(8);assert.ok(dot(cam.ez,startView.ex)>0&&dot(cam.ez,startView.ey)>0,'Swipe up-right looks up-right');
+ assert.ok(len(sub(spawn,player.n))*R>.45);
+ contact('pointerdown',63,w*.22,h*.6);assert.equal(pad.id,13);
+ contact('pointercancel',36,.8*w,h*.56);assert.equal(drag,null);assert.ok(stick[1]>.95);
+ contact('lostpointercapture',13,26,h-61);assert.equal(pad,null);assert.equal(stick[1],0);
+ contact('pointerdown',71,101,h*.8);contact('pointermove',71,149,h*.8);
+ hooks.blur();assert.equal(stick[0],0);assert.equal(pad,null);
+ contact('pointerdown',23,w*.72,h*.6);contact('pointercancel',23,w*.72,h*.6);
+ assert.equal(goal,null);
+}
+console.log('PASS: thumb ownership, edge limits, dead zone, simultaneous movement and view, lost capture, cancellations and blur across four viewports');
+innerWidth=393;innerHeight=852;
+$('#memoryWindow').clientWidth=262;$('#memoryLine').offsetWidth=1577;
+startReading(14);
+for(let i=0;i<42;i++)updateReading(14,.1);
+assert.ok(reading.offset>0&&reading.offset<reading.travel);
+assert.ok($('#memoryLine').style.transform.startsWith('translate3d'));
+const atPause=reading.offset;
+$('#readingControl').onclick();
+updateReading(14,.16);assert.equal(reading.offset,atPause);
+$('#memoryWindow').clientWidth=434;innerWidth=852;innerHeight=393;
+measureReading();assert.ok(reading.offset>0&&reading.offset<atPause);
+$('#readingControl').onclick();
+for(let i=0;i<390;i++)updateReading(14,.1);
+assert.equal(reading.state,'finished');
+assert.equal(reading.offset,reading.travel);
+assert.equal($('#typed').textContent,notes[14].text);
+readingMotion.matches=true;startReading(15);
+assert.equal(reading.state,'still');assert.equal(reading.offset,0);
+assert.equal($('#typed').textContent,notes[15].text);
+readingMotion.matches=false;
+go(false);tick();assert.equal(blend,0);
+assert.ok($('#recollection').hidden);assert.equal(reading.id,-1);
+console.log('PASS: mobile ticker, rotation, reduced motion and reset');assert.equal(mode,false);
+// Motion poses share a single skeleton across both rendering paths.
+go(true);blend=1;
+{
+ const joint=key=>walker.joints[key],pt=key=>transform(joint(key),O);
+ const above=key=>dot(sub(pt(key),transform(avatar,O)),player.n)/heroScale;
+ const gaze=()=>dot(unit(transform(joint('head'),[0,0,-1],0)),player.n);
+ const verify=()=>{
+   for(const b of walker.parts)assert.ok(b.pose().every(Number.isFinite));
+   for(const side of [-1,1]){
+     for(const [from,to,L] of [['thigh','calf',.455],['calf','shoe',.437],['upper','fore',.317],['fore','hand',.258]]){
+       const end=transform(joint(from+side),[0,-L,0]);
+       assert.ok(len(sub(end,pt(to+side)))<1e-5,from+' joint separated')
+     }
+   }
+ };
+ assert.ok(walker.parts.length>=15&&above('head')>1.59);
+ // Check actual vertex heights in world units, including the model scale.
+ const crown=(parts,n,floor,head)=>{
+   let top=0;
+   for(const b of parts){
+     const m=b.pose(),v=b.data;
+     if(head&&m!==head)continue;
+     for(let i=0;i<v.length;i+=6)top=max(top,dot(n,transform(m,v.subarray(i,i+3)))-R-floor)
+   }
+   return top
+ };
+ const height=crown(walker.parts,player.n,walker.support(player.n));
+ assert.ok(height>1.76&&height<1.86);
+ residents.prepare({...cam,walk:0}); // Pose distant walkers at their current location.
+ for(const actor of residents.all)if(!actor.seat){
+   const h=crown(actor.parts,actor.n,actor.floor,actor.joints.head);
+   assert.ok(h>1.52&&h<1.94,actor.role+' height '+h)
+ }
+ assert.ok(flatHeight(7.14)/4>height*1.48&&floorPitch===2.76);
+ assert.ok(abs(upperRoof(4.43)-3.79-2*floorPitch)<.001);
+ const facing=player.forward;
+ camera(0);const sun=cam.sun;
+ player.forward=rot(facing,player.n,1.1);camera(0);
+ assert.ok(dot(sun,cam.sun)>.999999,'Turning the camera must not move the sun');
+ player.forward=facing;camera(0);
+ console.log('PASS: people, floors and lighting in world space');
+ tick(188);assert.ok(gaze()>.2,'Look up at square clock');
+ tick(328);assert.ok(above('hand-1')>1.23&&gaze()<-.34,'Check wristwatch');
+ for(const id of [1,2,6]){
+   arrive(id);tick(180);assert.ok(gaze()>.125,'Look up at '+stops[id][0]);
+ }
+ for(const speed of [1.74,2.6,4.97]){
+   moveHome();
+   for(let j=0;j<90;j++)walker.advance(1/60,speed,0,false);
+   let highest=0,previous=null;
+   for(let i=0;i<=120;i++){
+     player.step=i*TAU/120;walker.advance(0,speed,0,false);
+     verify();
+     const h=above('shoe1'),hip=above('waist');
+     assert.ok(h>.091);
+     if(previous!==null)assert.ok(abs(hip-previous)<.01,'Abrupt vertical motion');
+     previous=hip;highest=max(highest,h);
+     if(i===0)assert.ok(dot(sub(pt('shoe1'),pt('shoe-1')),player.dir)>0 &&
+       dot(sub(pt('hand1'),pt('hand-1')),player.dir)<0,'Arms should oppose legs')
+   }
+   if(speed<2)assert.ok(highest<.33);
+   if(speed>4)assert.ok(highest>.5)
+ }
+ moveHome();held.add('KeyW');hooks.keydown({code:'ShiftLeft'});tick(30);
+ const walking=len(sub(player.n,spawn))*R;
+ assert.ok(walking>.82&&walking<.93);
+ hooks.keyup({code:'ShiftLeft'});const mid=player.n;tick(30);
+ assert.ok(len(sub(mid,player.n))*R>2.39);
+ tick(175);assert.equal(player.gait,0,'Feet settle against the fountain');
+ moveHome();stick[1]=.35;tick(30);
+ assert.ok(abs(walking-len(sub(player.n,spawn))*R)<.01);
+ stick[1]=0;tick(42);assert.equal(player.gait,0);
+ hop();tick(16);verify();assert.ok(above('shoe1')>.24&&above('shoe-1')>.24);
+ while(player.jump>0){tick();verify()}
+ assert.ok(above('waist')<.91,'Absorb landing');
+ tick(44);assert.ok(above('waist')>.962);
+ moveHome();held.add('KeyD');tick(4);verify();
+ assert.ok(abs(dot(joint('chest').slice(4,7),cross(player.dir,player.n)))>.048);
+ arrive(2);verify();assert.equal(player.step,0);assert.equal(player.gait,0);
+ assert.ok(abs(above('shoe1')-.092)<.002&&abs(above('shoe-1')-.092)<.002);
+ console.log('PASS: adult rig, glances at four landmarks, wristwatch, walk, jog, turn, landing and restart')
+}
+// A complete return trip for every pedestrian. All the meshes in a group
+// must share one pose during each shadow and colour pass.
+{
+ go(false);
+ const people=residents.all,paths=people.filter(p=>p.path);
+ assert.equal(people.length,9);assert.equal(paths.length,3);
+ const find=role=>people.find(p=>p.role===role);
+ const overview={eye:[0,145,0],ez:[0,-1,0],walk:0};
+ const seen=new Set(),heights=[],gestures=[[],[]];
+ const xyz=(m)=>m.slice(12,15);
+ const close=(a,b,e=.003)=>assert.ok(len(sub(a,b))<e,'Detached prop '+len(sub(a,b)));
+ const clear=n=>{
+   const x=atan2(n[0],n[1])*R,z=Math.asin(n[2])*R;
+   assert.ok(!waterAt(x,z,.32),'Resident in water');
+   assert.ok(len(sub(n,resolve(n)))*R<.004,'Scenery collision');
+   for(const s of stops)assert.ok(len(sub(n,normal(s[1],s[2])))*R>.84,'Blocked arrival '+s[0]);
+   for(const b of nearby)if(dot(n,b.n)>.99)
+     assert.ok(len(sub(n,b.n))*R>b.w+.33,'Person on road')
+ };
+ const nearby=roads.flatMap(([,w,path])=>roadSections(path).map(q=>({n:normal(q.x,q.z),w})))
+    .filter(q=>people.some(p=>dot(q.n,p.n)>.85));
+ for(const p of people.filter(p=>p.seat)){
+   assert.ok(audit.seats.some(b=>dot(b.back,p.forward)>.99&&len(sub(p.n,b.n))*R<.6),'Seat is missing');
+ }
+ const period=max(...paths.map(p=>2*p.half));
+ for(let i=0;i<=Math.ceil(period*10);i++){
+   const before=paths.map(p=>p.n);
+   for(let n=0;n<2;n++){time+=.05;residents.advance(.05)}
+   residents.prepare(overview);
+   for(const [id,p] of paths.entries()){
+     assert.ok(len(sub(p.n,before[id]))*R<=p.path[1]*.101,'Speed discontinuity');
+     if(p.weight>.85)seen.add(p.role+(p.forward[2]>0?'back':'out'));
+     if(p.rest>.4&&p.weight<.01)seen.add(p.role+'rest')
+   }
+   for(const p of people){
+     const j=p.joints,get=k=>xyz(j[k]),grip=s=>transform(j['wrist'+s],[0,-.331,0]);
+     assert.ok(p.active&&p.shown);
+     for(const b of p.parts)assert.ok(b.pose().every(Number.isFinite));
+     for(const side of [-1,1]){
+       const dist=(a,b)=>len(sub(get(a+side),get(b+side)))/p.scale;
+       assert.ok(abs(dist('thigh','calf')-.455)<.0001);
+       assert.ok(abs(dist('calf','foot')-.437)<.0001);
+       assert.ok(abs(dist('arm','wrist')-.315)<.0001);
+       assert.ok(len(get('foot'+side))-R-p.floor>.089*p.scale);
+       if(p.role==='reader')close(grip(side),transform(j.prop,[side*.233,-.02,.059]));
+       if(p.role==='angler')close(grip(side),transform(j.prop,side>0?[.041,0,.124]:[-.052,0,-.03]))
+     }
+     if(!p.seat&&(p.path?i%3===0:i===0))clear(p.n);
+     if(p.role==='dog'){
+       if(i%3===0)clear(p.pet);
+       close(grip(1),get('lead0'));
+       for(let l=0;l<2;l++)close(transform(j['lead'+l],[0,-1,0]),get('lead'+(l+1)));
+       close(transform(j.lead2,[0,-1,0]),transform(j.dogBody,[0,.156,-.189]))
+     }
+     if(p.role==='traveller'){
+       close(grip(-1),transform(j.prop,[-.028,-.049,0]));
+       close(grip(1),transform(j.case,[-.028,.93,-.003]));
+       if(!i)clear(p.suitcase)
+     }
+     if(p.role==='basket'||p.role==='flowers')close(grip(1),get('prop'));
+     if(p.role==='coffee'){
+       close(grip(1),transform(j.prop,[.046,0,0]));
+       heights.push(len(get('prop')))
+     }
+     if(p.role==='friend')gestures[+(p.partner>0)].push(len(grip(p.partner)));
+     if(p.role==='angler'){
+       close(transform(j.line,[0,-1,0]),get('float'));
+       const n=unit(get('float')),x=atan2(n[0],n[1])*R;
+       assert.ok(x>westBank&&x<eastBank)
+     }
+   }
+ }
+ assert.equal(seen.size,9);assert.ok(max(...heights)-min(...heights)>.25);
+ for(const g of gestures)assert.ok(max(...g)-min(...g)>.23);
+ assert.ok(gestures[0].every((v,i)=>v<min(...gestures[0])+.13||gestures[1][i]<min(...gestures[1])+.13));
+ // A pedestrian meets the hero, yields and then continues once the lane clears.
+ const shopper=find('basket');
+ for(let n=0;n<650&&!(shopper.clock>1&&shopper.clock<3);n++)residents.advance(.06);
+ go(true);
+ player.n=unit(add(shopper.n,shopper.forward,2.5/R));
+ for(let n=0;n<120;n++)residents.advance(.05);
+ assert.ok(len(sub(shopper.n,player.n))*R>.85&&shopper.weight<.01);
+ const old=shopper.n;moveHome();
+ for(let n=0;n<24;n++)residents.advance(.05);
+ assert.ok(len(sub(shopper.n,old))*R>1);
+ const cafe=find('coffee'),outside=unit(add(cafe.n,cafe.forward,.66/R));
+ assert.ok(len(sub(residents.pass(outside,cafe.n),outside))*R<.002);
+ assert.ok(len(sub(residents.pass(outside,unit(add(outside,cross(cafe.n,cafe.forward),.1/R))),outside))*R>.08);
+ console.log('PASS: 9 residents, three return routes, benches, gestures, hand contacts, dog lead, fishing line, pedestrian yielding and side steps')
+}
+go(false);
+console.log('PASS: mesh, cameras, walking, fountain collision, jump, reset, tap, drag, touch, 16 memory zones, 20 arrivals, trench and both bridges, menu, arm occlusion, orbit');
+`;
+vm.runInNewContext(src+suite,{assert,console,document:{querySelector:el,body:el('body')},window:{addEventListener:(k,h)=>hooks[k]=h},innerWidth:1280,innerHeight:800,matchMedia:()=>({matches:false}),hooks});
+// The canvas renderer runs without a browser or a native canvas package.
+let picture;
+const portable={
+ getBoundingClientRect:()=>({width:393,height:852}),addEventListener(){},setPointerCapture(){},
+ getContext:k=>k==='webgl2'?null:{
+   createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+   putImageData:image=>{picture=image.data}
+ }
+};
+const skyPen=new Proxy({},{get:(o,k)=>()=>{}});
+const skyMock={getContext:()=>skyPen};
+const platform={
+  console,window:{addEventListener(){}},document:{body:el('body'),querySelector:s=>s==='#view'?portable:s==='#sky'?skyMock:el(s)},
+  innerWidth:393,innerHeight:852,devicePixelRatio:3,matchMedia:q=>({matches:q.includes('pointer')}),
+  assert,requestAnimationFrame(){},pixels:()=>picture
+};
+vm.runInNewContext(script+`
+assert.ok(soft);assert.equal(res,1024);
+assert.ok(W*H<=357000&&W>=393);
+go(true);blend=1;
+for(let i=0;i<stops.length;i++){
+ arrive(i);time+=.2;update(.016);camera(.016);render(time);
+ const p=pixels();
+ let count=0;for(let n=3;n<p.length;n+=4)if(p[n])count++;
+ assert.ok(count>W*H*.21,stops[i][0]+' is blank');
+ assert.ok(count<W*H*.98,stops[i][0]+' is obstructed');
+ // Check that a resident actually contributes to the portrait view even
+ // when depth-tested against the hero, street furniture and buildings.
+ const focus={0:'flowers',1:'traveller',2:'dog',3:'basket',4:'angler',9:'coffee'}[i];
+ if(focus){
+   const actor=residents.all.find(person=>person.role===focus);
+   const before=new Uint32Array(p.buffer).slice();
+   actor.shown=false;soft.paint();actor.shown=true;
+   const after=new Uint32Array(pixels().buffer);
+   let changed=0;
+   for(let n=0;n<after.length;n++)if(before[n]!==after[n])changed++;
+   assert.ok(changed>(i===2?600:210),'Hidden resident at '+stops[i][0]+' '+changed)
+ }
+ if(i===0){
+    const shown=staticBatches.filter(b=>inFrame(b,I)).reduce((sum,b)=>sum+b.data.length/18,0);
+    assert.ok(shown<110000);
+    console.log('Static triangles visible at start:',shown)
+ }
+}
+console.log("PASS: no-WebGL fallback, all 20 scenes, portrait buffers, visibility");
+`,platform);
