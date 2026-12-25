@@ -65,7 +65,7 @@ function rasterizer(){
    projected[n+1]=(x*proj[4]+y*proj[5]+z*proj[6]+proj[7])/d;projected[n+2]=1/d
  }
  function mesh(b){
-   const m=b.pose();if(!inFrame(b,m))return;
+   const m=b.figure?I:b.pose();if(!b.figure&&!inFrame(b,m))return;
    const {ex,ey,ez,eye,lens,sun}=cam;
    const origin=sub(m.slice(12,15),eye),a=b.data,u=proj;
    const r=add(mul(ex,lens[0]*W/2),ez,(1+lens[2])*W/2-.5),s=add(mul(ey,-lens[1]*H/2),ez,(1-lens[3])*H/2-.5);
@@ -99,7 +99,7 @@ function rasterizer(){
      depth.fill(0);rgba.fill(0);for(const b of staticBatches)mesh(b);
      baseRGB.set(rgba);baseDepth.set(depth);previous=signature
    }else{rgba.set(baseRGB);depth.set(baseDepth)}
-   for(const b of dynamicBatches)if(!b.owner||b.owner.shown)mesh(b);
+   for(const b of dynamicBatches)if(!b.owner||b.owner.shown){if(b.figure)softPerson(b);mesh(b)}
    // Keep the filtered colour separate from the depth and sky coverage.
    const [ax,ay,az,aw]=penFrame(cam,W,H);
    outlined.set(rgba);

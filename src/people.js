@@ -6,11 +6,8 @@ const heroSize=frame(mul(X,heroScale),mul(Y,heroScale),mul(Z,heroScale));
 // The walker's local frame has +Y up, +X to his right and -Z ahead.
 // The scene and shadow passes sample the same joint transforms.
 const walker=(()=>{
- const joints={},sides=[-1,1],thigh=.455,shin=.437,ankle=.092;
- const skin='e8a278',warm='c9815d',hair='37292d',lightHair='513637',denim='334b64',seam='60788a';
- const cloth='ffb72c',fold='db7e28',sunlit='ffcf56',strap='49393b',canvas='c84532',cream='fff4dc';
- const parts=[];
- const bind=name=>parts.push(finish(()=>joints[name]));
+ const joints={},sides=[-1,1],{thigh,shin,ankle}=tailor.size;
+ const parts=[],spec={...plainHero};
  // Tailored sections, bottom to top. A ring contains height, half-width,
  // depth and optional fore/aft and lateral offsets.
  function cut(rows,c,n=10){
@@ -29,142 +26,6 @@ const walker=(()=>{
      last=ring
    }
    for(let i=2;i<n;i++)tri(last[0],last[i-1],last[i],c)
- }
- function ribbon(path,w,c){
-   for(let i=1;i<path.length;i++){
-     const a=path[i-1],b=path[i];
-     quad(add(a,X,-w),add(a,X,w),add(b,X,w),add(b,X,-w),c)
-   }
- }
- function face(){
-   // Broad temples, defined jaw, short beard, a side part and a nape taper.
-   cut([[.007,.055,.055,-.061],[.038,.092,.096,-.027],[.12,.121,.124,-.009],
-     [.187,.125,.125],[.25,.098,.105],[.274,.046,.051]],skin,12);
-   cut([[.002,.054,.049,-.072],[.021,.081,.076,-.051],[.053,.102,.102,-.024],
-     [.068,.104,.109,-.014]],'805047',12);
-   for(const s of sides){
-     orb(s*.117,.115,.002,.026,.041,.027,skin,7,4);
-     orb(s*.131,.116,.001,.013,.022,.016,warm,6,3);
-     tri([s*.117,.148,-.037],[s*.101,.037,-.05],[s*.093,.062,-.084],'694239');
-     rod([s*.019,.158,-.132],[s*.077,.16,-.106],.009,hair,5,.006);
-     rod([s*.077,.16,-.106],[s*.092,.152,-.09],.006,hair,5,.002);
-     orb(s*.107,.184,-.042,.022,.062,.046,hair,7,4)
-   }
-   const tip=[0,.095,-.166];
-   for(const s of sides){
-     tri([0,.148,-.131],[s*.023,.091,-.128],tip,s===1?warm:'f7b688');
-     tri([0,.082,-.132],[s*.023,.091,-.128],tip,'b66b50')
-   }
-   orb(0,.062,-.125,.041,.012,.006,warm,8,4);
-   rod([-.03,.065,-.132],[.023,.063,-.134],.0038,'743e35',5);
-   rod([.023,.063,-.134],[.036,.068,-.129],.0034,'743e35',5,.001);
-   cut([[.056,.072,.051,.065],[.106,.119,.082,.054],[.192,.132,.108,.034],
-        [.251,.115,.104,.016],[.284,.07,.067]],hair,12);
-   cut([[.195,.119,.12,-.004],[.234,.136,.14,-.017],[.287,.108,.115,-.025,-.014],
-        [.31,.048,.066,-.036,-.036]],hair,12);
-   object(local(-.037,.247,-.094,.24,0,.34),()=>{
-     orb(0,0,0,.113,.066,.075,hair,9,5);
-     tri([-.091,.034,-.039],[.042,.066,-.018],[.078,.04,-.043],lightHair);
-     tri([-.099,.005,-.04],[-.058,-.097,-.032],[-.028,-.01,-.074],hair)
-   });
-   for(let i=-1;i<=1;i++){
-     const x=.05*i;
-     tri([x-.023,.247,.102],[x+.005,.29,.025],[x+.049,.256,.072],lightHair)
-   }
-   bind('head');
-   for(const s of sides){
-     object(local(.049*s,.131,-.121,0,-s*.38),()=>{
-       orb(0,0,0,.011,.015,.005,'352c32',6,4);
-       rod([-.016,.009,0],[.016,.009,0],.003,hair,5)
-     })
-   }
-   bind('eyes')
- }
- function shirt(){
-   cut([[-.074,.165,.131,.009],[.009,.202,.154,.007],[.122,.179,.131]],denim);
-   bind('waist');
-   cut([[-.014,.196,.15],[.07,.207,.145],[.17,.183,.131],[.34,.211,.145,-.01],
-        [.46,.245,.146,-.008],[.54,.234,.121],[.583,.093,.097]],cloth,12);
-   // An open camp collar with a cream undershirt and turned-back edges.
-   const front=[[.004,.049,-.152],[.17,.05,-.134],[.34,.049,-.159],[.46,.064,-.158],[.55,.092,-.12]];
-   for(const s of sides){
-     for(let i=1;i<front.length;i++){
-       const [a,b,c]=front[i-1],[d,e,f]=front[i];
-       quad([0,a,c],[s*b,a,c+.009],[s*e,d,f+.009],[0,d,f],cream);
-       quad([s*b,a,c+.007],[s*(b+.021),a,c+.01],[s*(e+.021),d,f+.01],[s*e,d,f+.007],sunlit)
-     }
-     quad([s*.095,.574,-.081],[s*.178,.525,-.095],[s*.13,.429,-.146],[s*.052,.484,-.161],fold);
-     tri([s*.095,.58,-.081],[s*.13,.446,-.147],[s*.055,.488,-.164],sunlit);
-     tri([s*.173,.104,.069],[s*.087,.168,.124],[s*.154,.087,.094],fold);
-     tri([s*.194,.326,.042],[s*.173,.483,.096],[s*.146,.456,.108],sunlit)
-   }
-   cut([[.566,.082,.084],[.61,.076,.074],[.711,.07,.067,-.016]],skin,10);
-   cut([[.552,.113,.102],[.589,.12,.106],[.611,.095,.095]],fold,10);
-   cut([[.597,.112,.102],[.614,.099,.096]],sunlit,10);
-   // Shallow back yoke and a small box pleat.
-   for(const side of sides){
-     quad([0,.426,.141],[side*.108,.448,.124],[side*.104,.467,.12],[0,.442,.142],'e58c26');
-     tri([0,.427,.141],[side*.015,.431,.141],[0,.346,.144],sunlit)
-   }
-   // Canvas webbing from the left shoulder around the right flank.
-   ribbon([[-.162,.469,.115],[-.102,.398,.141],[.011,.265,.151],[.14,.134,.124],[.201,.071,.063]],.041,strap);
-   ribbon([[-.162,.469,.115],[-.181,.557,.076],[-.178,.575,0],[-.17,.55,-.084],
-     [-.117,.467,-.149],[.012,.315,-.176],[.132,.174,-.128],[.194,.101,-.073],[.201,.071,.063]],.037,strap);
-   object(local(-.089,.433,-.161,.035,0,-.71),()=>{
-     box(0,0,0,.066,.055,.012,'e4b274');panel(0,0,-.008,.047,.035,strap)
-   });
-   bind('chest');
-   // The satchel is attached to the lower back, with its own spring and tilt.
-   cut([[-.121,.154,.055],[-.098,.202,.078],[.079,.205,.069],[.119,.166,.05]],'99332c',12);
-   box(0,-.027,.057,.356,.162,.064,canvas);
-   box(0,.054,.069,.368,.111,.066,'f2653e');
-   box(0,.003,.103,.35,.013,.008,'ff9560');
-   for(const s of sides){
-     box(.123*s,-.028,.106,.028,.095,.012,'743f33');
-     box(.123*s,-.016,.114,.041,.026,.009,'ffbf57')
-   }
-   // A stitched blue and yellow tag, immediately visible from behind.
-   panel(.005,.062,.104,.099,.028,'2688c0');panel(.005,.034,.104,.099,.028,'ffcc38');
-   bind('bag')
- }
- function legs(s){
-   cut([[-thigh-.048,.065,.061],[-thigh,.083,.09],[-.303,.089,.095,-.006],
-        [-.12,.102,.13],[.002,.104,.129],[.061,.082,.091]],denim,8);
-   tri([s*.102,-.104,0],[s*.088,-.304,.019],[s*.088,-.297,-.017],'435e76');
-   bind('thigh'+s);
-   cut([[-shin+.057,.066,.067],[-.31,.068,.072,.009],[-.173,.078,.086,.014],
-        [-.072,.076,.084],[0,.082,.088],[.048,.069,.063]],denim,8);
-   tri([s*.067,-.063,.043],[0,-.089,.102],[-s*.049,-.042,.061],'233954');
-   cyl(0,-shin+.027,0,.057,.112,cream,8);
-   cyl(0,-shin+.078,0,.077,.051,seam,8,.075);
-   bind('calf'+s);
-   cut([[-ankle,.071,.142,-.061],[-.076,.079,.154,-.061],[-.05,.079,.154,-.061]],'ebdac1');
-   cut([[-.056,.079,.153,-.06],[-.019,.078,.147,-.058],[.006,.071,.11,-.031],[.042,.06,.078,.003]],cream);
-   box(0,.002,.076,.083,.036,.012,canvas);
-   for(const side of sides){
-     quad([side*.072,-.04,-.1],[side*.078,-.018,-.059],[side*.068,.014,-.018],[side*.074,-.03,-.057],canvas)
-   }
-   for(let j=0;j<3;j++)box(0,.017-.012*j,-.075-.028*j,.066,.009,.016,'c8bfae');
-   bind('shoe'+s)
- }
- function arms(s){
-   orb(0,0,0,.089,.084,.096,cloth,8,5);
-   rod([0,.007,0],[0,-.223,0],.09,cloth,9,.079);
-   cyl(0,-.206,0,.089,.055,sunlit,9,.088);
-   cyl(0,-.232,0,.084,.012,fold,9);
-   rod([0,-.211,0],[0,-.32,0],.066,skin,8,.051);
-   orb(0,-.317,0,.053,.056,.055,skin,7,4);
-   bind('upper'+s);
-   cut([[-.268,.039,.036],[-.145,.046,.047],[-.066,.057,.059],[0,.051,.052],[.025,.047,.048]],skin,8);
-   if(s<0){
-     cyl(0,-.239,0,.045,.04,strap,8);
-     rod([-.039,-.239,0],[-.054,-.239,0],.033,'cfa36e',10);
-     rod([-.054,-.239,0],[-.058,-.239,0],.026,ink,10)
-   }
-   bind('fore'+s);
-   cut([[-.143,.019,.035,-.016],[-.106,.038,.053,-.008],[-.045,.039,.054],[.015,.032,.035]],skin,8);
-   rod([-s*.02,-.031,-.03],[-s*.025,-.087,-.056],.019,skin,6,.014);
-   bind('hand'+s)
  }
  // Index only low, nearly level surfaces before the city mesh goes to the GPU.
  // Queries stay local in 3D, including at both poles and the longitude seam.
@@ -203,7 +64,7 @@ const walker=(()=>{
  // Pause to notice a familiar skyline or check the time between walks.
  const sights=[surface(-7.9,-7.05,9.5),surface(parkX,-10.85,8),
    surface(...railPoint(stationX,-2.44),6.46),surface(stationX+8,-27,10.6)];
- let floorY,run,turn,air,landing,rest,launch,pace,watch,look,up;
+ let floorY,run,turn,air,landing,rest,launch,pace,watch,look,up,hairX=0,hairZ=0,body=null;
  function attention(dt){
    const p=player,t=rest%24;
    const cue=(a,b,c,d)=>smooth((t-a)/b)*(1-smooth((t-c)/d));
@@ -239,6 +100,7 @@ const walker=(()=>{
    if(air<.001)air=0;
    turn+=(clamp(yaw*1.7,-1,1)-turn)*ease(10);
    landing*=Math.exp(-dt*12);
+   hairX+=(.1*landing-.34*run*p.gait+.05*sin(p.step*2)*p.gait-.3*air-hairX)*ease(7);hairZ+=(-.35*turn+.12*sin(p.step)*p.gait-hairZ)*ease(6);
    // At full stick deflection and on the keyboard, jog. Shift or a lighter
    // touch gives a walking cycle with longer double support and heel roll.
    if(speed>.08){
@@ -294,7 +156,7 @@ const walker=(()=>{
        f.y=max(f.y,limit)+soft*soft/(4*margin+.00001)
      }else height=min(height,f.y-f.hipY+reach)
    }
-   p.floor=floorY;
+   p.floor=floorY;blink();
    avatar=combined(basis(p.n,p.dir,floorY+p.jump),heroSize);
    const part=(name,parent,...a)=>joints[name]=combined(parent,local(...a));
    part('waist',avatar,sway,height,0,0,twist,-.043*sin(p.step+.26)*move);
@@ -304,7 +166,7 @@ const walker=(()=>{
      const d=clamp(Math.hypot(drop,dz),abs(thigh-shin)+.0001,thigh+shin-.0001);
      const a=atan2(dz,drop)+Math.acos(clamp((thigh*thigh+d*d-shin*shin)/(2*thigh*d),-1,1));
      const b=a-Math.acos(clamp((d*d-thigh*thigh-shin*shin)/(2*thigh*shin),-1,1));
-     const x=s*.105+sway;
+     const x=s*.1+sway;
      const upper=part('thigh'+s,avatar,x,height+hipY,hipZ,a,0,atan2(dx,dy));
      part('calf'+s,upper,0,-thigh,0,b-a);
      part('shoe'+s,avatar,x+dx,y,z,roll,-s*(.045+.084*still))
@@ -312,22 +174,23 @@ const walker=(()=>{
    const pitch=-.038-.19*run*move-.034*move-.099*air-.129*landing-.061*watch+.012*breath+.081*up;
    const chest=part('chest',avatar,sway,height+.035+.005*breath,.004,pitch,
         -.168*wave*move+.23*look+.126*bank+.065*watch-.143*launch*air,.041*lean+.145*bank-.047*sin(p.step)*move);
-   const head=part('head',chest,0,.637,-.014,-.79*pitch-.034-.54*watch+.016*sin(1.65*time)+.86*up,
+   const head=part('head',chest,0,tailor.size.head,-.012,-.79*pitch-.034-.54*watch+.016*sin(1.65*time)+.86*up,
       .77*look+.071*wave*move+.32*bank+.22*watch+.034*sin(time*1.51),-.103*bank-.072*look-.036*lean);
-   const blink=1-.95*max(0,1-abs((time%3.87)-2.17)/.094);
-   joints.eyes=combined(head,frame(X,mul(Y,blink),Z,[0,.131*(1-blink),0]));
-   part('bag',chest,.083+.018*sin(p.step-.53)*move,.116+.034*run*move*sin(p.step*2-.42)+.041*air,
-       .178+.026*run*move+.04*air,-.11+.122*sin(p.step*2)*move-.19*air,.21,-.182+.084*move*sin(p.step-.32));
+   // Loose hair trails behind every nod and step.
+   part('tail',head,0,.2*tailor.size.crown,.12*tailor.size.crown,hairX,0,hairZ);const big=tailor.size.crown;
+   for(const k of ['head','tail'])joints[k]=combined(joints[k],[big,0,0,0,0,big,0,0,0,0,big,0,0,0,0,1]);
+   part('bag',chest,.075+.016*sin(p.step-.53)*move,.1+.03*run*move*sin(p.step*2-.42)+.04*air,
+       .172+.02*run*move+.035*air,-.08+.1*sin(p.step*2)*move-.16*air,.12,-.14+.07*move*sin(p.step-.32));
    for(const s of sides){
      const check=s<0?watch:0,lead=s===launch?-1:1;
      const swing=-s*cos(p.step-.42)*move;
      const flex=.238+.084*move+1.04*run*move+.185*swing+.99*air+.295*landing;
      const lift=-.115+(.421+.31*run)*swing-.104*move*run+.027*s*breath;
-     const upper=part('upper'+s,chest,s*.232,.481,.002,
+     const upper=part('upper'+s,chest,s*body.sw,tailor.size.shoulder,.004,
        lift*(1-air)+air*(lead*.76-.26)+.65*check,
-       s*.06,s*(.114+.108*move+.054*landing+.61*air+.09*check));
-     const fore=part('fore'+s,upper,0,-.317,0,flex+1.56*check,-s*(.06+.156*move)-.99*check,-s*.06);
-     part('hand'+s,fore,0,-.258,0,-.081+.068*sin(p.step+.2)*move,s*.113,.06*s)
+       s*.06,s*(.13+.09*move+.054*landing+.61*air+.09*check));
+     const fore=part('fore'+s,upper,0,-tailor.size.upper,0,flex+1.56*check,-s*(.06+.156*move)-.99*check,-s*.06);
+     part('hand'+s,fore,0,-tailor.size.fore,0,-.081+.068*sin(p.step+.2)*move,s*.113,.06*s)
    }
  }
  function build(){
@@ -338,11 +201,23 @@ const walker=(()=>{
      }
      finish(()=>basis(player.n,player.dir,floorY+.011))
    }
-   indexGround();shirt();face();
-   for(const s of sides){legs(s);arms(s)}
-   reset()
+   indexGround();dress();reset()
  }
- return {build,reset,advance,joints,parts,cut,support}
+ // Cut a new outfit. Only colours change without touching the mesh.
+ function dress(change={},grain=softened()?2.7:phone?1.75:1.45){
+   const shape=Object.keys(change).some(k=>wardrobe[k])||!body;Object.assign(spec,change);
+   if(shape){
+     const next=tailored(spec,grain);
+     if(body)Object.assign(body,next);else body=next;
+     if(!parts.length){const b=person(body,()=>joints);parts.push(b);dynamicBatches.push(b)}
+     parts[0].stale=true
+   }else Object.assign(body,dyes(spec,body.sw,body.joints))
+   return body
+ }
+ function blink(){
+   body.look[2]=1-.95*max(0,1-abs((time%3.87)-2.17)/.094);
+ }
+ return {build,reset,advance,joints,parts,cut,support,dress,spec}
 })();
 function figure(){walker.build()}
 function visitors(){

@@ -84,7 +84,7 @@ function partition(){
   const b={data,pose:()=>I,fine,steps};bounds(b);list.push(b)
  }
  staticBatches.length=0;staticBatches.push(...list);
- for(const b of dynamicBatches)bounds(b)
+ for(const b of dynamicBatches)if(!b.figure)bounds(b)
 }
 // How many corners of a batch are worth drawing at this distance.
 function drawCount(b,all){

@@ -1,6 +1,10 @@
 // Neighbours in the summer miniature. Each person has a local frame (+Y up,
 // -Z forward), their own clock and one set of joints for both rendering paths.
+// When the town is built in slices, people get dressed after it has opened, one
+// at a time, so that nobody waits for them.
+let unhurried=false;
 const residents=(()=>{
+ const waiting=[];
  const {cut,support}=walker,all=[],sides=[-1,1];
  const dark='3c3030',linen='f9ebcc',leather='744734',rubber='464451',leaf='468053';
  const softShadows=typeof soft!=='undefined'&&soft;
@@ -29,100 +33,34 @@ const residents=(()=>{
    }
    makeModel(person);locate(person);pose(person)
  }
+ // Everyone wears something from the same wardrobe as the hero.
+ const outfits={
+   reader:{build:2,style:3,hair:'a9aaa8',beard:2,glasses:1,top:3,upper:'80adbd',legs:1,lower:'5a544c',boots:1,shoe:3},
+   flowers:{build:0,style:8,hair:'643532',top:0,upper:'d8594c',legs:3,accent:'f4c9a8',lower:'335769',shoe:0,face:2},
+   basket:{build:2,style:6,hair:'553834',top:5,upper:2,legs:3,lower:'337872',accent:'e9c676',boots:1,shoe:3},
+   dog:{style:0,hair:'443634',hat:1,cap:'c9573f',top:1,upper:'efe6cb',accent:'3b7496',legs:2,lower:'a77d51',shoe:1},
+   traveller:{style:1,hair:'583525',top:4,upper:'b9593c',accent:2,legs:0,lower:'38495b',carry:1,bag:'325461',shoe:0},
+   coffee:{build:0,style:4,hair:'77442d',top:2,upper:'f3dfb1',accent:0,legs:3,lower:'9f5045',glasses:3,shoe:2},
+   friendA:{style:6,hair:'b3a49a',top:3,upper:'8e6681',legs:3,lower:'384960',glasses:1,boots:1,shoe:3},
+   friendB:{build:0,style:5,hair:'87462d',top:6,upper:'579488',accent:'f2d9b9',legs:1,lower:'705149',shoe:0},
+   angler:{build:2,style:0,hair:'837164',beard:3,hat:2,cap:'cbb27a',top:6,upper:'929e69',accent:'cf9b59',legs:1,lower:'505846',boots:1,shoe:3}
+ };
+ function clothe(p){
+   p.figure=tailored(p.spec,softShadows?3:phone?2.5:2.1);
+   const body=person(p.figure,()=>p.joints,p);p.body=body;p.parts.push(body);dynamicBatches.push(body)
+ }
+ // The closest one first, in case the walk has already begun.
+ function clotheNext(){
+   if(!waiting.length)return;
+   waiting.sort((a,b)=>dot(b.n,player.n)-dot(a.n,player.n));clothe(waiting.shift())
+ }
  function makeModel(p){
-   const {role,style,hair,skin,shirt,trousers,trim=linen}=p;
    const bind=name=>{
      const b=finish(()=>p.joints[name]);b.owner=p;p.parts.push(b)
    };
-   const slim=['bun','bob','braid'].includes(style);
-   const width=slim?.208:role==='reader'?.254:.235;
-   p.shoulder=width;
-   // The hem and shoulder line give each silhouette its own proportions.
-   cut([[-.091,.172,.128],[.02,.205,.15],[.138,.174,.118]],trousers,8);bind('hips');
-   cut([[-.012,.21,.155],[.061,.214,.157],[.187,slim?.166:.199,.137],
-     [.38,width*.89,.155,-.013],[.487,width,.14],[.542,.92*width,.109],[.587,.087,.085]],shirt,10);
-   cut([[.544,.077,.084],[.70,.07,.069,-.018]],skin,8);
-   cyl(0,.569,0,.102,.035,trim,9,.088);
-   if(p.stripes){
-     for(let i=0;i<4;i++){
-       const y=.221+i*.063,w=width*.88;
-       cut([[y,w,.154,-.01],[y+.022,w+.004,.157,-.013]],trim,10)
-     }
-   }else{
-     for(const s of sides){
-       tri([s*.084,.586,-.061],[s*.144,.53,-.094],[s*.066,.45,-.153],trim);
-       tri([s*.18,.023,.076],[s*.13,.193,.095],[s*.148,.044,.12],tint(shirt,.86))
-     }
-     for(let i=0;i<4;i++)orb(0,.18+.086*i,-.145-.024*sin(i*.53),.009,.009,.007,trim,5,3);
-   }
-   if(role==='traveller'){
-     for(const s of sides){
-       rod([.144*s,.533,.109],[.165*s,.54,-.087],.029,leather);
-       rod([.165*s,.54,-.087],[.15*s,.264,-.123],.024,leather);
-       rod([.15*s,.264,-.123],[.203*s,.117,.082],.021,leather)
-     }
-     box(0,.298,.205,.352,.42,.212,'325461');box(0,.203,.313,.29,.164,.09,'b57443')
-   }
-   bind('body');
-   // Jaw, brows, ears, lips, bridge of the nose and hair are separate facets.
-   cut([[0,.051,.059,-.061],[.041,.093,.101,-.024],[.124,.119,.124,-.005],
-        [.215,.116,.12],[.267,.078,.081]],skin,10);
-   for(const s of sides){
-     orb(s*.114,.117,.001,.024,.038,.024,skin,6,3);
-     rod([s*.024,.158,-.125],[s*.082,.153,-.093],.007,hair,5,.005);
-     orb(s*.049,.13,-.119,.011,.012,.008,dark,6,3);
-     tri([0,.14,-.13],[s*.022,.09,-.123],[0,.093,-.163],s===1?tint(skin,.81):tint(skin,1.04));
-     if(slim)orb(s*.127,.083,0,.014,.017,.014,'e5b462',5,3)
-   }
-   rod([-.028,.057,-.124],[.031,.06,-.124],.005,slim?'a34d48':'914c43',5);
-   cut([[.071,.096,.058,.065],[.171,.132,.103,.041],[.23,.118,.107,.02],[.268,.086,.088]],hair,10);
-   cut([[.185,.122,.126],[.236,.133,.137,-.014],[.287,.09,.103,-.012,-.014],
-        [.301,.042,.048,-.023,-.026]],hair,10);
-   if(style==='cap'){
-     cut([[.179,.141,.147],[.245,.131,.14],[.304,.081,.085]],trim,10);
-     orb(0,.184,-.145,.139,.016,.104,trim,8,3)
-   }else if(style==='bun'){
-     orb(0,.227,.129,.091,.097,.089,hair,8,5);
-     orb(-.073,.225,-.078,.072,.057,.068,hair,7,4)
-   }else if(style==='bob'){
-     for(const s of sides)orb(s*.106,.128,.03,.052,.156,.106,hair,7,5);
-     orb(0,.115,.084,.144,.153,.073,hair,7,5)
-   }else if(style==='braid'){
-     for(let i=0;i<6;i++)orb(.016*sin(i*3),.198-i*.062,.152+i*.012,.054-i*.004,.059,.052-i*.003,i===5?trim:hair,6,4);
-     orb(.046,.23,-.1,.088,.056,.064,hair,8,4)
-   }else{
-     orb(-.052,.244,-.084,.087,.054,.073,hair,7,4);
-     if(style==='silver'){
-       rod([-.041,.081,-.119],[.041,.081,-.119],.013,hair,6);
-       for(const s of sides){
-         for(let j=0;j<8;j++){
-           const q=i=>[s*(.057+.043*cos(i*PI/4)),.123+.032*sin(i*PI/4),-.135+.012*cos(i*PI/4)];
-           rod(q(j),q(j+1),.0045,ink,4,.0045,false)
-         }
-         rod([.104*s,.124,-.117],[.119*s,.126,0],.0045,ink,4)
-       }
-       rod([-.014,.122,-.146],[.014,.122,-.146],.005,ink,4)
-     }
-   }
-   bind('head');
-   for(const s of sides){
-     cut([[-.493,.068,.065],[-.44,.081,.083],[-.19,.096,.112],[.006,.109,.124],[.049,.088,.089]],trousers,7);
-     bind('thigh'+s);
-     cut([[-.407,.066,.063],[-.226,.072,.081,.013],[-.115,.079,.085],[.031,.078,.08]],trousers,7);
-     cyl(0,-.403,0,.061,.081,trim,7);
-     bind('calf'+s);
-     cut([[-.091,.076,.148,-.058],[-.059,.077,.151,-.058]],rubber,8);
-     cut([[-.059,.077,.151,-.058],[-.019,.075,.148,-.06],[.039,.056,.078]],slim?linen:leather,8);
-     bind('foot'+s);
-     orb(0,0,0,.086,.078,.086,shirt,7,4);
-     cyl(0,-.099,0,.079,.214,shirt,7,.091);cyl(0,-.202,0,.082,.034,trim,7);
-     cyl(0,-.264,0,.052,.127,skin,7,.064);
-     orb(0,-.313,0,.052,.054,.052,skin,6,4);
-     bind('arm'+s);
-     cut([[-.375,.026,.031,-.006],[-.326,.042,.049],[-.261,.034,.036],[-.105,.054,.054],[.017,.05,.051]],skin,7);
-     rod([-.021*s,-.283,-.027],[-.023*s,-.337,-.057],.016,skin,5,.012);
-     bind('wrist'+s)
-   }
+   const look=outfits[p.role==='friend'?p.partner>0?'friendA':'friendB':p.role];
+   p.spec={...plainHero,carry:2,skin:all.length%4,...look};
+   p.shoulder=shouldersOf(p.spec);if(unhurried)waiting.push(p);else clothe(p);
    props(p,bind);
    if(softShadows&&!p.seat){
      for(let i=0;i<12;i++){
@@ -320,7 +258,7 @@ const residents=(()=>{
      const y=.092+.066*pivot+g*(.104*sin(PI*u)+max(.092*sin(roll),-.204*sin(roll)));
      const z=p.seat?-.518+s*.045:(f-.5*contact-smooth(u))*stride*g+s*.068*(1-g);
      const foot=[s*(p.seat?.149:.132)-s*.032*g,y,z];
-     const x=s*.105+sway,hz=-s*.012*step;
+     const x=s*.1+sway,hz=-s*.012*step;
      if(!p.seat)hip=min(hip,y+sqrt(max(0,.891**2-(foot[0]-x)**2-(z-hz)**2)));
      feet.push({s,foot,x,hz,roll})
    }
@@ -380,13 +318,24 @@ const residents=(()=>{
    }
    const torso=local(sway,h,0,pitch,twist,.014*breath-.031*sin(phase)*g);
    part('body',torso);
-   part('head',combined(torso,local(0,.623,-.024,look-.77*pitch,glance,.012*breath)));
+   part('head',combined(torso,local(0,tailor.size.head,-.012,look-.77*pitch,glance,.012*breath)));
    for(const s of sides){
-     const shoulder=transform(torso,[s*p.shoulder,.485,.006]);
+     const shoulder=transform(torso,[s*p.shoulder,tailor.size.shoulder,.004]);
      const hand=grip[s]||[s*(.291+.014*breath)+sway,h-.135+.066*g,.274*s*step-.075];
      const elbow=bend(shoulder,hand,[s*.53,-.98,.87],.315,.331);
      part('arm'+s,bone(shoulder,elbow));part('wrist'+s,bone(elbow,hand))
    }
+   // The shared skeleton of the wardrobe under its own names.
+   const big=tailor.size.crown,grown=[big,0,0,0,0,big,0,0,0,0,big,0,0,0,0,1];
+   j.waist=j.hips;j.chest=j.body;j.head=combined(j.head,grown);
+   j.bag=combined(j.body,local(.075,.1,.172,-.08,.12,-.14));
+   j.tail=combined(j.head,local(0,.2,.12,.05*sin(2*phase)*g+.03*breath,0,-.3*(p.glanced||0)+.07*step));
+   p.glanced=glance;
+   for(const s of sides){
+     j['upper'+s]=j['arm'+s];j['fore'+s]=j['wrist'+s];j['shoe'+s]=j['foot'+s];
+     j['hand'+s]=combined(j['wrist'+s],local(0,-tailor.size.fore,0,-.06))
+   }
+   if(p.figure)p.figure.look[2]=1-.95*max(0,1-abs((t%4.13)-2.4)/.094);
  }
  // The lead and fishing line are the only pieces whose length varies.
  function span(a,b){
@@ -438,5 +387,5 @@ const residents=(()=>{
      if(p.active)pose(p)
    }
  }
- return {build,all,advance,prepare,pass,route}
+ return {build,all,advance,prepare,pass,route,clotheNext,waiting}
 })();

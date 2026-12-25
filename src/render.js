@@ -413,6 +413,7 @@ function* sendToGPU(){
  if(soft){partition();resize();return}
  gl.disable(gl.DITHER);
  for(const b of dynamicBatches){
+  if(b.figure){uploadFigure(b);continue}
   bounds(b);const a=b.data;upload(b,pack(i=>({a,j:i*18}),0,a.length/18));b.data=null
  }
  const cells=[];
@@ -464,7 +465,9 @@ function castShadows(time){
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,shade.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,shade.liveFbo);
  gl.blitFramebuffer(0,0,shade.size,shade.size,0,0,shade.size,shade.size,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
  gl.bindFramebuffer(fb,shade.liveFbo);gl.viewport(0,0,shade.size,shade.size);sunFrame(shadow,shade.now);
- for(const b of dynamicBatches)if(!walker.parts.includes(b)&&(!b.owner||b.owner.active))batch(b,shadow)
+ for(const b of dynamicBatches)if(!b.figure&&(!b.owner||b.owner.active))batch(b,shadow);
+ const cast=figurePrograms().cast;gl.useProgram(cast.p);sunFrame(cast,shade.now);
+ for(const b of dynamicBatches)if(b.figure&&b.owner&&b.owner.active)drawFigure(b,cast,false)
 }
 // Does the open lane between the camera and the hero touch this cell?
 function crossesView(b,centre,eye){
@@ -485,10 +488,10 @@ function render(time){
  const center=mul(player.n,R+1.02+player.floor+player.jump);
  const light=shade.now,actorWindow=[dot(center,light.lx)/60,dot(center,light.ly)/60,37.5];
  if(walk>.55){
-   gl.useProgram(shadow.p);sunFrame(shadow,light);gl.uniform3fv(shadow.shadowFrame,actorWindow);
+   const cast=figurePrograms().cast;gl.useProgram(cast.p);sunFrame(cast,light);gl.uniform3fv(cast.shadowFrame,actorWindow);
    gl.bindFramebuffer(fb,walkerFbo);gl.viewport(0,0,walkerRes,walkerRes);
    gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
-   for(const b of walker.parts)batch(b,shadow)
+   for(const b of walker.parts)drawFigure(b,cast,false)
  }
  gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,W,H);
  gl.bindFramebuffer(fb,multiFbo||mainFbo);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -507,15 +510,20 @@ function render(time){
  seen.sort((a,b)=>a.away-b.away);
  let p=start(painter(true,quality.rich));
  for(const b of seen)if(b.open)batch(b,p,I,drawCount(b));
- p=start(painter(false,quality.rich));const passing=[];
+ p=start(painter(false,quality.rich));const passing=[],people=[];
  for(const b of dynamicBatches){
    if(b.owner&&!b.owner.shown)continue;
+   if(b.figure){people.push(b);continue}
    const m=b.pose();if(!inFrame(b,m))continue;
    // A passer-by right behind the hero must not fill the picture.
    if(b.owner&&walk>.7&&len(sub(transform(m,b.mid),eye))<4)passing.push([b,m]);else batch(b,p,m)
  }
  for(const b of seen)if(!b.open){const n=drawCount(b);if(n)batch(b,p,I,n)}
  if(passing.length){p=start(painter(true,quality.rich));for(const [b,m] of passing)batch(b,p,m)}
+ // The globe is seen from too far away for a hero who stands on it.
+ const close=b=>b.owner&&walk>.7&&len(sub(b.joints().chest.slice(12,15),eye))<4,kit=figurePrograms();
+ if(people.some(b=>!close(b))){p=start(kit.plain);for(const b of people)if(!close(b))drawFigure(b,p)}
+ if(people.some(close)){p=start(kit.cut);for(const b of people)if(close(b))drawFigure(b,p)}
  if(multiFbo){
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,multiFbo);
    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mainFbo);

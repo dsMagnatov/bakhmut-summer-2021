@@ -143,9 +143,10 @@ function openAlbumAgain(){dialog.close();openAlbum()}
 function openPanel(k,title,content){
  goal=null;clearInputs();$('#kicker').textContent=k;$('h2').textContent=title;$('#story').innerHTML=content;dialog.showModal()
 }
+bindCloset();
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка або клавіша G відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
 $('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p><hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;
@@ -222,7 +223,8 @@ function fit(){resize();fitSky();measureReading()}
 function go(active){
  mode=active;goal=null;swing=0;clearInputs();idle=true;toggleMenu(false);
  document.body.classList.toggle('explore',active);
- for(const s of ['#route','#ingame','#back','#reset'])$(s).hidden=!active;
+ for(const s of ['#route','#ingame','#back','#reset','#dress'])$(s).hidden=!active;
+ $('#dressFirst').disabled=active;if(!active){closet.wait=false;closeCloset()}
  $('#enter').disabled=active;
  $('#intro').inert=active;
  if(active){start=time;moveHome();paintMail();reading.entryDelay=1.75;$('#guide').style.opacity=1}
@@ -242,7 +244,9 @@ window.addEventListener('blur',clearInputs);
 board.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
  if(dialog.open)return;
+ if(closet.open){if(e.code==='Escape'||e.code==='KeyG')closeCloset();return}
  if(e.code==='Escape'&&menuOpen){toggleMenu(false);return}
+ if(mode&&e.code==='KeyG'&&!e.repeat){openCloset();return}
  if(e.code==='Escape'&&mode)go(false);
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
  if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
@@ -281,7 +285,7 @@ board.addEventListener('pointerdown',e=>{
  if(e.button!==0||dialog.open)return;
  if(menuOpen)toggleMenu(false);
  const mouse=e.pointerType==='mouse',x=e.clientX,y=e.clientY,id=e.pointerId;
- const steer=mode&&!mouse&&padZone(x,y);
+ const steer=mode&&!mouse&&!closet.open&&padZone(x,y);
  if(steer?pad:drag)return;
  if(e.cancelable)e.preventDefault();
  try{board.setPointerCapture(id)}catch{}
@@ -303,6 +307,7 @@ board.addEventListener('pointermove',e=>{
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  drag.x=e.clientX;drag.y=e.clientY;drag.d+=abs(dx)+abs(dy);
  if(!drag.mouse&&drag.d<3)return;
+ if(closet.open){closet.spin-=dx*.011;return}
  if(mode){
    const yaw=-dx*(drag.mouse?.006:.00545);
    player.forward=rot(player.forward,player.n,yaw);
@@ -314,7 +319,7 @@ board.addEventListener('pointermove',e=>{
 });
 function release(e){
  if(drag&&drag.id===e.pointerId){
-   if(mode&&cam&&blend>.96&&!drag.shared&&!pad&&drag.d<6&&e.type==='pointerup'&&
+   if(mode&&!closet.open&&cam&&blend>.96&&!drag.shared&&!pad&&drag.d<6&&e.type==='pointerup'&&
       (drag.mouse||time-drag.started<.32)){tap(e.clientX,e.clientY);follow=!drag.mouse}
    drag=null
  }
@@ -457,6 +462,7 @@ function camera(dt){
  const radius=tall?min(.415*asp,.246):min(.275*asp,.412);
  const D=sqrt(1+pow(f/(2*radius),2))*(R+6.7);
  let to=mul(p.n,R+1.075+p.floor+p.jump*.43),eye1=mul(home,D),eye2=add(to,walkDir,mode?cameraRange(to,walkDir,dt):dist);
+ let shown,upright;[to,eye2,shown,upright]=closetView(dt,to,eye2);
  const eye=lerp(eye1,eye2,w),aim=lerp(O,to,w),ez=unit(sub(aim,eye));
  const guide=unit(lerp(hr,p.n,w)),ex=unit(cross(ez,guide)),ey=cross(ex,ez);
  // Use the local east and north of the town, independent of camera yaw.
@@ -469,7 +475,9 @@ function camera(dt){
  const near=1-smooth((arm-2.42)/2.52);
  const g=1/Math.tan((tall?1.078+.312*near:.95+.298*near)*.5);
  let focal=f+(g-f)*w;
- cam={eye,ex,ey,ez,lens:[focal/asp,focal,(tall?0:.401)*(1-w),(tall?-.13:-.018)*(1-w)-(tall?.218:.346)*w*smooth((arm-2.35)/2.42)],walk:w,sun}
+ // In the wardrobe the hero stands above the sheet or beside the panel.
+ const low=(tall?-.13:-.018)*(1-w)-(tall?.218:.346)*w*smooth((arm-2.35)/2.42);
+ cam={eye,ex,ey,ez,lens:[focal/asp,focal,(tall?0:.401)*(1-w)-(upright?0:.3)*shown,low+((upright?.46:0)-low)*shown],walk:w,sun}
 }
 let last=0,skyTime=-1,drawnAt=-100,beat=17,skyTier=-1;
 function loop(t){
@@ -483,6 +491,7 @@ function loop(t){
  const dt=clamp(raw,0,.066);
  if(dialog.open||document.hidden)return;
  time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);
+ residents.clotheNext();
  if(skyTier!==tier){skyTier=tier;fitSky()}
  if(time-skyTime>.08){drawSky();soundscape();skyTime=time}
 }
@@ -505,16 +514,16 @@ function* building(){
  let n=0;for(const _ of sendToGPU())if(++n%24===0)yield .7+.29*min(1,n/950)
 }
 function ready(){
- document.body.classList.remove('building');$('#enter').disabled=false;
+ document.body.classList.remove('building');$('#enter').disabled=$('#dressFirst').disabled=false;
  paintMail();fit();requestAnimationFrame(loop)
 }
 function boot(){
  const saved=(()=>{try{return localStorage.getItem('bakhmut-quality')}catch{return null}})();
  if(saved!==null&&saved!==undefined&&levels[+saved]){tier=+saved;quality=levels[tier]}
  else if(phone){tier=navigator.deviceMemory<=3?3:navigator.hardwareConcurrency<=4?2:1;quality=levels[tier]}
- const work=building();
+ recallHero();const work=building();
  if(window.buildAtOnce){for(const _ of work);ready();return}
- document.body.classList.add('building');$('#enter').disabled=true;
+ unhurried=!soft;document.body.classList.add('building');$('#enter').disabled=$('#dressFirst').disabled=true;
  const slice=()=>{
   const from=performance.now();let step;
   do step=work.next();while(!step.done&&performance.now()-from<28);

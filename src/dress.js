@@ -1,0 +1,347 @@
+// People have their own pair of shaders. The skin follows up to four bones at
+// each point, and the drawing on it (eyes, seams, stripes, embroidery, straps)
+// is computed for every pixel in the pose of the pattern, so it stays sharp.
+const bonesOf=tailor.names.length;
+// Where the scissors go. A garment or a head of hair is a closed volume, and
+// everything outside these lines is left out, so hems, collars, fringes and
+// cuffs are exact at any distance. Written once for the shader and the canvas.
+// p is a point of the pattern, q the same point seen from the head.
+const scissors=`
+float saw(float v){return abs(fract(v)-.5)*2.;}
+float front(float v){return .02+.056*smoothstep(.06,.44,v);}
+float outside(float m,float x,float y,float z,float qx,float qy,float qz,float kind,float hem,float shoulder,float hair,float hat,float legs,float sleeves,float side){
+ float u=abs(x);
+ float v=y-1.015;
+ float open=0.;
+ if(kind==3.||kind==6.)open=1.;
+ if(m==2.||m==3.||m==4.){
+  float neck=1.-sqrt(x*x/.0056+(v-.507)*(v-.507)/.0036+(z+.02)*(z+.02)/.0056);
+  if(m==3.){
+   if(kind==4.||qy>.1)return -1.;
+   float low=z<0.?.335+(u>.085?(u-.085)*1.9:(.085-u)*1.5):.43;
+   return max(max(neck*.07,low-v),z<0.?front(v)+.003-u:-1.);
+  }
+  float cut=max(neck*.07,(m==4.?-.07:hem)-v);
+  if(m==2.){
+   float along=(u-shoulder)*${sin(tailor.size.spread).toFixed(5)}+(1.439-y)*${cos(tailor.size.spread).toFixed(5)};
+   if(sleeves<.5&&u>shoulder-.012+.2*max(0.,1.4-y)&&(y>1.355||u>side))cut=max(cut,along-.2);
+   if(open>.5&&z<.03)cut=max(cut,front(v)-u);
+  }
+  return cut;
+ }
+ if(m==5.){
+  if(legs==2.)return .57+.02*x-y;
+  if(legs==3.)return .565-y;
+  return legs==1.?.115-y:.14-y;
+ }
+ if(m==8.)return hat==1.&&qz>-.12?.17-qy:-1.;
+ if(m==1.){
+  if(hair<0.)return -1.;
+  float w=abs(qx);
+  float cut=hat==1.||hat==2.||hat==3.?qy-.205:-1.;
+  // A window for the face, negative inside, and the line of the nape.
+  float face=1.;
+  float nape=.03;
+  if(hair==0.){face=min(max(qz+.005,qy-.215+.014*saw(qx*21.)-.12*qx),max(qz-.022,qy-.112+.35*qz));nape=.035+.1*qz;}
+  if(hair==1.)face=max(max(qz+.03,qy-.17-.024*saw(qx*13.+.2)+.12*qx),w-.102+.014*saw(qy*17.));
+  if(hair==2.){face=max(max(qz+.03,qy-.2-.012*saw(qx*17.)),w-.104);nape=.05;}
+  if(hair==3.){face=min(max(qz+.06-.3*(qy-.18),qy-.232+1.5*qx*qx),max(qz-.02,qy-.13+.3*qz));nape=.055;}
+  if(hair==4.){face=max(max(qz+.028,qy-.176+.004*saw(qx*26.)),w-.098);nape=-.03;}
+  if(hair==5.){face=max(max(qz+.018,qy-.24+1.35*abs(qx-.02)),w-.104);nape=-1.;}
+  if(hair>5.){face=min(max(qz+.05-.6*(qy-.14),qy-.226+1.9*qx*qx),max(qy-.085,qz-.045));nape=qz>.1?-1.:.045;}
+  float gone=max(-face,nape-qy);
+  return max(cut,gone);
+ }
+ return -1.;
+}`;
+const outside=Function('saw','smoothstep','abs','max','min','sqrt','fract','sin',scissors.replace(/float (\w+)\(([^)]*)\)\{/g,(_,n,a)=>'function '+n+'('+a.replace(/float /g,'')+'){').replace(/float (\w+)=/g,'let $1=')+'\nreturn outside')(null,(a,b,x)=>{const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)},abs,max,min,sqrt,x=>x-floor(x),sin);
+const gone=(L,h,m,x,y,z)=>outside(m,x,y,z,x-h[12],y-h[13],z-h[14],L[0],L[14],L[7],L[12],L[13],L[1],L[10],L[15])>0;
+const figureVS=`#version 300 es
+layout(location=0) in vec3 corner;
+layout(location=1) in vec4 side;
+layout(location=2) in uvec4 bone;
+layout(location=3) in vec4 share;
+layout(location=4) in float cloth;
+uniform vec4 pose[${bonesOf*3}];
+uniform vec3 eye,ex,ey,ez,lx,ly,lz,shadowFrame;
+uniform vec4 lens;
+uniform float clipping;
+out vec3 world,normal,rest,cut,lightP;
+flat out float mat;
+void main(){
+ vec4 a=vec4(0),b=vec4(0),c=vec4(0);
+ for(int i=0;i<4;i++){int k=int(bone[i])*3;a+=pose[k]*share[i];b+=pose[k+1]*share[i];c+=pose[k+2]*share[i];}
+ vec4 p=vec4(corner,1.);world=vec3(dot(a,p),dot(b,p),dot(c,p));
+ cut=side.xyz;normal=vec3(dot(a.xyz,side.xyz),dot(b.xyz,side.xyz),dot(c.xyz,side.xyz));
+ rest=corner;mat=cloth;
+ vec3 q=world+normalize(normal)*.012;
+ lightP=vec3(dot(q,lx),dot(q,ly),-dot(q,lz))/60.;
+ lightP.xy=(lightP.xy-shadowFrame.xy)*shadowFrame.z;
+ vec3 v=world-eye;float d=dot(v,ez);
+ gl_Position=vec4(vec2(dot(v,ex),dot(v,ey))*lens.xy+lens.zw*d,(1.+.002*clipping)*d-(2.+.002*clipping)*clipping,d);
+}`;
+const figureCast=`#version 300 es
+layout(location=0) in vec3 corner;
+layout(location=2) in uvec4 bone;
+layout(location=3) in vec4 share;
+layout(location=4) in float cloth;
+out vec3 rest;flat out float mat;
+uniform vec4 pose[${bonesOf*3}];
+uniform vec3 lx,ly,lz,shadowFrame;
+void main(){
+ rest=corner;mat=cloth;
+ vec4 a=vec4(0),b=vec4(0),c=vec4(0);
+ for(int i=0;i<4;i++){int k=int(bone[i])*3;a+=pose[k]*share[i];b+=pose[k+1]*share[i];c+=pose[k+2]*share[i];}
+ vec4 q=vec4(corner,1.);vec3 world=vec3(dot(a,q),dot(b,q),dot(c,q));
+ vec3 p=vec3(dot(world,lx),dot(world,ly),-dot(world,lz))/60.;
+ p.xy=(p.xy-shadowFrame.xy)*shadowFrame.z;
+ gl_Position=vec4(p,1.);
+}`;
+const figureFS=cut=>`#version 300 es
+precision highp float;
+#define CUT ${cut?1:0}
+in vec3 world,normal,rest,cut,lightP;
+flat in float mat;
+uniform highp sampler2DShadow shadowMap,walkerMap;
+uniform vec3 shadowFrame,walkerFrame,lz,eye,player,head,gaze;
+uniform vec3 dye[16];
+uniform float look[16];
+uniform float walk,t,isHero;
+layout(location=0) out vec4 c;
+layout(location=1) out vec4 facet;
+// look: 0 upper pattern, 1 lower garment, 2 lids, 3 smile, 4 beard, 5 face,
+// 6 bag, 7 shoulder, 8 ankle of the shoe, 9 glance, 10 long sleeves, 11 brows
+${scissors}
+float on(float d){float w=max(fwidth(d),.0004);return smoothstep(w,-w,d);}
+float stroke(vec2 p,vec2 a,vec2 b,float w){vec2 v=b-a,q=p-a;return length(q-v*clamp(dot(q,v)/dot(v,v),0.,1.))-w;}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+void main(){
+ vec3 q=rest-head;
+ if(outside(floor(mat+.5),rest.x,rest.y,rest.z,q.x,q.y,q.z,look[0],look[14],look[7],look[12],look[13],look[1],look[10],look[15])>0.)discard;
+ vec3 n=normalize(normal),u=normalize(world);
+ float d=distance(world,eye),within=dot(n,eye-world)<0.?1.:0.;
+#if CUT
+ vec3 ray=eye-player;
+ float f=dot(world-player,ray)/dot(ray,ray),axis=length(world-player-ray*f);
+ if(walk>.7&&length(world-player)>1.1&&f>.19&&(axis<1.04*max(.01,1.-f)+.17||d<1.14))discard;
+#endif
+ int m=int(mat+.5);
+ vec3 col=dye[m],id=vec3(m&1,(m>>1)&1,(m>>2)&1);
+ float ink=1.,x=rest.x,y=rest.y,z=rest.z,ax=abs(x);
+ float fx=abs(q.x);
+ bool front=cut.z<-.05;
+ if(m==0){
+  bool face=q.y>-.03;
+  if(face){
+   ink=0.;
+   vec3 rose=mix(dye[0],vec3(.86,.36,.33),.32);
+   if(look[5]>1.5)col=mix(col,rose,on(length((vec2(fx,q.y)-vec2(.066,.084))/vec2(1.25,.8))-.017)*step(q.z,-.05));
+   if(look[5]>.5&&look[5]<1.5&&q.z<-.06&&q.y<.115&&q.y>.066){vec2 g=floor(vec2(q.x,q.y)*92.),o=fract(vec2(q.x,q.y)*92.)-.5;if(hash(g)>.62&&fx<.085)col=mix(col,dye[0]*vec3(.8,.62,.52),on((length(o)-.23)/92.));}
+   if(look[4]>.5&&look[4]<1.5){float edge=q.y-.052-.62*max(0.,fx-.03);float lip=length(vec2(q.x/.03,(q.y-.05)/.014))-1.;if(q.z<.03)col=mix(col,mix(dye[0],dye[1],.34),on(edge)*(1.-on(lip*.012)));}
+   if(q.z<-.03&&front){
+    float side=sign(q.x)*look[9];vec2 e=vec2(fx-.0485+side*.0,q.y-.122);
+    float open=look[2];
+    vec2 iris=e-vec2(sign(q.x)*look[9]*.006,0.);
+    // A dark almond under a heavy upper lid, one spark of light.
+    float shape=max(length(vec2(iris.x/.0142,iris.y/(.0215*open+.0008)))-1.,(e.y-.0165*open-.12*e.x)/.02);
+    vec3 pupil=mix(dye[9],vec3(.05,.045,.06),on(length(iris-vec2(0.,-.001))-.0085));
+    col=mix(col,pupil,on(shape*.0135));
+    col=mix(col,vec3(.98),on(length(iris-vec2(-sign(q.x)*.0045,.0065*open))-.0031)*step(.5,open));
+    vec3 line=mix(dye[1]*.6,vec3(.13,.09,.1),.6);
+    float lid=.0172*open+.004-14.*(e.x-.002)*(e.x-.002);
+    col=mix(col,line,on(max(abs(e.y-lid)-.0021-.05*max(0.,e.x),abs(e.x-.001)-.0205)));
+    vec2 b=e-vec2(.002,.045+look[11]);
+    col=mix(col,mix(dye[1]*.8,vec3(.12,.1,.1),.25),on(max(abs(b.y+7.*b.x*b.x-.12*b.x)-.0036+.07*max(0.,b.x),abs(b.x)-.023)));
+    vec3 soft=dye[0]*vec3(.7,.5,.45);
+    col=mix(col,soft,on(stroke(q.xy,vec2(.010,.083),vec2(-.004,.0795),.0014)));
+    float smile=.0455+look[3]*(q.x*q.x*14.-.004);
+    col=mix(col,vec3(.42,.17,.16),on(max(abs(q.y-smile)-.0019,fx-.0235)));
+    col=mix(col,soft,on(stroke(q.xy,vec2(-.008,.0345),vec2(.008,.0345),.0012))*.6);
+   }
+  }else if(look[1]>1.5&&y<look[8]+.13)col=mix(col,dye[13],on(y-look[8]-.105));
+ }
+ bool upper=(m==2||m==3||m==4)&&q.y<.1;
+ if(upper){
+  // Along the sleeve from the shoulder, or up the body.
+  vec2 arm=vec2(${sin(tailor.size.spread).toFixed(5)},-${cos(tailor.size.spread).toFixed(5)}),r=vec2(ax,y)-vec2(look[7],1.439);
+  float along=dot(r,arm);bool sleeve=ax>look[7]-.012+.2*max(0.,1.4-y)&&(y>1.355||ax>look[15])&&along>-.03;
+  float s=sleeve?along:y,cuff=look[10]>.5?.5:.2;
+  if(m==2){
+   if(look[0]>.5&&look[0]<1.5)col=mix(col,dye[3],on(abs(fract(s*17.)-.5)/17.-.0125));
+   if(look[0]>1.5&&look[0]<2.5&&front&&!sleeve){
+    // The sunflower of the fields around the town.
+    vec2 g=vec2(x,y-1.235);float a=atan(g.y,g.x),l=length(g);
+    float petal=l-.046-.012*abs(cos(a*6.));
+    col=mix(col,dye[3],on(petal));col=mix(col,dye[3]*vec3(.8,.62,.4),on(abs(petal+.012)-.0016)*on(petal));
+    col=mix(col,vec3(.29,.18,.13),on(l-.0225));
+   }
+   if(look[0]>2.5&&look[0]<3.5||look[0]>5.5){
+    // Placket, chest pocket and the turned-up cuff of a shirt.
+    if(look[0]>5.5){float w=.036;vec2 g=abs(fract(vec2(atan(x,-z+.02)*.13,s)/w)-.5);vec3 k=dye[3];col=mix(col,mix(col,k,.62),on((.5-g.x-.17)*w));col=mix(col,mix(col,k,.62),on((.5-g.y-.17)*w));}
+    if(front&&!sleeve){float p=max(abs(x-.098)-.03,abs(y-1.305)-.036);col=mix(col,col*.72,on(abs(p)-.0016));}
+    col=mix(col,col*1.13,on(cuff-.036-along)*float(sleeve));
+    col=mix(col,col*.72,on(abs(along-cuff+.036)-.0014)*float(sleeve));
+   }
+   if(look[0]>3.5&&look[0]<4.5){
+    if(front&&!sleeve){float p=max(ax-.05-.3*max(0.,1.1-y)-.35*(1.13-y)*step(1.0,y),abs(y-1.06)-.07);col=mix(col,col*.74,on(abs(p)-.002));
+     col=mix(col,dye[3],on(max(abs(ax-.03+.06*(1.4-y))-.0042,abs(y-1.355)-.065)));}
+    col=mix(col,col*.84,on(.035-abs(along-.5)));
+   }
+   if(look[0]>4.5&&look[0]<5.5){
+    // Cross-stitch: diamonds and small crosses on a grid of threads.
+    float band=9.,v=0.;vec2 g;
+    if(front&&!sleeve&&y>1.08){band=ax-.047;g=vec2(x,y);}
+    else if(sleeve){float a=(z)*1.;band=min(abs(along-.045)-.03,abs(along-.47)-.03);g=vec2(a,along-.045);}
+    vec2 h=floor(g/.0052),w=abs(mod(h,vec2(12.))-6.);v=w.x+w.y;
+    bool red=v==6.||v==2.||v==0.,black=v==4.&&mod(h.x+h.y,2.)==0.||v>10.5;
+    if(band<0.&&(red||black))col=red?vec3(.76,.16,.17):vec3(.15,.13,.16);
+    col=mix(col,vec3(.76,.16,.17),on(abs(band)-.0022));
+   }
+   if(look[0]<2.5)col=mix(col,col*.86,on(abs(along-.186)-.0014)*float(sleeve));
+  }
+  if(m==4&&front)col=mix(col,col*.86,0.);
+  // A strap is painted on whatever is worn under it.
+  if(look[6]<.5){float k=dot(vec3(x+.092,y-1.5,0.),vec3(.8,.6,0.));if(!sleeve){float w=abs(k)-.0195;col=mix(col,dye[14],on(w));if(w<0.)id=vec3(1,0,1);if(front)col=mix(col,vec3(.93,.72,.36),on(max(abs(k)-.026,abs(dot(vec2(x+.092,y-1.5),vec2(.6,-.8))-.17)-.02))*(1.-on(max(abs(k)-.016,abs(dot(vec2(x+.092,y-1.5),vec2(.6,-.8))-.17)-.011))));}}
+  else if(look[6]<1.5){float w=abs(ax-.088-.05*max(0.,1.4-y))-.0185;if(y>1.17||z>0.){col=mix(col,dye[14],on(w)*(z<.07?1.:0.));if(w<0.&&z<.07)id=vec3(1,0,1);}}
+ }
+ if(m==5){
+  if(look[1]<1.5){float leg=ax-.098;
+   col=mix(col,col*.78,on(max(abs(leg-.082-.2*max(0.,y-.55)*0.)-.0014,0.))*0.);
+   if(front){col=mix(col,col*.74,on(max(ax-.0016,abs(y-.955)-.055)));float p=length(vec2(ax-.165,y-1.03)/vec2(1.,1.25))-.075;col=mix(col,col*.74,on(max(abs(p)-.0015,y-1.03)));}
+   else if(z>.03){float p=max(abs(ax-.074)-.04,abs(y-.9)-.045);col=mix(col,col*.74,on(abs(p)-.0016));}
+   if(look[1]<.5){float k=y-.2;col=mix(col,mix(col,vec3(.72,.82,.88),.42),on(k));col=mix(col,col*.72,on(abs(k)-.0014));}
+  }else if(look[1]<2.5){col=mix(col,col*.78,on(abs(y-.59)-.0015));if(front)col=mix(col,col*.74,on(max(ax-.0016,abs(y-.955)-.055)));}
+  else {col=mix(col,dye[3],on(abs(y-.59)-.007));}
+ }
+ if(m==6){
+  float sole=y-.0365;col=mix(col,dye[12],on(sole));if(sole<0.)id=vec3(0,1,1);
+  if(cut.z<.2&&z<-.03&&z>-.12&&y>.075){float k=abs(fract((z+.004)*42.)-.5)/42.;col=mix(col,dye[12],on(max(k-.0036,abs(abs(x)-.1-.0)-.021)));}
+  col=mix(col,dye[15],on(max(abs(y-.082)-.011,abs(z-.02)-.026))*step(.5,abs(cut.x)));
+ }
+ if(m==7&&look[6]<.5){
+  // The satchel: a flap with two straps and a small flag.
+  vec3 k=rest-dye[10];vec2 g=vec2(dot(k,vec3(.983,-.139,-.12)),dot(k,vec3(.139,.99,.0)));
+  if(cut.z>.35){
+   col=mix(col,col*.72,on(abs(g.y+.052)-.0022));
+   float strap=max(abs(abs(g.x)-.105)-.013,abs(g.y+.05)-.036);col=mix(col,vec3(.29,.21,.2),on(strap));col=mix(col,vec3(.95,.76,.36),on(max(abs(abs(g.x)-.105)-.017,abs(g.y+.052)-.012)));
+   float flag=max(abs(g.x)-.047,abs(g.y-.002)-.029);col=mix(col,mix(vec3(1.,.8,.2),vec3(.16,.47,.76),step(.002,g.y)),on(flag));
+  }
+ }
+ if(m==7&&look[6]>.5&&look[6]<1.5&&cut.z>.3){vec2 g=vec2(x,y-1.15);col=mix(col,col*.72,on(abs(max(abs(g.x)-.085,abs(g.y)-.058))-.002));col=mix(col,vec3(.95,.76,.36),on(max(abs(g.x)-.008,abs(g.y-.045)-.014)));}
+ // The lining shows through a neckline or a sleeve.
+ if(within>.5&&m!=0){col*=.62;n=-n;}
+ // Light in two flat tones. A face is lit as a whole, not nose by nose.
+ vec3 facing=n;if(m==0&&q.y>-.03||m==1)facing=normalize(n+gaze*.55+u*.25);
+ float nl=dot(facing,lz);
+ vec3 uv=lightP*.5+.5;
+ float shade=texture(shadowMap,vec3(uv.xy,uv.z-.0011));
+ if(walk>.55&&length(world-player)<5.){
+  vec2 k=(lightP.xy/shadowFrame.z+shadowFrame.xy-walkerFrame.xy)*walkerFrame.z;
+  if(max(abs(k.x),abs(k.y))<.998)shade=min(shade,texture(walkerMap,vec3(k*.5+.5,uv.z-mix(.0004,.00062,isHero))));
+ }
+ float sun=smoothstep(.0,.06,nl)*smoothstep(.2,.8,shade);
+ float ambient=clamp(.62+.38*dot(n,u),.1,1.);
+ vec3 lit=col*vec3(1.027,1.024,.976)+vec3(.013,.018,.013);
+ vec3 dim=col*vec3(.70,.72,.775)+vec3(.03,.035,.043)*ambient;
+ if(m==0)dim=col*vec3(.78,.70,.72)+vec3(.02,.02,.03);
+ vec3 v=mix(dim,lit,sun);
+ float sat=smoothstep(.26,.64,max(col.r,max(col.b,col.g))-min(col.r,min(col.b,col.g)));
+ v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.12-.08*sat);
+ v=mix(v,vec3(.58,.77,.74),.39*walk*smoothstep(16.,48.,d));
+ c=vec4(v,(228.+27.*.94)/255.);
+ facet=vec4(id,ink);
+}`;
+const figureHole=`#version 300 es
+precision highp float;
+in vec3 rest;flat in float mat;
+uniform vec3 head;uniform float look[16];
+${scissors}
+void main(){
+ vec3 q=rest-head;
+ if(outside(floor(mat+.5),rest.x,rest.y,rest.z,q.x,q.y,q.z,look[0],look[14],look[7],look[12],look[13],look[1],look[10],look[15])>0.)discard;
+}`;
+let figureKit=null;
+function figurePrograms(){return figureKit||(figureKit={plain:program(figureVS,figureFS(false)),cut:program(figureVS,figureFS(true)),cast:program(figureCast,figureHole)})}
+function shares(w,i){const b=[0,1,2,3].map(k=>Math.round(w[i+k]*255));b[0]=255-b[1]-b[2]-b[3];return b}
+function uploadFigure(b){
+ const {p,n,m,b:bones,w,i}=b.figure,count=p.length/3,data=new ArrayBuffer(count*28),F=new Float32Array(data),I8=new Int8Array(data),U8=new Uint8Array(data);
+ for(let v=0;v<count;v++){
+  for(let k=0;k<3;k++){F[v*7+k]=p[v*3+k];I8[v*28+12+k]=Math.round(n[v*3+k]*127)}
+  // The shares must add up exactly: the town is forty metres from its origin,
+  // so one lost step in 255 would sink a point by a hand's breadth.
+  U8.set(bones.slice(v*4,v*4+4),v*28+16);U8.set(shares(w,v*4),v*28+20);
+  U8[v*28+24]=m[v]
+ }
+ if(!b.vao){b.vao=gl.createVertexArray();b.store=[gl.createBuffer(),gl.createBuffer()]}
+ gl.bindVertexArray(b.vao);
+ gl.bindBuffer(gl.ARRAY_BUFFER,b.store[0]);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.store[1]);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,count>65535?new Uint32Array(i):new Uint16Array(i),gl.STATIC_DRAW);
+ b.type=count>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=i.length;
+ for(const k of [0,1,2,3,4])gl.enableVertexAttribArray(k);
+ gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,28,12);
+ gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,28,16);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,28,20);
+ gl.vertexAttribPointer(4,1,gl.UNSIGNED_BYTE,false,28,24);gl.bindVertexArray(null);b.stale=false
+}
+// Three rows of a matrix for every bone, from the pattern to the street.
+function bonesInto(b){
+ const {figure}=b,j=b.joints(),out=b.bones||(b.bones=new Float32Array(bonesOf*12));
+ for(let k=0;k<bonesOf;k++){
+  const m=combined(j[tailor.names[k]],figure.back[k]);
+  for(let r=0;r<3;r++){out[k*12+r*4]=m[r];out[k*12+r*4+1]=m[4+r];out[k*12+r*4+2]=m[8+r];out[k*12+r*4+3]=m[12+r]}
+ }
+ return out
+}
+function drawFigure(b,p,plain=true){
+ if(b.stale||!b.vao)uploadFigure(b);
+ gl.uniform4fv(p['pose[0]'],b.moved===time?b.bones:(b.moved=time,bonesInto(b)));
+ const h=b.figure.joints.head;gl.uniform3f(p.head,h[12],h[13],h[14]);gl.uniform1fv(p['look[0]'],b.figure.look);
+ if(plain){
+  const g=b.joints().head,f=unit([g[8],g[9],g[10]]);gl.uniform3f(p.gaze,-f[0],-f[1],-f[2]);
+  gl.uniform3fv(p['dye[0]'],b.figure.dye);gl.uniform1f(p.isHero,+!b.owner)
+ }
+ gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.n,b.type,0)
+}
+
+// A person among the moving things. The canvas renderer has no shaders, so
+// there the skin is bent here and the colours are taken once for each facet.
+const softened=()=>typeof soft!=='undefined'&&!!soft;
+function person(figure,joints,owner=null){
+ return {figure,joints,owner,mid:[0,1,0],lo:[-.6,-.1,-.6],hi:[.6,2.1,.6],extent:[.6,1.1,.6],radius:1.3,horizon:9,moved:-1,stale:true,pose:()=>joints().waist?rootOf(joints().waist):I}
+}
+function rootOf(m){return m}
+function bent(b){
+ const {p,b:bones,w}=b.figure,B=bonesInto(b),n=p.length/3,out=b.points&&b.points.length===p.length?b.points:(b.points=new Float32Array(p.length));
+ for(let v=0;v<n;v++){
+  const x=p[v*3],y=p[v*3+1],z=p[v*3+2];let X=0,Y=0,Q=0;
+  for(let k=0;k<4;k++){
+   const s=w[v*4+k];if(!s)continue;const o=bones[v*4+k]*12;
+   X+=s*(B[o]*x+B[o+1]*y+B[o+2]*z+B[o+3]);Y+=s*(B[o+4]*x+B[o+5]*y+B[o+6]*z+B[o+7]);Q+=s*(B[o+8]*x+B[o+9]*y+B[o+10]*z+B[o+11])
+  }
+  out[v*3]=X;out[v*3+1]=Y;out[v*3+2]=Q
+ }
+ return out
+}
+function facetTone(figure,m,x,y,z){
+ const D=figure.dye,L=figure.look,c=k=>[D[k*3],D[k*3+1],D[k*3+2]],h=figure.joints.head,qx=x-h[12],qy=y-h[13],qz=z-h[14];
+ if(m===0&&qz<-.07&&abs(abs(qx)-.05)<.017&&abs(qy-.122)<.018)return [.12,.1,.11];
+ if(m===0&&qz<-.07&&abs(abs(qx)-.05)<.025&&abs(qy-.165)<.008)return c(1);
+ if(m===2&&L[0]===1&&(y*17)%1<.45)return c(3);
+ if(m===2&&L[0]===5&&z<0&&abs(x)<.045&&y>1.08)return (floor(y*60)+floor(x*60))%2?[.76,.16,.17]:c(2);
+ if([2,3,4].includes(m)&&qy<.1&&L[6]===0&&abs((x+.092)*.8+(y-1.5)*.6)<.022&&abs(x)<L[7])return c(14);
+ if(m===6&&y<.036)return c(12);
+ if(m===5&&L[1]===0&&y<.2)return c(5).map(v=>v*.6+.32);
+ return c(m)
+}
+function softPerson(b){
+ const f=b.figure,q=bent(b);
+ if(!b.data||b.stale){
+  const list=[];for(let t=0;t<f.i.length;t+=3){const [i,j,k]=[f.i[t],f.i[t+1],f.i[t+2]],c=[0,1,2].map(e=>(f.p[i*3+e]+f.p[j*3+e]+f.p[k*3+e])/3);if(!gone(f.look,f.joints.head,f.m[i],...c))list.push(i,j,k)}
+  b.shown=list;const n=list.length;
+  b.data=new Float32Array(n*6);b.steps=null;b.stale=false;
+  for(let t=0;t<n;t+=3){
+   const [i,j,k]=[list[t],list[t+1],list[t+2]],m=f.m[i],c=facetTone(f,m,...[0,1,2].map(e=>(f.p[i*3+e]+f.p[j*3+e]+f.p[k*3+e])/3));
+   for(let v=0;v<3;v++)for(let e=0;e<3;e++)b.data[(t+v)*6+3+e]=c[e]
+  }
+ }
+ for(let t=0,n=b.shown.length;t<n;t++){const v=b.shown[t]*3;b.data[t*6]=q[v];b.data[t*6+1]=q[v+1];b.data[t*6+2]=q[v+2]}
+}

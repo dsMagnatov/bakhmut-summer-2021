@@ -4,7 +4,7 @@ from base64 import b64encode
 base = Path(__file__).resolve().parent
 src = base / 'src'
 css = (src/'style.css').read_text(encoding='utf-8')
-app = '\n'.join((src/(name+'.js')).read_text(encoding='utf-8') for name in ['geometry','visibility','raster','render','city','hill','kit','landmarks','places','details','summer','streetscape','streets','asphalt','districts','facades','letters','vector','signs','monuments','murals','edges','people','residents','memories','discoveries','app'])
+app = '\n'.join((src/(name+'.js')).read_text(encoding='utf-8') for name in ['geometry','visibility','raster','render','city','hill','kit','landmarks','places','details','summer','streetscape','streets','asphalt','districts','facades','letters','vector','signs','monuments','murals','edges','figure','dress','people','residents','memories','discoveries','closet','app'])
 licenses = ''
 for face in ['manrope','caveat']:
     css = css.replace(face.upper(),b64encode((base/'assets'/(face+'.woff')).read_bytes()).decode())

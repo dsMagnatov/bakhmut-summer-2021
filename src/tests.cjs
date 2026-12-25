@@ -46,7 +46,7 @@ new vm.Script(script);
  assert.ok(drive(1,[14,10,8,6,5,4],60,1/30)<=1,'Display held at 30 frames');
  console.log('PASS: adaptive rendering at six screen sizes, six quality levels, MSAA compatibility and independent coverage')
 }
-const hooks={},state={};
+const hooks={},state={},store={};
 function el(s){
  if(!state[s])state[s]={style:{},click(){},getAttribute(k){return this[k]},setAttribute(k,v){this[k]=v},open:false,showModal(){this.open=true},close(){this.open=false},classList:{toggle(){},remove(){},add(){}},addEventListener:(type,cb)=>{if(s==="#view"||!hooks[type])hooks[type]=cb},setPointerCapture(){},getContext(){return {}},offsetWidth:100,offsetHeight:100};
  return state[s]
@@ -122,7 +122,7 @@ console.log('PASS:',audit.seats.length,'benches,',audit.crops,'crops,',audit.tre
  buffer=saved;
  console.log('PASS: surface-fixed pressure across three views and repeatable architectural strokes')
 }
-const batches=[...staticBatches,...dynamicBatches];
+const batches=[...staticBatches,...dynamicBatches.filter(b=>!b.figure)];
 for(const b of batches){
  assert.ok(b.data.length%18===0&&b.data.every(Number.isFinite));
  assert.ok(b.pose().every(Number.isFinite));
@@ -618,6 +618,58 @@ readingMotion.matches=false;
 go(false);tick();assert.equal(blend,0);
 assert.ok($('#recollection').hidden);assert.equal(reading.id,-1);
 console.log('PASS: mobile ticker, rotation, reduced motion and reset');assert.equal(mode,false);
+// Every garment, hairstyle and bag can be cut, is whole and has sound bones.
+{
+ let cuts=0;
+ const check=(spec,grain=2.6)=>{
+  const f=tailored(spec,grain),n=f.m.length,name=JSON.stringify(spec);cuts++;
+  assert.ok(f.i.length>9000&&f.i.length<120000&&f.i.every(v=>v<n),'Size '+f.i.length+' '+name);
+  for(const list of [f.p,f.n,f.w,f.dye,f.look])for(let i=0;i<list.length;i++)if(!Number.isFinite(list[i]))assert.fail('Not a number '+name);
+  let top=0,low=9;
+  for(let v=0;v<n;v++){
+   assert.ok(abs(f.w[v*4]+f.w[v*4+1]+f.w[v*4+2]+f.w[v*4+3]-1)<1e-5);assert.equal(shares(f.w,v*4).reduce((a,b)=>a+b),255);
+   if(!gone(f.look,f.joints.head,f.m[v],f.p[v*3],f.p[v*3+1],f.p[v*3+2])){top=max(top,f.p[v*3+1]);low=min(low,f.p[v*3+1])}
+  }
+  assert.ok(top>1.84&&top<2.08&&low>-.02&&low<.03,'Height '+top+' '+low+' '+name);
+  // Smooth sides: the normal of a facet agrees with the normals of its corners.
+  let bad=0;for(let t=0;t<f.i.length;t+=3){const q=[0,1,2].map(k=>{const v=f.i[t+k]*3;return [f.p[v],f.p[v+1],f.p[v+2]]}),c=cross(sub(q[1],q[0]),sub(q[2],q[0])),m=[0,1,2].reduce((s,k)=>{const v=f.i[t+k]*3;return add(s,[f.n[v],f.n[v+1],f.n[v+2]])},O);if(len(c)>1e-6&&abs(dot(unit(c),unit(m)))<.5)bad++}
+  assert.ok(bad<f.i.length/3*.07,'Creases '+bad+' of '+f.i.length/3+' '+name);
+  return f
+ };
+ for(const k in wardrobe)for(let i=0;i<wardrobe[k].length;i++)if(i!==plainHero[k])check({...plainHero,[k]:i});
+ // Cloth may stretch over a joint but never tears, whatever the hero does.
+ go(true);blend=1;
+ const wear=[{},{top:4,legs:1,style:7,carry:1},{top:5,legs:3,style:8},{top:1,legs:2,build:2}];
+ for(const change of wear){
+  walker.dress({...plainHero,...change},1.75);const f=walker.parts[0].figure,length=(p,a,b)=>Math.hypot(p[a*3]-p[b*3],p[a*3+1]-p[b*3+1],p[a*3+2]-p[b*3+2]);
+  for(const action of ['stand','walk','run','jump','watch']){
+   moveHome();player.step=0;player.gait=0;
+   for(let i=0;i<40;i++)walker.advance(1/60,action==='walk'?1.7:action==='run'?4.97:0,0,false);
+   if(action==='watch')for(let i=0;i<500;i++)walker.advance(1/60,0,0,false);
+   if(action==='jump'){player.jump=.8;player.vy=2;for(let i=0;i<20;i++)walker.advance(1/60,0,0,false)}
+   for(let k=0;k<(action==='walk'||action==='run'?8:1);k++){
+    if(action==='walk'||action==='run'){player.step=k*TAU/8;walker.advance(0,action==='walk'?1.7:4.97,0,false)}
+    const q=bent(walker.parts[0]);let longest=0;
+    for(let t=0;t<f.i.length;t+=3)for(let e=0;e<3;e++){const a=f.i[t+e],b=f.i[t+(e+1)%3];longest=max(longest,length(q,a,b)-length(f.p,a,b)*heroScale)}
+    assert.ok(longest<(change.legs===3?.17:.1),'Torn cloth '+longest.toFixed(3)+' '+action+' '+JSON.stringify(change))
+   }
+   player.jump=player.vy=0
+  }
+ }
+ walker.dress({...plainHero});
+ // The wardrobe screen: open, choose, keep, and ignore a spoiled record.
+ openCloset();assert.ok(closet.open&&!$('#closet').hidden);
+ for(let i=0;i<60;i++)camera(.05);assert.ok(dot(cam.ez,player.dir)<-.5,'The hero faces the viewer');
+ $('#closetBody').onclick({target:{closest:()=>({dataset:{key:'top',value:'5'},parentNode:{scrollLeft:0}})}});assert.equal(walker.spec.top,5);
+ const was=player.n;held.add('KeyW');tick(20);held.clear();
+ for(closet.tab=0;closet.tab<closetTabs.length;closet.tab++){paintCloset();for(const [k,,names] of closetTabs[closet.tab][1])if(names)assert.equal(names.length,choices(k),k)}
+ closet.tab=0;for(let i=0;i<12;i++){$('#closetLuck').onclick();for(const k in plainHero)assert.ok(walker.spec[k]>=0&&walker.spec[k]<choices(k))}
+ hooks.keydown({code:'Escape'});assert.ok(!closet.open&&mode);$('#closetPlain').onclick();
+ for(const bad of ['{','null','{"top":99,"skin":"x","legs":-1,"hair":2.5}']){store['bakhmut-hero']=bad;recallHero();for(const k in plainHero)assert.equal(walker.spec[k],plainHero[k])}
+ store['bakhmut-hero']=JSON.stringify({...plainHero,style:4});recallHero();assert.equal(walker.spec.style,4);walker.dress({...plainHero});
+ go(false);tick();blend=0;tick();
+ console.log('PASS:',cuts,'cuts of clothes and hair, sound bones, no torn cloth in five motions, wardrobe choices kept')
+}
 // Motion poses share a single skeleton across both rendering paths.
 go(true);blend=1;
 {
@@ -627,17 +679,24 @@ go(true);blend=1;
  const verify=()=>{
    for(const b of walker.parts)assert.ok(b.pose().every(Number.isFinite));
    for(const side of [-1,1]){
-     for(const [from,to,L] of [['thigh','calf',.455],['calf','shoe',.437],['upper','fore',.317],['fore','hand',.258]]){
+     for(const [from,to,L] of [['thigh','calf',.455],['calf','shoe',.437],['upper','fore',tailor.size.upper],['fore','hand',tailor.size.fore]]){
        const end=transform(joint(from+side),[0,-L,0]);
        assert.ok(len(sub(end,pt(to+side)))<1e-5,from+' joint separated')
      }
    }
  };
- assert.ok(walker.parts.length>=15&&above('head')>1.59);
+ assert.ok(walker.parts.length===1&&above('head')>1.5);
  // Check actual vertex heights in world units, including the model scale.
  const crown=(parts,n,floor,head)=>{
    let top=0;
    for(const b of parts){
+     // The bent skin itself, without what the scissors leave out.
+     if(b.figure){
+       const f=b.figure,q=bent(b);
+       for(let i=0;i<f.m.length;i++)if(!gone(f.look,f.joints.head,f.m[i],f.p[i*3],f.p[i*3+1],f.p[i*3+2]))top=max(top,dot(n,q.subarray(i*3,i*3+3))-R-floor);
+       continue
+     }
+     if(head!==undefined)continue;
      const m=b.pose(),v=b.data;
      if(head&&m!==head)continue;
      for(let i=0;i<v.length;i+=6)top=max(top,dot(n,transform(m,v.subarray(i,i+3)))-R-floor)
@@ -837,7 +896,7 @@ go(true);blend=1;
 go(false);
 console.log('PASS: mesh, cameras, walking, fountain collision, jump, reset, tap, drag, touch, 31 memory zones, 20 arrivals, trench and three bridges, menu, arm occlusion, orbit');
 `;
-vm.runInNewContext(src+suite,{assert,console,document:{querySelector:el,body:el('body')},window:{addEventListener:(k,h)=>hooks[k]=h},innerWidth:1280,innerHeight:800,matchMedia:()=>({matches:false}),hooks});
+vm.runInNewContext(src+suite,{assert,console,store,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v},document:{querySelector:el,body:el('body')},window:{addEventListener:(k,h)=>hooks[k]=h},innerWidth:1280,innerHeight:800,matchMedia:()=>({matches:false}),hooks});
 // The canvas renderer runs without a browser or a native canvas package.
 let picture;
 const portable={

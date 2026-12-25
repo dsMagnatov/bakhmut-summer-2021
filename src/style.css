@@ -298,3 +298,33 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
  #jump{width:56px;height:56px;bottom:calc(var(--B) + 36px)}
  #guide{top:auto;bottom:calc(var(--B) + 136px)}
 }
+
+/* The wardrobe: a panel beside the hero, a sheet below on a phone. */
+#dressFirst{display:flex;width:max-content;align-items:center;gap:.6em;margin:15px auto 0;padding:9px 17px 9px 13px;pointer-events:auto;font:750 14.5px M,Arial;letter-spacing:-.01em;color:var(--ink);background:#fffaf0c9;border:1.6px solid var(--ink);border-radius:40px;transition:opacity .3s}
+#dressFirst svg{width:20px;height:20px}#dressFirst:hover{background:var(--paper)}.building #dressFirst,.explore #dressFirst{opacity:0;pointer-events:none}
+#closet{position:fixed;z-index:6;right:22px;top:22px;bottom:22px;width:min(396px,38vw);display:flex;flex-direction:column;padding:16px 16px 10px;color:var(--ink);background:var(--paper);border:1.8px solid var(--ink);border-radius:22px 14px 24px 16px;box-shadow:3px 5px 0 var(--ink);animation:unfold .24s cubic-bezier(.2,.8,.28,1) both}
+#closet[hidden]{display:none}
+#closet header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+#closet h2{flex:1;margin:0;font:820 24px M,Arial;letter-spacing:-.035em}
+#closet header button{display:grid;place-items:center;min-width:42px;height:42px;padding:0;border:1.6px solid var(--ink);border-radius:13px;background:var(--paper)}
+#closet header svg{width:21px;height:21px}#closet header button:hover{background:#ffe9ab}
+#closet #closetDone{padding:0 17px;font:800 15px M,Arial;background:var(--sun);box-shadow:0 2.500px 0 var(--ink)}
+#closetTabs{display:flex;gap:3px;padding:4px;margin-bottom:6px;background:#e9e3d2;border-radius:14px}
+#closetTabs button{flex:1;padding:9px 2px;border-radius:10px;font:750 13.500px M,Arial;letter-spacing:-.02em;white-space:nowrap}
+#closetTabs [aria-selected=true]{background:var(--paper);box-shadow:0 1.500px 0 #24383d55}
+#closetBody{flex:1;min-height:0;overflow:hidden auto;margin:0 -14px;padding:0 14px;overscroll-behavior:contain;scrollbar-width:thin}
+.rack{padding:9px 0 3px}.rack h3{margin:0 2px 7px;font:700 12.500px M,Arial;color:#5b7068}
+.rack .row{display:flex;flex-wrap:wrap;gap:7px;padding:2px 2px 5px}
+.rack .row button{padding:9px 14px;font:720 14px M,Arial;letter-spacing:-.015em;border:1.5px solid #24383d44;border-radius:12px;background:#fffdf6;white-space:nowrap}
+.rack .row button[aria-pressed=true]{border-color:var(--ink);background:var(--sun);box-shadow:0 2px 0 var(--ink)}
+.rack .dots button{flex:none;width:38px;height:38px;padding:0;border-radius:50%;background:var(--dot);border:1.6px solid #24383d66}
+.rack .dots button[aria-pressed=true]{background:var(--dot);border-color:var(--ink);box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
+.dressing #top,.dressing #ingame{opacity:0;pointer-events:none;visibility:hidden}
+@media(max-aspect-ratio:1/1){
+ #closet{left:0;right:0;top:auto;bottom:0;width:auto;height:min(47dvh,420px);padding:12px 14px calc(6px + env(safe-area-inset-bottom));border-width:1.8px 0 0;border-radius:24px 24px 0 0;box-shadow:0 -2px 0 var(--ink);animation:rise .28s cubic-bezier(.2,.8,.28,1) both}
+ #closet header{margin-bottom:9px}#closet h2{font-size:21px}
+ .rack{padding:6px 0 1px}.rack .row{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:3px 16px 6px;overscroll-behavior-x:contain;scrollbar-width:none}.rack .row::-webkit-scrollbar{display:none}
+ .rack .row button{flex:none}
+}
+@media(max-height:509px) and (min-aspect-ratio:1/1){#closet{top:8px;bottom:8px;right:8px;width:min(400px,46vw);padding:10px 12px 4px}#closet header{margin-bottom:6px}#closet h2{font-size:18px}#closetTabs button{padding:6px 2px}#dressFirst{margin:8px auto 0;padding:6px 13px}}
+@keyframes rise{from{transform:translateY(40%);opacity:.2}}
