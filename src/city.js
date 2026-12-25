@@ -258,8 +258,10 @@ function bus(){
  }
  finish(()=>trolleyPose(trolleyDistance));
 }
-function city(){
- land();palace();fountain();park();ferris();bus();tower();bazaar();roseWalk();river();street();winery();gardens();
+// The order matters: every part continues the same stream of random numbers.
+const cityParts=[
+ ()=>land(),()=>palace(),()=>{fountain();park();ferris();bus();tower()},()=>bazaar(),()=>roseWalk(),()=>river(),()=>street(),()=>winery(),()=>gardens(),
+ ()=>{
  for(let s of [-1,1]){
   for(let z of [-2,1.6,5.3,8.64]){
     if(z!==8.64)roses(7.31*s,z);
@@ -269,7 +271,9 @@ function city(){
   for(let z of [-.34,5.65])bench(5.62*s,z,-s*PI/2);
   for(let z of [-10.6,-5.67])tree(8.73*s,z,rand(5.73,7.81),1);
  }
- finish();
+ finish()
+ },
+ ()=>{
  // Lower park between the railway and Myru, north-west of the square.
  patch(-45,-25,-1.4,1.13,.067,walkway,1);
  patch(parkX-1.55,parkX+1.55,-9,9.96,.08,walkway,1);
@@ -279,6 +283,9 @@ function city(){
    tree(a,b,rand(3,5.5),j%4===0)
  }
  bench(parkX-3,1.41,PI);bench(parkX+2.58,1.41,PI);lantern(parkX+1.28,1.47);
- finish();
- finish();townDetails();courtyard();repairs();country();station();coachStop();districts();plantedStreets();marketGarden();finish();outerDistricts();streetDetails();streetSeats()
-}
+ finish()
+ },
+ ()=>townDetails(),()=>{courtyard();repairs()},()=>country(),()=>station(),()=>coachStop(),()=>districts(),()=>plantedStreets(),
+ ()=>{marketGarden();finish()},()=>outerDistricts(),()=>{streetDetails();streetSeats()}
+];
+function city(){for(const part of cityParts)part()}

@@ -4,23 +4,26 @@ const phone=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHei
 const gl=board.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
 const soft=gl?null:rasterizer();
 const vert=`#version 300 es
-layout(location=0) in vec3 pos;
-layout(location=1) in vec3 color;
+layout(location=0) in vec3 corner;
+layout(location=1) in vec4 tone;
 uniform mat4 model;
+uniform vec3 cellAt,cellSpan;
 uniform vec3 eye,ex,ey,ez,lx,ly,lz;
 uniform vec4 lens;
 uniform vec3 shadowFrame;
 uniform float clipping;
-uniform bool depthOnly;
 out vec3 paint,world,lightP;
 out vec4 nib;
 flat out float moving;
 void main(){
+ vec3 pos=cellAt+corner*cellSpan;
  world=(model*vec4(pos,1.)).xyz;
- paint=color;
+ // The fourth byte marks plaster, leaves, milk glass, wall paint and roofs.
+ paint=tone.rgb*1.275;
+ int mark=int(tone.a*255.+.5);
+ if(mark==1)paint.b+=2.;else if(mark==2)paint.g+=2.;else if(mark==3)paint.r+=2.;else if(mark==4)paint.r+=4.;else if(mark==5)paint.r=-paint.r;
  lightP=vec3(dot(world,lx),dot(world,ly),-dot(world,lz))/60.;
  lightP.xy=(lightP.xy-shadowFrame.xy)*shadowFrame.z;
- if(depthOnly){gl_Position=vec4(lightP,1.);return;}
  // Static vertices are in town coordinates. The moving parts of people
  // use joint-local coordinates, so their ink travels with their clothes.
  nib=vec4(${penAxes.map(a=>'dot(pos,vec3('+a.join(',')+'))').join(',')});
@@ -29,8 +32,23 @@ void main(){
  float d=dot(v,ez);
  gl_Position=vec4(vec2(dot(v,ex),dot(v,ey))*lens.xy+lens.zw*d,(1.+.002*clipping)*d-(2.+.002*clipping)*clipping,d);
 }`;
-const frag=`#version 300 es
+// Shadows need nothing but a position.
+const castVS=`#version 300 es
+layout(location=0) in vec3 corner;
+uniform mat4 model;
+uniform vec3 cellAt,cellSpan,lx,ly,lz,shadowFrame;
+void main(){
+ vec3 world=(model*vec4(cellAt+corner*cellSpan,1.)).xyz;
+ vec3 p=vec3(dot(world,lx),dot(world,ly),-dot(world,lz))/60.;
+ p.xy=(p.xy-shadowFrame.xy)*shadowFrame.z;
+ gl_Position=vec4(p,1.);
+}`;
+// Two switches keep the common case light. CUT opens a view through whatever
+// stands between the camera and the hero, RICH adds plaster grain and leaf flecks.
+const frag=(cut,rich)=>`#version 300 es
 precision highp float;
+#define CUT ${cut?1:0}
+#define RICH ${rich?1:0}
 in vec3 paint,world,lightP;
 in vec4 nib;
 flat in float moving;
@@ -57,11 +75,13 @@ void main(){
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
  vec3 u=normalize(world);
  float d=distance(world,eye);
+#if CUT
  if(paint.r<-.09 && d<1.25)discard;
  vec3 ray=eye-player;
  float f=dot(world-player,ray)/dot(ray,ray);
  float nearAxis=length(world-player-ray*f);
- if(paint.g>=0. && walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
+ if(walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
+#endif
  // Painted crowns stay flat. Only a shadow from well above them counts.
  bool crown=paint.g>1.9,mural=paint.r>3.9,glass=paint.r>1.9&&!mural;
  vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
@@ -90,10 +110,11 @@ void main(){
    // Two octaves of leaf-sized noise cut the edge between light and shade.
    // Small flecks repeat it inside each patch and dissolve with distance.
    float lit=paint.g-2.,near=1.-smoothstep(13.,34.,d);
-   float big=renderPatch(world*2.9),small=renderPatch(world*7.7);
-   lit+=near*(.42*(big-.5)+.26*(small-.5));
+   if(near>0.)lit+=near*(.42*(renderPatch(world*2.9)-.5)+.26*(renderPatch(world*7.7)-.5));
+#if RICH
    float fleck=renderPatch(world*vec3(5.3,6.1,5.7)+17.);
    lit+=near*.5*(smoothstep(.2,.17,fleck)*step(lit,.5)-smoothstep(.8,.83,fleck)*step(.5,lit));
+#endif
    float soft=clamp(fwidth(lit)*.8,.008,.2);
    albedo.g=.47+.44*paint.r;
    albedo*=mix(vec3(.62,.71,.8),vec3(1),smoothstep(.5-soft,.5+soft,lit));
@@ -101,6 +122,7 @@ void main(){
  bool plaster=paint.b>1.9;
  if(plaster||mural){
    if(plaster)albedo.b-=2.;
+#if RICH
    if(d<25.){
      float blotch=renderPatch(world*1.49);
      float chips=grit(floor(world*14.));
@@ -111,6 +133,7 @@ void main(){
      albedo*=1.+(.055*(blotch-.56)+.025*chalk-.009)*fade;
      albedo+=((chips-.5)*.021+pepper*.012)*(1.-smoothstep(4.,13.,d));
    }
+#endif
  }
  bool leaves=!mural&&albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
  float localLight=crown||glass?1.:leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
@@ -155,7 +178,7 @@ precision highp float;
 uniform highp sampler2D imageTex;
 uniform highp sampler2D zTex;
 uniform sampler2D foldTex;
-uniform float walk,pixel,clipping;
+uniform float walk,pixel,clipping,blur;
 in vec2 uv;
 out vec4 fc;
 // The resolved alpha encodes geometric coverage and ink pressure separately.
@@ -219,6 +242,8 @@ void main(){
  float ink=body*smoothstep(.0,1.,pressure+.16*(body-.55));
  ink*=mix(.88,1.,walk)*(1.-walk*.63*smoothstep(12.,38.,d));
  vec3 graphite=vec3(.093,.114,.143);
+ // Without multisampling a little of the four neighbours rounds off the steps.
+ if(blur>0.&&sky<.01)col=mix(col,(L.rgb+R.rgb+T.rgb+B.rgb)*.25,blur*clamp(max(dark,pale)*5.,0.,1.));
  fc=vec4(mix(col,min(col,graphite+.05*col),ink),cover);
 }`;
 function program(a,b){
@@ -233,7 +258,9 @@ function program(a,b){
  }
  return {p,...loc}
 }
-const scene=gl&&program(vert,frag),shadow=gl&&program(vert,'#version 300 es\nprecision highp float;void main(){}'),post=gl&&program(screenVS,screenFS);
+const painters={};
+function painter(cut,rich){const k=(cut?2:0)+(rich?1:0);return painters[k]||(painters[k]=program(vert,frag(cut,rich)))}
+const shadow=gl&&program(castVS,'#version 300 es\nprecision mediump float;void main(){}'),post=gl&&program(screenVS,screenFS);
 const tex=gl?.TEXTURE_2D,fb=gl?.FRAMEBUFFER;
 function target(width,height,depth,compare=false,slot=0){
  const t=gl.createTexture();gl.bindTexture(tex,t);
@@ -243,23 +270,43 @@ function target(width,height,depth,compare=false,slot=0){
  if(compare)gl.texParameteri(tex,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
  gl.framebufferTexture2D(fb,depth?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0+slot,tex,t,0);return t
 }
-const res=phone?1024:2048,sunFbo=gl?.createFramebuffer();
+// Levels of quality, best first. The game starts from a guess, or from the
+// level that ran smoothly last time, and then follows the measured frame time.
+// density: device pixels to a CSS pixel, area: most pixels, lod: the thinnest
+// triangle in pixels, burst: triangles a frame may spend on shadows.
+const levels=[
+ {density:2.25,area:3.0e6,msaa:4,shade:2048,detail:27,shadeDetail:12,lod:.8,burst:110000,turn:.8,rich:true,sky:1.5e6},
+ {density:2.2,area:1.75e6,msaa:4,shade:1536,detail:20,shadeDetail:9,lod:1,burst:60000,turn:1,rich:true,sky:9e5},
+ {density:1.8,area:1.2e6,msaa:4,shade:1024,detail:17,shadeDetail:6,lod:1.2,burst:45000,turn:1.3,rich:true,sky:6e5},
+ {density:1.5,area:8.2e5,msaa:2,shade:1024,detail:14,shadeDetail:0,lod:1.6,burst:34000,turn:1.8,rich:false,sky:4.5e5},
+ {density:1.25,area:5.6e5,msaa:0,shade:1024,detail:11,shadeDetail:0,lod:2.1,burst:28000,turn:2.4,rich:false,sky:3.5e5},
+ {density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5}
+];
+let tier=phone?1:0,quality=levels[tier];
 const walkerRes=phone?160:224,walkerFbo=gl?.createFramebuffer();
-let sunTex,walkerTex;
-if(gl){
- gl.bindFramebuffer(fb,walkerFbo);walkerTex=target(walkerRes,walkerRes,true,true);
- gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
- gl.bindFramebuffer(fb,sunFbo);sunTex=target(res,res,true,true);
- gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+// Static walls are drawn into one depth map over several frames. When the map
+// is complete it is copied, people and cars are added, and the copy is used.
+const shade={fbo:gl?.createFramebuffer(),liveFbo:gl?.createFramebuffer(),tex:null,live:null,size:0,job:null,now:null,pulse:-1};
+let walkerTex;
+function depthOnlyTarget(f,size){
+ gl.bindFramebuffer(fb,f);const t=target(size,size,true,true);
+ gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);return t
 }
+function sizeShade(){
+ if(!gl||shade.size===quality.shade)return;
+ if(shade.tex){gl.deleteTexture(shade.tex);gl.deleteTexture(shade.live)}
+ shade.size=quality.shade;shade.tex=depthOnlyTarget(shade.fbo,shade.size);shade.live=depthOnlyTarget(shade.liveFbo,shade.size);
+ shade.job=shade.now=null
+}
+if(gl)walkerTex=depthOnlyTarget(walkerFbo,walkerRes);
 const mainFbo=gl?.createFramebuffer();
 let imageTex,zTex,foldTex,W,H,pixel;
 let multiFbo=null,multiColor=null,multiFold=null,multiDepth=null,samples=0;
-function chooseSamples(){
- if(!gl)return 0;
+function chooseSamples(most=4){
+ if(!gl||!most)return 0;
  const list=format=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)||[]);
  const depth=list(gl.DEPTH_COMPONENT24);
- return max(0,...list(gl.RGBA8).filter(v=>(v===4||v===2)&&depth.includes(v)))
+ return max(0,...list(gl.RGBA8).filter(v=>(v===4||v===2)&&v<=most&&depth.includes(v)))
 }
 function releaseMulti(){
  if(!multiFbo)return;
@@ -285,19 +332,19 @@ function allocateMulti(){
    releaseMulti();samples=0
  }
 }
-let quality=1,elapsedFrames=0,totalFrameTime=0,lastAdapt=-2;
-function viewScale(area,ratio,mobile,cpu,level){
- if(cpu)return min(1.28,sqrt((mobile?355000:612000)/area))*max(.86,level);
- const budget=mobile?1950000:3020000;
- const density=min(mobile?2.4:2.25,max(mobile?1.65:1.35,ratio),sqrt(budget/area));
- return density*max(.74,level)
+function viewScale(area,ratio,mobile,cpu,q){
+ if(cpu)return min(1.28,sqrt((mobile?355000:612000)/area))*(q.density<1.5?.86:1);
+ // A dense screen may use more than its share of CSS pixels, a plain one gets
+ // a little supersampling as long as the budget lasts.
+ return min(q.density,max(q.density<1.6?1:1.35,ratio),sqrt(q.area/area))
 }
 function resize(){
  const size=board.getBoundingClientRect(),area=max(1,size.width*size.height);
  const scale=viewScale(area,devicePixelRatio,phone,soft,quality);
  const w=max(1,Math.round(size.width*scale)),h=max(1,Math.round(size.height*scale));
- if(w===W&&h===H)return;
- W=board.width=w;H=board.height=h;pixel=max(1,scale);
+ const n=soft?0:chooseSamples(quality.msaa);
+ if(w===W&&h===H&&n===samples)return;
+ W=board.width=w;H=board.height=h;pixel=max(1,scale);samples=n;
  if(soft){soft.size();return}
  releaseMulti();
  gl.bindFramebuffer(fb,mainFbo);
@@ -307,71 +354,152 @@ function resize(){
  allocateMulti();
  gl.bindFramebuffer(fb,null)
 }
+// Follow the frame time. Two bad windows in a row lower the level, a long calm
+// stretch raises it again. A level that failed is not tried a second time.
+// The first level is meant for computers. A phone would only run hot on it.
+const pace={list:[],calm:0,bad:0,floor:phone?1:0,since:0,goal:1/60,before:0};
+function setTier(n){
+ tier=clamp(n,0,levels.length-1);quality=levels[tier];pace.list.length=0;pace.since=time;
+ try{localStorage.setItem('bakhmut-quality',tier)}catch{}
+ sizeShade();W=0;resize()
+}
 function adapt(dt){
- if(dt>.18||dt<=0||!mode||blend<1||time-lastAdapt<3.6)return;
- totalFrameTime+=dt;elapsedFrames++;
- if(totalFrameTime<1.65)return;
- const avg=totalFrameTime/elapsedFrames;
- let next=quality;
- if(avg>.039)next=max(soft?.86:.74,quality-.13);
- else if(avg<.021&&quality<1)next=min(1,quality+.13);
- totalFrameTime=elapsedFrames=0;
- if(next!==quality){quality=next;lastAdapt=time;resize()}
-}
-function initGPU(){
- partition();
- if(soft){resize();return}
- samples=chooseSamples();gl.disable(gl.DITHER);
- for(const b of [...staticBatches,...dynamicBatches]){
-  b.vao=gl.createVertexArray();gl.bindVertexArray(b.vao);
-  const data=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,data);gl.bufferData(gl.ARRAY_BUFFER,b.data,gl.STATIC_DRAW);
-  for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
-  b.n=b.data.length/6;b.data=null
+ if(dt<=0||dt>.25||time-pace.since<.7)return;
+ pace.list.push(dt);
+ if(pace.list.length<45)return;
+ const q=pace.list.splice(0).sort((a,b)=>a-b),mid=q[22],slow=q[36];
+ // A saving mode may hold the display at 30 frames. Then a lower level gives
+ // nothing back, so return to the better picture and accept the slower beat.
+ if(pace.before&&mid>.03&&abs(mid-pace.before)<.0016&&q[8]>.0315&&q[40]<.0352&&pace.goal<.02){pace.goal=1/30;setTier(max(0,tier-2));pace.before=0;return}
+ const late=slow>pace.goal*1.32,awful=mid>pace.goal*2.1;
+ if(late){
+  pace.calm=0;pace.bad++;
+  if((pace.bad>1||awful)&&tier<levels.length-1){
+   if(tier===pace.raised)pace.floor=tier+1;
+   pace.before=mid;pace.bad=0;setTier(tier+(awful?2:1))
+  }
+ }else{
+  pace.bad=0;pace.before=0;
+  if(slow<pace.goal*1.12)pace.calm++;
+  if(pace.calm>=14&&tier>pace.floor){pace.calm=0;setTier(tier-1);pace.raised=tier}
  }
- gl.bindVertexArray(null);resize();
 }
-function batch(b,p,m=b.pose()){gl.uniformMatrix4fv(p.model,false,m);gl.bindVertexArray(b.vao);gl.drawArrays(gl.TRIANGLES,0,b.n)}
+function upload(b,{vertices,index,lo,span}){
+ b.vao=gl.createVertexArray();gl.bindVertexArray(b.vao);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,12,0);
+ gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,true,12,8);
+ b.type=index.BYTES_PER_ELEMENT===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=index.length;b.lo=lo;b.span=span
+}
+// One cell at a time, so that a caller can show progress in between.
+function* sendToGPU(){
+ if(soft){partition();resize();return}
+ gl.disable(gl.DITHER);
+ for(const b of dynamicBatches){
+  bounds(b);const a=b.data;upload(b,pack(i=>({a,j:i*18}),0,a.length/18));b.data=null
+ }
+ const cells=[];
+ for(const {order,start,end,fine,steps} of cellsOf(staticBatches)){
+  const b={pose:()=>I,fine,steps},p=pack(order,start,end);
+  upload(b,p);b.mid=p.lo.map((v,k)=>v+p.span[k]/2);b.extent=p.span.map(v=>v/2);b.radius=len(b.extent);
+  b.horizon=sqrt(max(0,p.outer-R*R));
+  cells.push(b);yield cells.length
+ }
+ staticBatches.length=0;staticBatches.push(...cells);
+ gl.bindVertexArray(null);sizeShade();resize()
+}
+function initGPU(){for(const _ of sendToGPU());}
+function batch(b,p,m=b.pose(),n=b.n){
+ gl.uniformMatrix4fv(p.model,false,m);gl.uniform3fv(p.cellAt,b.lo);gl.uniform3fv(p.cellSpan,b.span);
+ gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,n,b.type,0)
+}
 function bindTexture(p,loc,i,t){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(tex,t);gl.uniform1i(p[loc],i)}
-let lastSun=null,lastShade=-10,cam,lightX,lightY;
+let cam;
+function sunFrame(p,job){gl.uniform3fv(p.shadowFrame,job.region);gl.uniform3fv(p.lx,job.lx);gl.uniform3fv(p.ly,job.ly);gl.uniform3fv(p.lz,job.sun)}
+function planShade(sun,walk){
+ const lx=unit(cross(abs(sun[2])<.87?Z:Y,sun)),ly=cross(sun,lx),focus=walk?1.76:1,size=shade.size;
+ const offset=axis=>walk?Math.round(dot(axis,player.n)*R/60*size*focus*.5)*2/(size*focus):0;
+ const job={sun,lx,ly,walk,up:player.n,centre:mul(player.n,R),region:[offset(lx),offset(ly),focus],at:0};
+ // Triangles thinner than a texel of the map leave no shadow.
+ const least=190/focus/size;let g=0;while(g<4&&slimness[g]>least)g++;job.group=g;
+ job.list=staticBatches.filter(b=>sunVisible(b,job));return job
+}
+function castShadows(time){
+ const {sun,walk}=cam,close=walk>.98,now=shade.now;
+ if(!shade.job){
+  const turned=now?Math.acos(min(1,dot(sun,now.sun)))*57.3:180;
+  if(turned>quality.turn||now.walk!==close)shade.job=planShade(sun,close)
+ }
+ const job=shade.job;gl.enable(gl.DEPTH_TEST);gl.useProgram(shadow.p);
+ if(job){
+  // A leap across the town cannot wait for the map to fill up.
+  let left=!now||dot(sun,now.sun)<.985||now.walk!==close?Infinity:quality.burst*3;
+  gl.bindFramebuffer(fb,shade.fbo);gl.viewport(0,0,shade.size,shade.size);
+  if(!job.at)gl.clear(gl.DEPTH_BUFFER_BIT);
+  sunFrame(shadow,job);
+  while(job.at<job.list.length&&left>0){const b=job.list[job.at++],n=b.steps[b.fine?4:job.group];if(n)batch(b,shadow,I,n);left-=n}
+  if(job.at<job.list.length)return;
+  shade.now=job;shade.job=null;shade.pulse=-1
+ }
+ // Add whatever moves to a copy of the finished map a few times a second.
+ if(time-shade.pulse<.09&&shade.pulse>=0&&time>=shade.pulse)return;
+ shade.pulse=time;
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,shade.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,shade.liveFbo);
+ gl.blitFramebuffer(0,0,shade.size,shade.size,0,0,shade.size,shade.size,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+ gl.bindFramebuffer(fb,shade.liveFbo);gl.viewport(0,0,shade.size,shade.size);sunFrame(shadow,shade.now);
+ for(const b of dynamicBatches)if(!walker.parts.includes(b)&&(!b.owner||b.owner.active))batch(b,shadow)
+}
+// Does the open lane between the camera and the hero touch this cell?
+function crossesView(b,centre,eye){
+ for(let i=0;i<=4;i++){
+  const t=i/4;let gap=0;
+  for(let k=0;k<3;k++){const q=abs(centre[k]+(eye[k]-centre[k])*t-b.mid[k])-b.extent[k];if(q>0)gap+=q*q}
+  if(gap<2.6)return true
+ }
+ return false
+}
 function render(time){
  residents.prepare(cam);
  if(soft){soft.paint();return}
- const {eye,ex,ey,ez,lens,sun,walk}=cam;
- if(!lastSun||time-lastShade>.2||(dot(sun,lastSun)<.997&&(!phone||time-lastShade>.076))){lastSun=sun;lastShade=time;
-   const lx=unit(cross(abs(sun[2])<.87?Z:Y,sun)),ly=cross(sun,lx);
-   lightX=lx;lightY=ly;
-   const focus=phone&&walk>.98?1.74:1;
-   const offset=axis=>focus>1?Math.round(dot(axis,player.n)*R/60*res*focus*.5)*2/(res*focus):0;
-   const shadowWindow=[offset(lx),offset(ly),focus];
-   for(let p of [shadow,scene]){
-     gl.useProgram(p.p);gl.uniform3fv(p.shadowFrame,shadowWindow);gl.uniform1i(p.depthOnly,p===shadow?1:0);gl.uniform3fv(p.lx,lx);gl.uniform3fv(p.ly,ly);gl.uniform3fv(p.lz,sun)
-   }
-   gl.useProgram(shadow.p);gl.viewport(0,0,res,res);gl.enable(gl.DEPTH_TEST);
-   gl.bindFramebuffer(fb,sunFbo);gl.clear(gl.DEPTH_BUFFER_BIT);
-   for(const b of staticBatches)if(sunVisible(b,lx,ly,shadowWindow))batch(b,shadow);
-   for(const b of dynamicBatches)if(!walker.parts.includes(b)&&(!b.owner||b.owner.active))batch(b,shadow);
- }
+ const {eye,ex,ey,ez,lens,walk}=cam;
+ castShadows(time);
  // Updating the entire globe every animation frame is too costly on phones.
  // Only the hero casts into this small, moving depth target.
  const center=mul(player.n,R+1.02+player.floor+player.jump);
- const actorWindow=[dot(center,lightX)/60,dot(center,lightY)/60,37.5];
+ const light=shade.now,actorWindow=[dot(center,light.lx)/60,dot(center,light.ly)/60,37.5];
  if(walk>.55){
-   gl.useProgram(shadow.p);gl.uniform3fv(shadow.shadowFrame,actorWindow);
+   gl.useProgram(shadow.p);sunFrame(shadow,light);gl.uniform3fv(shadow.shadowFrame,actorWindow);
    gl.bindFramebuffer(fb,walkerFbo);gl.viewport(0,0,walkerRes,walkerRes);
    gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
    for(const b of walker.parts)batch(b,shadow)
  }
- gl.useProgram(scene.p);gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,W,H);
+ gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,W,H);
  gl.bindFramebuffer(fb,multiFbo||mainFbo);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniform3fv(scene.eye,eye);gl.uniform3fv(scene.player,center);gl.uniform3fv(scene.walkerFrame,actorWindow);
- gl.uniform3fv(scene.ex,ex);gl.uniform3fv(scene.ey,ey);gl.uniform3fv(scene.ez,ez);gl.uniform4fv(scene.lens,lens);
- const clip=.14+4.8*(1-walk);gl.uniform1f(scene.clipping,clip);gl.uniform1f(scene.t,time);gl.uniform1f(scene.walk,walk);
- bindTexture(scene,'shadowMap',0,sunTex);bindTexture(scene,'walkerMap',1,walkerTex);
- for(const b of staticBatches)if(inFrame(b,I))batch(b,scene,I);
+ const clip=.14+4.8*(1-walk);
+ const start=p=>{
+  gl.useProgram(p.p);sunFrame(p,light);
+  gl.uniform3fv(p.eye,eye);gl.uniform3fv(p.player,center);gl.uniform3fv(p.walkerFrame,actorWindow);
+  gl.uniform3fv(p.ex,ex);gl.uniform3fv(p.ey,ey);gl.uniform3fv(p.ez,ez);gl.uniform4fv(p.lens,lens);
+  gl.uniform1f(p.clipping,clip);gl.uniform1f(p.t,time);gl.uniform1f(p.walk,walk);
+  bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);return p
+ };
+ // Near cells first: they hide much of what is behind them, and the depth test
+ // then skips those pixels. Only cells by the camera pay for the open view.
+ const seen=[];
+ for(const b of staticBatches)if(inFrame(b,I)){b.away=Math.hypot(b.mid[0]-eye[0],b.mid[1]-eye[1],b.mid[2]-eye[2])-b.radius;b.open=walk>.7&&crossesView(b,center,eye);seen.push(b)}
+ seen.sort((a,b)=>a.away-b.away);
+ let p=start(painter(true,quality.rich));
+ for(const b of seen)if(b.open)batch(b,p,I,drawCount(b));
+ p=start(painter(false,quality.rich));const passing=[];
  for(const b of dynamicBatches){
    if(b.owner&&!b.owner.shown)continue;
-   const m=b.pose();if(inFrame(b,m))batch(b,scene,m)
+   const m=b.pose();if(!inFrame(b,m))continue;
+   // A passer-by right behind the hero must not fill the picture.
+   if(b.owner&&walk>.7&&len(sub(transform(m,b.mid),eye))<4)passing.push([b,m]);else batch(b,p,m)
  }
+ for(const b of seen)if(!b.open){const n=drawCount(b);if(n)batch(b,p,I,n)}
+ if(passing.length){p=start(painter(true,quality.rich));for(const [b,m] of passing)batch(b,p,m)}
  if(multiFbo){
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,multiFbo);
    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mainFbo);
@@ -383,5 +511,5 @@ function render(time){
  }
  gl.bindFramebuffer(fb,null);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);
  bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);bindTexture(post,'foldTex',2,foldTex);
- gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.pixel,pixel);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.pixel,pixel);gl.uniform1f(post.blur,samples?0:.55);gl.drawArrays(gl.TRIANGLES,0,3)
 }

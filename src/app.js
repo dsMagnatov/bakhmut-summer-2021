@@ -117,6 +117,18 @@ function destinations(){
  dialog.scrollTop=0
 }
 $('#places').onclick=destinations;$('#mail').onclick=$('#album').onclick=openAlbum;
+// The small screen keeps one button. It opens a list of everything else.
+let menuOpen=false;
+function toggleMenu(open=!menuOpen){
+ menuOpen=open;$('#sheet').hidden=!open;$('#menu').ariaExpanded=String(open);
+ $('#menuCount').textContent=album.found.size+'/'+finds.length;
+ $('#menuSound').textContent=$('#sound').getAttribute('aria-pressed')==='true'?'увімкнено':'вимкнено'
+}
+$('#menu').onclick=()=>toggleMenu();
+$('#sheet').onclick=e=>{
+ const act=e.target.closest?.('[data-act]')?.dataset.act;if(!act)return;
+ $('#'+act).click();toggleMenu(act==='sound')
+};
 $('#story').onclick=e=>{
  if(e.target.id==='wipe'){album.found.clear();album.letter=0;saveAlbum();paintMail();openAlbumAgain();return}
  const item=e.target.closest('[data-stop],[data-find]');
@@ -133,7 +145,7 @@ function openPanel(k,title,content){
 }
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні веди пальцем зліва для руху, справа для огляду. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
 $('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p><hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;
@@ -200,15 +212,15 @@ function drawSky(){
    pen.moveTo(-8,a);pen.quadraticCurveTo(-4,-3,0,2);pen.quadraticCurveTo(3,-4,8,a-1);pen.lineWidth=1.65;pen.strokeStyle='#264b4bb0';pen.stroke();pen.restore()
  }
 }
-function fit(){
- resize();
- const ratio=min(2,devicePixelRatio,sqrt(1540000/max(1,innerWidth*innerHeight)));
+function fitSky(){
+ const ratio=min(2,devicePixelRatio,sqrt(quality.sky/max(1,innerWidth*innerHeight)));
  const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
  if(sky.width!==w||sky.height!==h){sky.width=w;sky.height=h}
- drawSky();measureReading()
+ drawSky()
 }
+function fit(){resize();fitSky();measureReading()}
 function go(active){
- mode=active;goal=null;clearInputs();idle=true;
+ mode=active;goal=null;swing=0;clearInputs();idle=true;toggleMenu(false);
  document.body.classList.toggle('explore',active);
  for(const s of ['#route','#ingame','#back','#reset'])$(s).hidden=!active;
  $('#enter').disabled=active;
@@ -230,10 +242,11 @@ window.addEventListener('blur',clearInputs);
 board.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
  if(dialog.open)return;
+ if(e.code==='Escape'&&menuOpen){toggleMenu(false);return}
  if(e.code==='Escape'&&mode)go(false);
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
  if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
- if(!mode){if(e.code==='Enter'&&e.target===document.body)go(true);return}
+ if(!mode){if(e.code==='Enter'&&e.target===document.body&&!$('#enter').disabled)go(true);return}
  if(e.code==='Space'&&e.target?.closest?.('#recollection'))return;
  if(e.code==='ShiftLeft'||e.code==='ShiftRight'){held.add(e.code);return}
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code)){
@@ -249,24 +262,32 @@ function tap(x,y){
  if(det>0){const dest=unit(add(cam.eye,dir,-q-sqrt(det)));if(dot(dest,player.n)>.6)goal=dest}
  else if(y>innerHeight*.36 && q<0)goal=unit(add(player.n,onPlane(add(cam.eye,dir,-q),player.n),.28));
 }
+let follow=false,swing=0;
 // A thumb owns its gesture until release. A second contact must never redirect a walk.
 function setStick(x,y){
  const dx=x-pad.x,dy=y-pad.y,d=Math.hypot(dx,dy),push=clamp((d-4)/32)/(d||1);
  stick[0]=dx*push;stick[1]=-dy*push;
  $('#pad i').style.transform='translate('+stick[0]*pad.radius+'px,'+(-stick[1]*pad.radius)+'px)'
 }
+// Upright, the pad sits in the middle where either thumb can reach it, and the
+// rest of the picture turns the view. On its side the phone is held by two
+// hands, so the left half moves and the right half looks around.
+function padZone(x,y){
+ if(innerWidth>innerHeight)return x<innerWidth*.46;
+ return abs(x-innerWidth/2)<max(88,innerWidth*.26)&&y>innerHeight-max(188,innerHeight*.25)
+}
+let lookedAt=-9;
 board.addEventListener('pointerdown',e=>{
  if(e.button!==0||dialog.open)return;
+ if(menuOpen)toggleMenu(false);
  const mouse=e.pointerType==='mouse',x=e.clientX,y=e.clientY,id=e.pointerId;
- const left=mode&&!mouse&&x<innerWidth*.46;
- if(left?pad:drag)return;
+ const steer=mode&&!mouse&&padZone(x,y);
+ if(steer?pad:drag)return;
  if(e.cancelable)e.preventDefault();
  try{board.setPointerCapture(id)}catch{}
- if(left){
+ if(steer){
    const el=$('#pad'),r=(el.offsetWidth||100)/2;
-   // The ticker owns only the bottom strip. Keep the floating pad above it.
-   const room=readingNarrow()&&innerWidth<=innerHeight?readingInset:8;
-   const midX=clamp(x,r+8,innerWidth-r-8),midY=clamp(y,r+8,innerHeight-r-room);
+   const midX=clamp(x,r+8,innerWidth-r-8),midY=clamp(y,r+8,innerHeight-r-8);
    pad={id,x,y,radius:max(19,r*.53)};
    el.style.left=midX-r+'px';el.style.top=midY-r+'px';el.classList.add('active');
    if(drag)drag.shared=true;
@@ -285,7 +306,8 @@ board.addEventListener('pointermove',e=>{
  if(mode){
    const yaw=-dx*(drag.mouse?.006:.00545);
    player.forward=rot(player.forward,player.n,yaw);
-   tilt=clamp(tilt+dy*(drag.mouse?.004:.00355),-.07,.98);goal=null
+   tilt=clamp(tilt+dy*(drag.mouse?.004:.00355),-.07,.98);goal=null;
+   if(!drag.mouse)lookedAt=time
  }else{
    homeAngle-=dx*.006;homeTilt=clamp(homeTilt-dy*.006,-1.36,1.36)
  }
@@ -293,7 +315,7 @@ board.addEventListener('pointermove',e=>{
 function release(e){
  if(drag&&drag.id===e.pointerId){
    if(mode&&cam&&blend>.96&&!drag.shared&&!pad&&drag.d<6&&e.type==='pointerup'&&
-      (drag.mouse||time-drag.started<.32))tap(e.clientX,e.clientY);
+      (drag.mouse||time-drag.started<.32)){tap(e.clientX,e.clientY);follow=!drag.mouse}
    drag=null
  }
  if(pad&&pad.id===e.pointerId){
@@ -335,9 +357,18 @@ function update(dt,readingDelta=dt){
     let t=atan2(dot(cross(p.dir,dir),p.n),dot(p.dir,dir));
     p.dir=onPlane(rot(p.dir,p.n,t*(1-Math.exp(-dt*16))),next);
     if(goal&&len(sub(old,next))<dt*.012)goal=null;
+    // With a thumb on the pad the camera comes round behind the hero. It is
+    // quick on a side step and leaves a walk towards the viewer alone. A look
+    // around by hand has priority for a moment.
+    const free=!(drag&&!drag.mouse)&&time-lookedAt>.9;
+    const want=(pad||goal&&follow)&&free?atan2(dot(cross(p.forward,dir),next),dot(p.forward,dir)):0;
+    swing+=((want?Math.sign(want)*min(abs(want)*6,2.05*speed*sin(min(abs(want),PI-.12))):0)-swing)*(1-Math.exp(-dt*8));
+    if(want)tilt+=(.13-tilt)*(1-Math.exp(-dt*.55));
     covered=min(4.97*speed,len(sub(old,next))*R/max(.0001,dt));
     yaw=t;lastMove=time;
    }
+   else swing*=Math.exp(-dt*9);
+   if(abs(swing)>1e-4)p.forward=rot(p.forward,p.n,swing*dt);
    const wasInAir=p.jump>0;
    p.vy-=16.5*dt;p.jump=max(0,p.jump+p.vy*dt);if(!p.jump)p.vy=0;
    walker.advance(dt,covered,yaw,wasInAir&&!p.jump);
@@ -391,6 +422,7 @@ function update(dt,readingDelta=dt){
 }
 // Shorten the camera arm at walls and tree crowns. Restore it gradually in open space.
 let arm=5.42;
+const calmMotion=matchMedia('(prefers-reduced-motion:reduce)');
 function cameraRange(o,v,dt){
  let limit=dist;
  for(const b of blockers){
@@ -414,7 +446,7 @@ function cameraRange(o,v,dt){
  return arm
 }
 function camera(dt){
- const p=player,asp=W/H,tall=asp<=1,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const p=player,asp=W/H,tall=asp<=1,reduce=calmMotion.matches;
  blend=clamp(blend+(mode?1:-1)*dt*(reduce?8:(typeof soft!=='undefined'&&soft?2.55:phone?1.26:.51)));
  const w=smooth(blend);
  let a=(angle(homeAngle)+.065*sin(time*.24)*(reduce?0:1))*(1-smooth(blend*1.69))-.12*smooth(blend*1.69);
@@ -439,16 +471,20 @@ function camera(dt){
  let focal=f+(g-f)*w;
  cam={eye,ex,ey,ez,lens:[focal/asp,focal,(tall?0:.401)*(1-w),(tall?-.13:-.018)*(1-w)-(tall?.218:.346)*w*smooth((arm-2.35)/2.42)],walk:w,sun}
 }
-let last=0,skyTime=-1,drawnAt=-100;
+let last=0,skyTime=-1,drawnAt=-100,beat=17,skyTier=-1;
 function loop(t){
- if(soft&&!mode&&!drag&&t-drawnAt<96){requestAnimationFrame(loop);return}
- drawnAt=t;
- const raw=last?(t-last)*.001:0;last=t;
- let dt=clamp(raw,0,.066);
- if(!dialog.open&&!document.hidden){time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);
-  if(time-skyTime>.064){drawSky();soundscape();skyTime=time}
- }
- requestAnimationFrame(loop)
+ requestAnimationFrame(loop);
+ const gap=t-last;
+ if(soft&&!mode&&!drag&&t-drawnAt<96)return;
+ // Screens of 120 and more frames a second get every second one. The town
+ // looks the same, and the phone stays cool.
+ if(last&&gap>0){beat+=(min(gap,40)-beat)*.05;if(beat<9.6&&t-drawnAt<13)return}
+ const raw=drawnAt>0?(t-drawnAt)*.001:0;drawnAt=last=t;
+ const dt=clamp(raw,0,.066);
+ if(dialog.open||document.hidden)return;
+ time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);
+ if(skyTier!==tier){skyTier=tier;fitSky()}
+ if(time-skyTime>.08){drawSky();soundscape();skyTime=time}
 }
 let resizePending=false;
 function syncSize(){
@@ -461,4 +497,31 @@ window.addEventListener('pagehide',clearInputs);
 document.addEventListener?.('visibilitychange',()=>{clearInputs();last=0;goal=null});
 board.addEventListener('webglcontextlost',e=>e.preventDefault());
 board.addEventListener('webglcontextrestored',()=>location.reload());
-city();figure();visitors();initGPU();paintMail();fit();requestAnimationFrame(loop)
+// The town is built on the device. Work goes in slices of a few dozen
+// milliseconds, so the title and the progress appear at once.
+function* building(){
+ for(const [i,part] of cityParts.entries()){part();yield .03+.62*(i+1)/cityParts.length}
+ figure();visitors();yield .7;
+ let n=0;for(const _ of sendToGPU())if(++n%24===0)yield .7+.29*min(1,n/950)
+}
+function ready(){
+ document.body.classList.remove('building');$('#enter').disabled=false;
+ paintMail();fit();requestAnimationFrame(loop)
+}
+function boot(){
+ const saved=(()=>{try{return localStorage.getItem('bakhmut-quality')}catch{return null}})();
+ if(saved!==null&&saved!==undefined&&levels[+saved]){tier=+saved;quality=levels[tier]}
+ else if(phone){tier=navigator.deviceMemory<=3?3:navigator.hardwareConcurrency<=4?2:1;quality=levels[tier]}
+ const work=building();
+ if(window.buildAtOnce){for(const _ of work);ready();return}
+ document.body.classList.add('building');$('#enter').disabled=true;
+ const slice=()=>{
+  const from=performance.now();let step;
+  do step=work.next();while(!step.done&&performance.now()-from<28);
+  if(step.done){ready();return}
+  $('#progress').style.transform='scaleX('+step.value.toFixed(3)+')';
+  requestAnimationFrame(()=>setTimeout(slice,0))
+ };
+ requestAnimationFrame(()=>setTimeout(slice,0))
+}
+boot()

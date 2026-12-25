@@ -6,7 +6,7 @@ const plasters=['e6dcc4','e2c48a','dfae8c','bccbb6','cfcabb','d9b9a6','ead9b8','
 const coats=['f0b878','9fc8c8','dc8f74','cbd59c','ecdcb4','90b6c0','e8a59a','d8c7dd'];
 const enamel=['6fa7a6','c9705a','5f8fae','d9a94e','7f9f74','b9b3a2','8b6a55'];
 // Small parts live in their own buffer. They are drawn near the viewer only.
-let fine=[];
+let fine=new Sink();
 function detail(fn){
  if(buffer===fine){fn();return}
  const keep=buffer;buffer=fine;fn();fine=buffer;buffer=keep

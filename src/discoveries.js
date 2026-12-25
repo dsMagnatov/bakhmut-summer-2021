@@ -93,11 +93,15 @@ function paintMail(){
  const l=letters[album.letter];
  $('#mailTo').textContent=l?l.to:'Усі листи доставлено';
  $('#mailCount').textContent=l?'Лист '+(album.letter+1)+' з '+letters.length:'Марки · '+album.found.size+' з '+finds.length;
- $('#mail').className=l?'':'done';
+ $('#mail').classList.toggle('done',!l);
+ // On a phone the slip shows the whole address for a moment, then folds to
+ // the needle and the distance.
+ if(album.shown!==album.letter){album.shown=album.letter;album.unfold=time+7;$('#mail').classList.add('fresh')}
  $('#albumCount').textContent=album.found.size+'/'+finds.length
 }
 function discover(dt){
  const p=player;
+ if(album.unfold&&time>album.unfold){album.unfold=0;$('#mail').classList.remove('fresh')}
  let near=-1;
  for(const [i,f] of finds.entries())if(!album.found.has(i)&&len(sub(p.n,f.n))*R<f[5])near=i;
  if(near===2&&p.floor<2)near=-1; // The wheel stamp waits on the upper terrace.

@@ -21,8 +21,18 @@ function normal(x,z){x/=R;z/=R;return [sin(x)*cos(z),cos(x)*cos(z),sin(z)]}
 function surface(x,z,h=0){return mul(normal(x,z),R+h)}
 function frame(x,y,z,p=O){return [...x,0,...y,0,...z,0,...p,1]}
 const I=frame(X,Y,Z);
-function transform(m,p,w=1){return [0,1,2].map(i=>m[i]*p[0]+m[i+4]*p[1]+m[i+8]*p[2]+m[i+12]*w)}
-function combined(a,b){return frame(...[0,4,8,12].map(i=>transform(a,b.slice(i,i+3),+(i===12))))}
+function transform(m,p,w=1){
+ const x=p[0],y=p[1],z=p[2];
+ return [m[0]*x+m[4]*y+m[8]*z+m[12]*w,m[1]*x+m[5]*y+m[9]*z+m[13]*w,m[2]*x+m[6]*y+m[10]*z+m[14]*w]
+}
+function combined(a,b){
+ const o=new Array(16);
+ for(let i=0;i<16;i+=4){
+  const x=b[i],y=b[i+1],z=b[i+2],w=i===12?1:0;
+  o[i]=a[0]*x+a[4]*y+a[8]*z+a[12]*w;o[i+1]=a[1]*x+a[5]*y+a[9]*z+a[13]*w;o[i+2]=a[2]*x+a[6]*y+a[10]*z+a[14]*w;o[i+3]=w
+ }
+ return o
+}
 function local(x,y,z,ax=0,ay=0,az=0){
  const v=a=>rot(rot(rot(a,X,ax),Y,ay),Z,az);
  return frame(v(X),v(Y),v(Z),[x,y,z])
@@ -46,7 +56,13 @@ function at(x,z,h=0,a=0){
  return frame(rot(e,u,a),u,rot(s,u,a),mul(u,R+h))
 }
 const staticBatches=[],dynamicBatches=[],blockers=[];
-let buffer=[],base=I;
+// Numbers go straight into a typed array that is reused between meshes.
+class Sink{
+ constructor(size=1<<16){this.a=new Float32Array(size);this.n=0}
+ room(k){if(this.n+k>this.a.length){const a=new Float32Array(max(this.a.length*2,this.n+k));a.set(this.a.subarray(0,this.n));this.a=a}}
+ take(){const a=this.a.slice(0,this.n);this.n=0;return a}
+}
+let buffer=new Sink(),base=I;
 function object(m,fn){const save=base;base=combined(base,m);fn();base=save}
 function place(x,z,fn,a=0,h=0){object(at(x,z,h,a),fn)}
 function solid(x,z,w,d,h,turn=0){
@@ -58,7 +74,13 @@ function rgb(c){if(typeof c!=='string')return c;if(!cache[c])cache[c]=[0,2,4].ma
 function tint(c,k){return rgb(c).map(x=>x*k)}
 // Red above two marks milk glass, which is painted evenly without shade.
 const milkGlass=[2.97,.96,.9];
-function vertex(p,c){const a=base===I?p:transform(base,p);buffer.push(a[0],a[1],a[2],c[0],c[1],c[2])}
+function vertex(p,c){
+ const m=base,x=p[0],y=p[1],z=p[2],o=buffer;
+ const u=m[0]*x+m[4]*y+m[8]*z+m[12],v=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[2]*x+m[6]*y+m[10]*z+m[14];
+ if(!o.a){o.push(u,v,w,c[0],c[1],c[2]);return}
+ let n=o.n;if(n+6>o.a.length)o.room(6);
+ const a=o.a;a[n++]=u;a[n++]=v;a[n++]=w;a[n++]=c[0];a[n++]=c[1];a[n++]=c[2];o.n=n
+}
 function tri(a,b,c,col){const k=rgb(col);vertex(a,k);vertex(b,k);vertex(c,k)}
 function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
 function box(x,y,z,w,h,d,c){
@@ -104,9 +126,9 @@ function patch(x1,x2,z1,z2,y,c,step=1.65){
 function finish(pose=null,center=null,range=0){
  // Near-field parts share the pose of a moving mesh. In the static town they
  // stay in a separate batch, so distant blocks can skip them.
- if(pose&&fine.length){for(const v of fine)buffer.push(v);fine=[]}
- if(!pose&&fine.length){staticBatches.push({data:new Float32Array(fine),pose:()=>I,center,range,fine:true});fine=[]}
- if(!buffer.length)return;
- let b={data:new Float32Array(buffer),pose:pose||(()=>I),center,range};
- (pose?dynamicBatches:staticBatches).push(b);buffer=[];return b
+ if(pose&&fine.n){buffer.room(fine.n);buffer.a.set(fine.a.subarray(0,fine.n),buffer.n);buffer.n+=fine.n;fine.n=0}
+ if(!pose&&fine.n)staticBatches.push({data:fine.take(),pose:()=>I,center,range,fine:true});
+ if(!buffer.n)return;
+ const b={data:buffer.take(),pose:pose||(()=>I),center,range};
+ (pose?dynamicBatches:staticBatches).push(b);return b
 }

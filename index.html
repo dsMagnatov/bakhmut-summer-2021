@@ -73,15 +73,12 @@ kbd{font:700 12px M;border:1px solid;border-bottom:2px solid;padding:2px 6px;bor
 .stops b{color:#bd4e37;font-size:13px}.stops svg{width:18px;margin-left:auto}
 dialog{max-height:88dvh;overflow:auto;width:min(425px,93vw)}
 @media(pointer:coarse),(max-width:760px){
- #places{top:calc(var(--top) + 65px);bottom:auto;gap:7px;padding:9px 12px;font-size:13px}
- #places svg{width:19px;height:19px}kbd{display:none}
  dialog{padding:25px}.stops button{padding-block:11px}
 }
 @media(max-width:480px){
  nav button{width:34px;height:35px;border-radius:11px}
  #top{left:10px;right:10px}#route{max-width:calc(100% - 160px);padding:9px}
  #route .eyebrow{letter-spacing:0;font-size:7px}#location{font-size:clamp(12px,3.55vw,15px)}
- #places{left:11px}
 }
 @media(min-width:761px) and (max-width:920px){.keys em{margin:0 5px}#guide{font-size:12px;padding-inline:10px}}
 h1{text-shadow:.018em .027em 0 var(--paper)}
@@ -106,16 +103,11 @@ dialog{overscroll-behavior:contain;touch-action:pan-y}
 @media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){
  :root{--top:calc(13px + env(safe-area-inset-top));--L:calc(14px + env(safe-area-inset-left));--R:calc(14px + env(safe-area-inset-right));--B:calc(18px + env(safe-area-inset-bottom))}
  #top{left:var(--L);right:var(--R);top:var(--top)}
- #route{padding:9px 12px;max-width:70vw}
- #location{font-size:16px}
- #route .eyebrow{font-size:10px}
  nav{gap:8px}
  nav button{width:42px;height:42px;border-radius:11px 7px}
  nav svg{width:22px;height:22px}
- #places{top:calc(var(--top) + 70px);bottom:auto;left:var(--L);font-size:14px;padding:10px 12px;gap:8px;min-height:43px}
  .touch{display:inline-flex}#pad{display:block;left:var(--L);bottom:var(--B)}
  .keys,kbd{display:none}
- #guide{top:calc(var(--top) + 132px);bottom:auto;font-size:13px;padding:9px 12px}
  #jump{bottom:calc(var(--B) + 11px);right:var(--R);width:62px;height:62px;border-radius:50%}
  #jump svg{width:30px;height:30px}
 
@@ -125,15 +117,13 @@ dialog{overscroll-behavior:contain;touch-action:pan-y}
  footer{bottom:calc(6px + env(safe-area-inset-bottom))}
 }
 @media(max-width:600px) and (orientation:portrait){
- .explore nav{flex-direction:column}
  .stamp{width:min(21vw,93px)}
- #guide{top:auto;bottom:calc(var(--B) + 119px)}
  #intro{top:max(11%,calc(env(safe-area-inset-top) + 61px));bottom:6%}
  h1{font-size:min(18.5vw,10.6vh)}
 }
 @media(max-width:375px){#pad{width:84px;height:84px}#pad i{inset:19px}#jump{width:54px;height:54px}}
 @media(max-height:510px) and (orientation:landscape){
- #guide{display:none}#route{padding:8px 10px;max-width:43vw}#places{top:calc(var(--top) + 62px)}
+ #guide{display:none}
  #pad{width:96px;height:96px}#pad i{inset:24px}
  #intro{left:calc(var(--L) + 2vw)}
  .stops{grid-template-columns:1fr 1fr;column-gap:12px}
@@ -145,7 +135,6 @@ dialog{overscroll-behavior:contain;touch-action:pan-y}
  dialog{padding:16px}
  dialog h2{font-size:24px;margin:8px 0 12px}#story .stops{margin-top:12px}
  .stops button{padding:9px 4px;gap:9px;font-size:15px;text-align:left}
- #guide{bottom:calc(var(--B) + 102px)}
 }
 @media(max-width:355px){.stops button svg{display:none}}
 dialog:has(.plan){width:min(610px,94vw);padding:22px 26px 26px;scrollbar-width:thin}
@@ -214,10 +203,9 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
  #ingame:has(#recollection:not([hidden])) #guide{opacity:0!important}
 }
 @media(max-height:600px) and (min-width:761px){#memory{padding:13px 17px}#memoryWindow{font-size:14px;line-height:1.4}#memoryTitle{margin:7px 0;font-size:19px}}
-/* Match the touch UI breakpoints. Stack below the pad in portrait, between
-   the two thumb controls in landscape. Keep the safe area free on iOS. */
+/* On a phone the story runs along the top edge, beside the menu button. */
 @media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){
- #recollection{left:calc(var(--L) + 118px);right:calc(var(--R) + 76px);bottom:var(--B);width:auto;
+ #recollection{left:var(--L);right:calc(var(--R) + 57px);top:var(--top);bottom:auto;width:auto;max-width:620px;
   border-radius:10px 15px 9px 12px;box-shadow:1px 2px 0 var(--ink)}
  #memory{display:flex;justify-content:flex-start;gap:9px;min-width:0;min-height:42px;padding:0 44px 0 11px}
  #memory .book{flex:none;width:21px;height:21px;stroke-width:1.8}
@@ -231,13 +219,6 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
  #recollection.finished #memoryTitle{display:block;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;letter-spacing:-.02em}
  #recollection.finished #memoryWindow{display:none}
 }
-@media(max-aspect-ratio:1/1) and (pointer:coarse),(max-width:760px) and (max-aspect-ratio:1/1){
- #recollection{left:var(--L);right:var(--R);bottom:calc(8px + env(safe-area-inset-bottom))}
- #pad{bottom:calc(var(--B) + 48px)}
- #jump{bottom:calc(var(--B) + 57px)}
- #guide{bottom:calc(var(--B) + 167px);top:auto}
-}
-@media(max-width:375px) and (orientation:portrait){#guide{bottom:calc(var(--B) + 147px)}}
 @media(prefers-reduced-motion:reduce){
  #recollection,#typed:after{animation:none}
  #memoryLine{will-change:auto}
@@ -278,16 +259,46 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
 #wipe{font-size:12px;color:#a13e2b;text-decoration:underline;text-underline-offset:3px;margin-top:10px}
 @media(max-width:1180px) and (pointer:fine){#guide{bottom:90px}}
 @media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){
- #album{top:calc(var(--top) + 70px);bottom:auto;left:calc(var(--L) + 113px);font-size:14px;padding:10px 11px;min-height:43px}
- #mail{top:calc(var(--top) + 122px);left:var(--L);padding:7px 11px 7px 8px;gap:9px;max-width:62vw}
  #mail b{font-size:13px}#mailArrow{width:21px;height:21px}
  .stamps{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
- #toast{top:calc(var(--top) + 184px);left:var(--L);translate:none;max-width:min(380px,calc(100vw - var(--L) - var(--R)))}
 }
-@media(pointer:coarse) and (orientation:landscape){#guide{top:calc(var(--top) + 182px)}}
 @media(max-height:510px) and (orientation:landscape){
- #album{top:calc(var(--top) + 62px)}#mail{top:calc(var(--top) + 113px)}
  #toast{top:var(--top);left:50%;translate:-50% 0;max-width:38vw}
+}
+
+
+/* One menu for the small screen. */
+#menu,#sheet{display:none}
+#progress{display:none}.action .wait{display:none}
+.building .action{overflow:hidden;position:relative;cursor:progress;background:var(--paper)}
+.building .action .go,.building .action svg{display:none}.building .action .wait{display:inline;position:relative;padding-inline:.4em}
+.building #progress{display:block;position:absolute;inset:0;background:var(--sun);transform:scaleX(.02);transform-origin:left;transition:transform .2s}
+@media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){
+ .explore nav,.explore #route,#ingame #places,#ingame #album{display:none}
+ #menu{display:grid;place-items:center;position:absolute;z-index:4;top:var(--top);right:var(--R);width:46px;height:46px;background:var(--paper);border:1.6px solid var(--ink);border-radius:12px 15px 11px 16px;box-shadow:1px 3px 0 var(--ink)}
+ #menu #shut,#menu[aria-expanded=true] #bars{display:none}#menu[aria-expanded=true] #shut{display:block}
+ #menu[aria-expanded=true]{background:var(--sun)}
+ #sheet{position:absolute;z-index:4;top:calc(var(--top) + 56px);right:var(--R);width:min(258px,74vw);max-height:calc(100dvh - var(--top) - 72px);overflow:auto;padding:6px;background:var(--paper);border:1.7px solid var(--ink);border-radius:16px 9px 18px 11px;box-shadow:2px 4px 0 var(--ink);animation:unfold .2s cubic-bezier(.2,.8,.28,1) both}
+ #sheet:not([hidden]){display:grid}
+ #sheet button{justify-content:flex-start;gap:14px;min-height:50px;padding:8px 12px;border-radius:10px;font:780 16px M,Arial;letter-spacing:-.02em;transform:none}
+ #sheet button+button{border-top:1px dashed #24383d38;border-radius:0}
+ #sheet button:active,#sheet button:focus-visible{background:#ffdb75}
+ #sheet em{margin-left:auto;font:650 12.5px M,Arial;color:#5b7068;letter-spacing:0}
+ #recollection{min-height:46px}#memory{min-height:43px}
+ /* The slip folds to a compass. It moves down a line while a story runs. */
+ #mail{top:var(--top);left:var(--L);min-height:46px;padding:7px 13px 7px 9px;gap:8px;max-width:calc(100vw - var(--L) - var(--R) - 60px);rotate:0deg;transition:top .25s,opacity .2s}
+ #mail b{font-size:13.5px}#mailArrow{width:23px;height:23px}#mail em{font-size:13px;color:var(--ink)}
+ #mail:not(.fresh):not(.done)>span{display:none}
+ #ingame:has(#recollection:not([hidden])) #mail,#ingame:has(#recollection:not([hidden])) #toast{top:calc(var(--top) + 56px)}
+ #ingame:has(#toast:not([hidden])) #mail{opacity:0;pointer-events:none}
+ #toast{top:var(--top);left:var(--L);translate:none;min-width:0;max-width:calc(100vw - var(--L) - var(--R) - 60px);padding:9px 16px 10px 10px;gap:12px}
+ #toast .mini,#toast .seal{width:44px;height:46px}#toast .stampArt{width:35px;height:35px}#toast b{font-size:15.5px}#toast em{font-size:12.5px}
+ #guide{white-space:normal;text-align:center;line-height:1.45;width:max-content;max-width:86vw;font-size:13px;padding:9px 16px;border-radius:17px}
+}
+@media(orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:760px){
+ #pad{left:calc(50% - 56px);bottom:calc(var(--B) + 8px);width:112px;height:112px}#pad i{inset:32px}
+ #jump{width:56px;height:56px;bottom:calc(var(--B) + 36px)}
+ #guide{top:auto;bottom:calc(var(--B) + 136px)}
 }
 </style></head>
 <body>
@@ -312,7 +323,7 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
 <main id="intro">
  <h1>Бахмут</h1>
  <div class="script">Літо 2021<svg viewBox="0 0 220 18"><path d="M2 14Q113 -4 218 8Q145 8 25 17Q73 11 103 8" fill="currentColor"/></svg></div>
- <button class="action" id="enter">Прогулятися <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+ <button class="action" id="enter"><i id="progress" aria-hidden="true"></i><span class="go">Прогулятися</span><span class="wait">Будуємо місто…</span> <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
 </main>
 <footer id="note"><svg viewBox="0 0 24 24"><path d="M18 3h4v4m-1-3C11-2 1 6 2 12m4 9H2v-4m1 3c10 6 20-2 19-8"/></svg> <span>Потягни, щоб обернути місто</span></footer>
 <div id="ingame" hidden>
@@ -320,7 +331,16 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
  <button id="album" title="Листи й марки · L"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 20V9m-2-2.500h2"/></svg><span id="albumCount">0/24</span> <kbd>L</kbd></button>
  <button id="mail" title="Листи й марки · L"><svg id="mailArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"/></svg><span><small id="mailCount"></small><b id="mailTo"></b></span><em id="mailSteps"></em></button>
  <div id="toast" role="status" hidden></div>
- <div id="guide"><span class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> Рух <em></em> Shift · Крок <em></em> Миша · Огляд <em></em> Пробіл · Стрибок</span><span class="touch">Зліва рухайся, справа оглядайся</span></div>
+ <button id="menu" aria-label="Меню" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><path id="bars" d="M4 7h16M4 12h16M4 17h16"/><path id="shut" d="M6 6l12 12M6 18 18 6"/></svg></button>
+ <div id="sheet" hidden>
+  <button data-act="places"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Місця<em>карта</em></button>
+  <button data-act="album"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 20V9m-2-2.500h2"/></svg>Марки й листи<em id="menuCount">0/25</em></button>
+  <button data-act="reset"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>На площу</button>
+  <button data-act="back"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>До мініпланети</button>
+  <button data-act="sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9ZM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>Звук<em id="menuSound">вимкнено</em></button>
+  <button data-act="help"><svg viewBox="0 0 24 24"><path d="M8 8c0-5 8-5 8 0 0 3-4 3-4 6m0 4.4v.3" stroke-width="2.35"/></svg>Як гуляти</button>
+ </div>
+ <div id="guide"><span class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> Рух <em></em> Shift · Крок <em></em> Миша · Огляд <em></em> Пробіл · Стрибок</span><span class="touch">Веди джойстик, щоб іти.<br>Проведи по екрану, щоб озирнутися.</span></div>
  <div id="pad"><i></i></div>
  <button id="jump" class="touch" aria-label="Стрибок"><svg viewBox="0 0 24 24"><path d="M4 20h16m-8-5V4m-6 6 6-6 6 6"/></svg></button>
  <aside id="recollection" hidden aria-label="Спогад про місце">
@@ -366,8 +386,18 @@ function normal(x,z){x/=R;z/=R;return [sin(x)*cos(z),cos(x)*cos(z),sin(z)]}
 function surface(x,z,h=0){return mul(normal(x,z),R+h)}
 function frame(x,y,z,p=O){return [...x,0,...y,0,...z,0,...p,1]}
 const I=frame(X,Y,Z);
-function transform(m,p,w=1){return [0,1,2].map(i=>m[i]*p[0]+m[i+4]*p[1]+m[i+8]*p[2]+m[i+12]*w)}
-function combined(a,b){return frame(...[0,4,8,12].map(i=>transform(a,b.slice(i,i+3),+(i===12))))}
+function transform(m,p,w=1){
+ const x=p[0],y=p[1],z=p[2];
+ return [m[0]*x+m[4]*y+m[8]*z+m[12]*w,m[1]*x+m[5]*y+m[9]*z+m[13]*w,m[2]*x+m[6]*y+m[10]*z+m[14]*w]
+}
+function combined(a,b){
+ const o=new Array(16);
+ for(let i=0;i<16;i+=4){
+  const x=b[i],y=b[i+1],z=b[i+2],w=i===12?1:0;
+  o[i]=a[0]*x+a[4]*y+a[8]*z+a[12]*w;o[i+1]=a[1]*x+a[5]*y+a[9]*z+a[13]*w;o[i+2]=a[2]*x+a[6]*y+a[10]*z+a[14]*w;o[i+3]=w
+ }
+ return o
+}
 function local(x,y,z,ax=0,ay=0,az=0){
  const v=a=>rot(rot(rot(a,X,ax),Y,ay),Z,az);
  return frame(v(X),v(Y),v(Z),[x,y,z])
@@ -391,7 +421,13 @@ function at(x,z,h=0,a=0){
  return frame(rot(e,u,a),u,rot(s,u,a),mul(u,R+h))
 }
 const staticBatches=[],dynamicBatches=[],blockers=[];
-let buffer=[],base=I;
+// Numbers go straight into a typed array that is reused between meshes.
+class Sink{
+ constructor(size=1<<16){this.a=new Float32Array(size);this.n=0}
+ room(k){if(this.n+k>this.a.length){const a=new Float32Array(max(this.a.length*2,this.n+k));a.set(this.a.subarray(0,this.n));this.a=a}}
+ take(){const a=this.a.slice(0,this.n);this.n=0;return a}
+}
+let buffer=new Sink(),base=I;
 function object(m,fn){const save=base;base=combined(base,m);fn();base=save}
 function place(x,z,fn,a=0,h=0){object(at(x,z,h,a),fn)}
 function solid(x,z,w,d,h,turn=0){
@@ -403,7 +439,13 @@ function rgb(c){if(typeof c!=='string')return c;if(!cache[c])cache[c]=[0,2,4].ma
 function tint(c,k){return rgb(c).map(x=>x*k)}
 // Red above two marks milk glass, which is painted evenly without shade.
 const milkGlass=[2.97,.96,.9];
-function vertex(p,c){const a=base===I?p:transform(base,p);buffer.push(a[0],a[1],a[2],c[0],c[1],c[2])}
+function vertex(p,c){
+ const m=base,x=p[0],y=p[1],z=p[2],o=buffer;
+ const u=m[0]*x+m[4]*y+m[8]*z+m[12],v=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[2]*x+m[6]*y+m[10]*z+m[14];
+ if(!o.a){o.push(u,v,w,c[0],c[1],c[2]);return}
+ let n=o.n;if(n+6>o.a.length)o.room(6);
+ const a=o.a;a[n++]=u;a[n++]=v;a[n++]=w;a[n++]=c[0];a[n++]=c[1];a[n++]=c[2];o.n=n
+}
 function tri(a,b,c,col){const k=rgb(col);vertex(a,k);vertex(b,k);vertex(c,k)}
 function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
 function box(x,y,z,w,h,d,c){
@@ -449,11 +491,11 @@ function patch(x1,x2,z1,z2,y,c,step=1.65){
 function finish(pose=null,center=null,range=0){
  // Near-field parts share the pose of a moving mesh. In the static town they
  // stay in a separate batch, so distant blocks can skip them.
- if(pose&&fine.length){for(const v of fine)buffer.push(v);fine=[]}
- if(!pose&&fine.length){staticBatches.push({data:new Float32Array(fine),pose:()=>I,center,range,fine:true});fine=[]}
- if(!buffer.length)return;
- let b={data:new Float32Array(buffer),pose:pose||(()=>I),center,range};
- (pose?dynamicBatches:staticBatches).push(b);buffer=[];return b
+ if(pose&&fine.n){buffer.room(fine.n);buffer.a.set(fine.a.subarray(0,fine.n),buffer.n);buffer.n+=fine.n;fine.n=0}
+ if(!pose&&fine.n)staticBatches.push({data:fine.take(),pose:()=>I,center,range,fine:true});
+ if(!buffer.n)return;
+ const b={data:buffer.take(),pose:pose||(()=>I),center,range};
+ (pose?dynamicBatches:staticBatches).push(b);return b
 }
 
 // Sort static triangles into small contiguous cells once. Tight bounds let both
@@ -474,27 +516,87 @@ function bounds(b){
  b.extent=[(X-x)*.5,(Y-y)*.5,(Z-z)*.5];
  b.horizon=sqrt(max(0,outer2-R*R))
 }
-function partition(){
- // Near-field details use a second set of cells, above bit 14 of the key.
- const counts=new Int32Array(32768),cells=[];
- for(const b of staticBatches)for(let j=0;j<b.data.length;j+=18)counts[cellKey(b.data,j)+(b.fine?16384:0)]+=18;
- for(let i=0;i<counts.length;i++)if(counts[i])cells[i]={data:new Float32Array(counts[i]),at:0,pose:()=>I,fine:i>=16384};
- for(const b of staticBatches){
-   let a=b.data;
-   for(let j=0;j<a.length;j+=18){
-     const cell=cells[cellKey(a,j)+(b.fine?16384:0)],out=cell.data,start=cell.at;
-     for(let k=0;k<18;k++)out[start+k]=a[j+k];
-     cell.at+=18
-   }
-   b.data=null
+// Triangles of a cell are sorted by their height above the longest edge, from
+// broad to hair-thin. A distant cell draws only the first groups, whose
+// triangles would still cover a pixel.
+const slimness=[.25,.1,.06,.03,0];
+function slimGroup(a,j){
+ const ux=a[j+6]-a[j],uy=a[j+7]-a[j+1],uz=a[j+8]-a[j+2],vx=a[j+12]-a[j],vy=a[j+13]-a[j+1],vz=a[j+14]-a[j+2];
+ const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,wx=ux-vx,wy=uy-vy,wz=uz-vz;
+ const h=(x*x+y*y+z*z)/max(1e-12,ux*ux+uy*uy+uz*uz,vx*vx+vy*vy+vz*vz,wx*wx+wy*wy+wz*wz);
+ return h>=.0625?0:h>=.01?1:h>=.0036?2:h>=.0009?3:4
+}
+// Twelve bytes a vertex: three shorts inside the box of the cell, then a colour
+// with its paint mark in the fourth byte. Repeated corners share one record.
+const recentCorners=new Int32Array(4096);
+function pack(order,start,end){
+ const n=(end-start)*3;
+ let x0=Infinity,y0=x0,z0=x0,x1=-x0,y1=x1,z1=x1,outer=0;
+ for(let i=start;i<end;i++){
+  const t=order(i),a=t.a;
+  for(let v=t.j,e=v+18;v<e;v+=6){
+   const x=a[v],y=a[v+1],z=a[v+2],q=x*x+y*y+z*z;
+   if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;if(q>outer)outer=q
+  }
  }
- staticBatches.length=0;
- for(const b of cells)if(b){bounds(b);staticBatches.push(b)}
+ const lo=[x0,y0,z0],hi=[x1,y1,z1];
+ const span=lo.map((q,k)=>max(.001,hi[k]-q)),bytes=new ArrayBuffer(n*12),S=new Uint16Array(bytes),B=new Uint8Array(bytes),W=new Uint32Array(bytes);
+ const index=n>65535?new Uint32Array(n):new Uint16Array(n),recent=recentCorners.fill(-1);
+ const kx=65535/span[0],ky=65535/span[1],kz=65535/span[2];
+ let count=0,at=0;
+ for(let i=start;i<end;i++){
+  const t=order(i),a=t.a;
+  for(let v=t.j,e=v+18;v<e;v+=6){
+   const s=count*6,x=(a[v]-x0)*kx+.5|0,y=(a[v+1]-y0)*ky+.5|0,z=(a[v+2]-z0)*kz+.5|0;
+   let r=a[v+3],g=a[v+4],b=a[v+5],mark=0;
+   if(b>1.9){b-=2;mark=1}else if(g>1.9){g-=2;mark=2}else if(r>3.9){r-=4;mark=4}else if(r>1.9){r-=2;mark=3}else if(r<0){r=-r;mark=5}
+   S[s]=x;S[s+1]=y;S[s+2]=z;S[s+3]=0;
+   const c=s*2+8;B[c]=min(255,abs(r)*200+.5);B[c+1]=min(255,abs(g)*200+.5);B[c+2]=min(255,abs(b)*200+.5);B[c+3]=mark;
+   const w=count*3,h=((x*73856093^y*19349663^z*83492791^W[w+2])>>>7)&4095,p=recent[h];
+   if(p>=0&&W[p*3]===W[w]&&W[p*3+1]===W[w+1]&&W[p*3+2]===W[w+2])index[at++]=p;
+   else{recent[h]=count;index[at++]=count++}
+  }
+ }
+ return {vertices:new Uint8Array(bytes,0,count*12),index,lo,span,outer}
+}
+// Assign every triangle to a cell and a group once, then hand over cell by cell.
+function* cellsOf(batches){
+ let total=0;const from=batches.map(b=>{const t=total;total+=b.data.length/18;return t});
+ const slot=new Uint32Array(total),home=new Uint16Array(total),counts=new Uint32Array(32768*5+1);
+ for(const [n,b] of batches.entries()){
+  const a=b.data,base=from[n],shift=b.fine?16384:0;
+  for(let j=0,i=base;j<a.length;j+=18,i++){const k=(cellKey(a,j)+shift)*5+slimGroup(a,j);slot[i]=k;home[i]=n;counts[k+1]++}
+ }
+ for(let i=1;i<counts.length;i++)counts[i]+=counts[i-1];
+ const place=counts.slice(),sorted=new Uint32Array(total);
+ for(let i=0;i<total;i++)sorted[place[slot[i]]++]=i;
+ const spot={a:null,j:0},order=i=>{const t=sorted[i],n=home[t];spot.a=batches[n].data;spot.j=(t-from[n])*18;return spot};
+ for(let c=0;c<32768;c++){
+  const start=counts[c*5],end=counts[c*5+5];if(start===end)continue;
+  yield {order,start,end,fine:c>=16384,steps:[1,2,3,4,5].map(g=>(counts[c*5+g]-start)*3)}
+ }
+}
+function partition(){
+ const list=[];
+ for(const {order,start,end,fine,steps} of cellsOf(staticBatches)){
+  const data=new Float32Array((end-start)*18);
+  for(let i=start;i<end;i++){const t=order(i);data.set(t.a.subarray(t.j,t.j+18),(i-start)*18)}
+  const b={data,pose:()=>I,fine,steps};bounds(b);list.push(b)
+ }
+ staticBatches.length=0;staticBatches.push(...list);
  for(const b of dynamicBatches)bounds(b)
+}
+// How many corners of a batch are worth drawing at this distance.
+function drawCount(b,all){
+ if(!b.steps)return all;
+ const d=max(1,Math.hypot(b.mid[0]-cam.eye[0],b.mid[1]-cam.eye[1],b.mid[2]-cam.eye[2])-b.radius);
+ const least=quality.lod*d/(cam.lens[1]*H*.5);
+ let g=0;while(g<4&&slimness[g]>least)g++;
+ return b.steps[g]
 }
 function nearby(b){
  if(!b.fine)return true;
- return cam.walk>.6&&len(sub(b.mid,cam.eye))-b.radius<(phone?19:27)
+ return cam.walk>.6&&len(sub(b.mid,cam.eye))-b.radius<quality.detail
 }
 function inFrame(b,m){
  if(!nearby(b))return false;
@@ -521,14 +623,15 @@ function inFrame(b,m){
  const distance=len(cam.eye),a=sqrt(max(0,distance*distance-R*R)),h=len(p)+r;
  return len(v)-r < a+sqrt(max(0,h*h-R*R))+1
 }
-function sunVisible(b,lx,ly,region){
- if(b.fine&&(cam.walk<.98||len(sub(b.mid,mul(player.n,R)))-b.radius>(typeof soft!=='undefined'&&soft?6:13)))return false;
- if(cam.walk<.98)return true;
- if(dot(b.mid,player.n)+b.radius<=8)return false;
+// Cells that can throw a shadow into the window of a shadow job.
+function sunVisible(b,job){
+ if(b.fine)return job.walk&&len(sub(b.mid,job.centre))-b.radius<quality.shadeDetail;
+ if(!job.walk)return true;
+ if(dot(b.mid,job.up)+b.radius<=8)return false;
  // Discard whole cells beyond the moving shadow map, including a small
  // margin for linear filtering. The cell sphere encloses every vertex.
- const bound=60/region[2]+b.radius+.15;
- return abs(dot(lx,b.mid)-region[0]*60)<bound&&abs(dot(ly,b.mid)-region[1]*60)<bound
+ const bound=60/job.region[2]+b.radius+.15;
+ return abs(dot(job.lx,b.mid)-job.region[0]*60)<bound&&abs(dot(job.ly,b.mid)-job.region[1]*60)<bound
 }
 
 // Four oblique waves avoid a uniform dash period along horizontal and
@@ -608,7 +711,7 @@ function rasterizer(){
    }
    const sx=dot(sun,m),sy=dot(sun,m.slice(4,7)),sz=dot(sun,m.slice(8,11));
    const bx=-dot(origin,m),by=-dot(origin,m.slice(4,7)),bz=-dot(origin,m.slice(8,11));
-   for(let j=0;j<a.length;j+=18){
+   for(let j=0,end=drawCount(b,a.length/6)*6;j<end;j+=18){
      const x=a[j],y=a[j+1],z=a[j+2],X=a[j+6],Y=a[j+7],Z=a[j+8],p=a[j+12],q=a[j+13],r=a[j+14];
      const d=u[8]*x+u[9]*y+u[10]*z+u[11],e=u[8]*X+u[9]*Y+u[10]*Z+u[11],f=u[8]*p+u[9]*q+u[10]*r+u[11];
      if(max(d,e,f)<=.17)continue;
@@ -676,23 +779,26 @@ const phone=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHei
 const gl=board.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
 const soft=gl?null:rasterizer();
 const vert=`#version 300 es
-layout(location=0) in vec3 pos;
-layout(location=1) in vec3 color;
+layout(location=0) in vec3 corner;
+layout(location=1) in vec4 tone;
 uniform mat4 model;
+uniform vec3 cellAt,cellSpan;
 uniform vec3 eye,ex,ey,ez,lx,ly,lz;
 uniform vec4 lens;
 uniform vec3 shadowFrame;
 uniform float clipping;
-uniform bool depthOnly;
 out vec3 paint,world,lightP;
 out vec4 nib;
 flat out float moving;
 void main(){
+ vec3 pos=cellAt+corner*cellSpan;
  world=(model*vec4(pos,1.)).xyz;
- paint=color;
+ // The fourth byte marks plaster, leaves, milk glass, wall paint and roofs.
+ paint=tone.rgb*1.275;
+ int mark=int(tone.a*255.+.5);
+ if(mark==1)paint.b+=2.;else if(mark==2)paint.g+=2.;else if(mark==3)paint.r+=2.;else if(mark==4)paint.r+=4.;else if(mark==5)paint.r=-paint.r;
  lightP=vec3(dot(world,lx),dot(world,ly),-dot(world,lz))/60.;
  lightP.xy=(lightP.xy-shadowFrame.xy)*shadowFrame.z;
- if(depthOnly){gl_Position=vec4(lightP,1.);return;}
  // Static vertices are in town coordinates. The moving parts of people
  // use joint-local coordinates, so their ink travels with their clothes.
  nib=vec4(${penAxes.map(a=>'dot(pos,vec3('+a.join(',')+'))').join(',')});
@@ -701,8 +807,23 @@ void main(){
  float d=dot(v,ez);
  gl_Position=vec4(vec2(dot(v,ex),dot(v,ey))*lens.xy+lens.zw*d,(1.+.002*clipping)*d-(2.+.002*clipping)*clipping,d);
 }`;
-const frag=`#version 300 es
+// Shadows need nothing but a position.
+const castVS=`#version 300 es
+layout(location=0) in vec3 corner;
+uniform mat4 model;
+uniform vec3 cellAt,cellSpan,lx,ly,lz,shadowFrame;
+void main(){
+ vec3 world=(model*vec4(cellAt+corner*cellSpan,1.)).xyz;
+ vec3 p=vec3(dot(world,lx),dot(world,ly),-dot(world,lz))/60.;
+ p.xy=(p.xy-shadowFrame.xy)*shadowFrame.z;
+ gl_Position=vec4(p,1.);
+}`;
+// Two switches keep the common case light. CUT opens a view through whatever
+// stands between the camera and the hero, RICH adds plaster grain and leaf flecks.
+const frag=(cut,rich)=>`#version 300 es
 precision highp float;
+#define CUT ${cut?1:0}
+#define RICH ${rich?1:0}
 in vec3 paint,world,lightP;
 in vec4 nib;
 flat in float moving;
@@ -729,11 +850,13 @@ void main(){
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
  vec3 u=normalize(world);
  float d=distance(world,eye);
+#if CUT
  if(paint.r<-.09 && d<1.25)discard;
  vec3 ray=eye-player;
  float f=dot(world-player,ray)/dot(ray,ray);
  float nearAxis=length(world-player-ray*f);
- if(paint.g>=0. && walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
+ if(walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
+#endif
  // Painted crowns stay flat. Only a shadow from well above them counts.
  bool crown=paint.g>1.9,mural=paint.r>3.9,glass=paint.r>1.9&&!mural;
  vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
@@ -762,10 +885,11 @@ void main(){
    // Two octaves of leaf-sized noise cut the edge between light and shade.
    // Small flecks repeat it inside each patch and dissolve with distance.
    float lit=paint.g-2.,near=1.-smoothstep(13.,34.,d);
-   float big=renderPatch(world*2.9),small=renderPatch(world*7.7);
-   lit+=near*(.42*(big-.5)+.26*(small-.5));
+   if(near>0.)lit+=near*(.42*(renderPatch(world*2.9)-.5)+.26*(renderPatch(world*7.7)-.5));
+#if RICH
    float fleck=renderPatch(world*vec3(5.3,6.1,5.7)+17.);
    lit+=near*.5*(smoothstep(.2,.17,fleck)*step(lit,.5)-smoothstep(.8,.83,fleck)*step(.5,lit));
+#endif
    float soft=clamp(fwidth(lit)*.8,.008,.2);
    albedo.g=.47+.44*paint.r;
    albedo*=mix(vec3(.62,.71,.8),vec3(1),smoothstep(.5-soft,.5+soft,lit));
@@ -773,6 +897,7 @@ void main(){
  bool plaster=paint.b>1.9;
  if(plaster||mural){
    if(plaster)albedo.b-=2.;
+#if RICH
    if(d<25.){
      float blotch=renderPatch(world*1.49);
      float chips=grit(floor(world*14.));
@@ -783,6 +908,7 @@ void main(){
      albedo*=1.+(.055*(blotch-.56)+.025*chalk-.009)*fade;
      albedo+=((chips-.5)*.021+pepper*.012)*(1.-smoothstep(4.,13.,d));
    }
+#endif
  }
  bool leaves=!mural&&albedo.g>albedo.r*1.17 && albedo.g>albedo.b*1.07;
  float localLight=crown||glass?1.:leaves?mix(.66,1.,smoothstep(-.25,.16,dot(n,u))):(.95+.05*clamp(nl*1.35,0.,1.));
@@ -827,7 +953,7 @@ precision highp float;
 uniform highp sampler2D imageTex;
 uniform highp sampler2D zTex;
 uniform sampler2D foldTex;
-uniform float walk,pixel,clipping;
+uniform float walk,pixel,clipping,blur;
 in vec2 uv;
 out vec4 fc;
 // The resolved alpha encodes geometric coverage and ink pressure separately.
@@ -891,6 +1017,8 @@ void main(){
  float ink=body*smoothstep(.0,1.,pressure+.16*(body-.55));
  ink*=mix(.88,1.,walk)*(1.-walk*.63*smoothstep(12.,38.,d));
  vec3 graphite=vec3(.093,.114,.143);
+ // Without multisampling a little of the four neighbours rounds off the steps.
+ if(blur>0.&&sky<.01)col=mix(col,(L.rgb+R.rgb+T.rgb+B.rgb)*.25,blur*clamp(max(dark,pale)*5.,0.,1.));
  fc=vec4(mix(col,min(col,graphite+.05*col),ink),cover);
 }`;
 function program(a,b){
@@ -905,7 +1033,9 @@ function program(a,b){
  }
  return {p,...loc}
 }
-const scene=gl&&program(vert,frag),shadow=gl&&program(vert,'#version 300 es\nprecision highp float;void main(){}'),post=gl&&program(screenVS,screenFS);
+const painters={};
+function painter(cut,rich){const k=(cut?2:0)+(rich?1:0);return painters[k]||(painters[k]=program(vert,frag(cut,rich)))}
+const shadow=gl&&program(castVS,'#version 300 es\nprecision mediump float;void main(){}'),post=gl&&program(screenVS,screenFS);
 const tex=gl?.TEXTURE_2D,fb=gl?.FRAMEBUFFER;
 function target(width,height,depth,compare=false,slot=0){
  const t=gl.createTexture();gl.bindTexture(tex,t);
@@ -915,23 +1045,43 @@ function target(width,height,depth,compare=false,slot=0){
  if(compare)gl.texParameteri(tex,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
  gl.framebufferTexture2D(fb,depth?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0+slot,tex,t,0);return t
 }
-const res=phone?1024:2048,sunFbo=gl?.createFramebuffer();
+// Levels of quality, best first. The game starts from a guess, or from the
+// level that ran smoothly last time, and then follows the measured frame time.
+// density: device pixels to a CSS pixel, area: most pixels, lod: the thinnest
+// triangle in pixels, burst: triangles a frame may spend on shadows.
+const levels=[
+ {density:2.25,area:3.0e6,msaa:4,shade:2048,detail:27,shadeDetail:12,lod:.8,burst:110000,turn:.8,rich:true,sky:1.5e6},
+ {density:2.2,area:1.75e6,msaa:4,shade:1536,detail:20,shadeDetail:9,lod:1,burst:60000,turn:1,rich:true,sky:9e5},
+ {density:1.8,area:1.2e6,msaa:4,shade:1024,detail:17,shadeDetail:6,lod:1.2,burst:45000,turn:1.3,rich:true,sky:6e5},
+ {density:1.5,area:8.2e5,msaa:2,shade:1024,detail:14,shadeDetail:0,lod:1.6,burst:34000,turn:1.8,rich:false,sky:4.5e5},
+ {density:1.25,area:5.6e5,msaa:0,shade:1024,detail:11,shadeDetail:0,lod:2.1,burst:28000,turn:2.4,rich:false,sky:3.5e5},
+ {density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5}
+];
+let tier=phone?1:0,quality=levels[tier];
 const walkerRes=phone?160:224,walkerFbo=gl?.createFramebuffer();
-let sunTex,walkerTex;
-if(gl){
- gl.bindFramebuffer(fb,walkerFbo);walkerTex=target(walkerRes,walkerRes,true,true);
- gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
- gl.bindFramebuffer(fb,sunFbo);sunTex=target(res,res,true,true);
- gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+// Static walls are drawn into one depth map over several frames. When the map
+// is complete it is copied, people and cars are added, and the copy is used.
+const shade={fbo:gl?.createFramebuffer(),liveFbo:gl?.createFramebuffer(),tex:null,live:null,size:0,job:null,now:null,pulse:-1};
+let walkerTex;
+function depthOnlyTarget(f,size){
+ gl.bindFramebuffer(fb,f);const t=target(size,size,true,true);
+ gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);return t
 }
+function sizeShade(){
+ if(!gl||shade.size===quality.shade)return;
+ if(shade.tex){gl.deleteTexture(shade.tex);gl.deleteTexture(shade.live)}
+ shade.size=quality.shade;shade.tex=depthOnlyTarget(shade.fbo,shade.size);shade.live=depthOnlyTarget(shade.liveFbo,shade.size);
+ shade.job=shade.now=null
+}
+if(gl)walkerTex=depthOnlyTarget(walkerFbo,walkerRes);
 const mainFbo=gl?.createFramebuffer();
 let imageTex,zTex,foldTex,W,H,pixel;
 let multiFbo=null,multiColor=null,multiFold=null,multiDepth=null,samples=0;
-function chooseSamples(){
- if(!gl)return 0;
+function chooseSamples(most=4){
+ if(!gl||!most)return 0;
  const list=format=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)||[]);
  const depth=list(gl.DEPTH_COMPONENT24);
- return max(0,...list(gl.RGBA8).filter(v=>(v===4||v===2)&&depth.includes(v)))
+ return max(0,...list(gl.RGBA8).filter(v=>(v===4||v===2)&&v<=most&&depth.includes(v)))
 }
 function releaseMulti(){
  if(!multiFbo)return;
@@ -957,19 +1107,19 @@ function allocateMulti(){
    releaseMulti();samples=0
  }
 }
-let quality=1,elapsedFrames=0,totalFrameTime=0,lastAdapt=-2;
-function viewScale(area,ratio,mobile,cpu,level){
- if(cpu)return min(1.28,sqrt((mobile?355000:612000)/area))*max(.86,level);
- const budget=mobile?1950000:3020000;
- const density=min(mobile?2.4:2.25,max(mobile?1.65:1.35,ratio),sqrt(budget/area));
- return density*max(.74,level)
+function viewScale(area,ratio,mobile,cpu,q){
+ if(cpu)return min(1.28,sqrt((mobile?355000:612000)/area))*(q.density<1.5?.86:1);
+ // A dense screen may use more than its share of CSS pixels, a plain one gets
+ // a little supersampling as long as the budget lasts.
+ return min(q.density,max(q.density<1.6?1:1.35,ratio),sqrt(q.area/area))
 }
 function resize(){
  const size=board.getBoundingClientRect(),area=max(1,size.width*size.height);
  const scale=viewScale(area,devicePixelRatio,phone,soft,quality);
  const w=max(1,Math.round(size.width*scale)),h=max(1,Math.round(size.height*scale));
- if(w===W&&h===H)return;
- W=board.width=w;H=board.height=h;pixel=max(1,scale);
+ const n=soft?0:chooseSamples(quality.msaa);
+ if(w===W&&h===H&&n===samples)return;
+ W=board.width=w;H=board.height=h;pixel=max(1,scale);samples=n;
  if(soft){soft.size();return}
  releaseMulti();
  gl.bindFramebuffer(fb,mainFbo);
@@ -979,71 +1129,152 @@ function resize(){
  allocateMulti();
  gl.bindFramebuffer(fb,null)
 }
+// Follow the frame time. Two bad windows in a row lower the level, a long calm
+// stretch raises it again. A level that failed is not tried a second time.
+// The first level is meant for computers. A phone would only run hot on it.
+const pace={list:[],calm:0,bad:0,floor:phone?1:0,since:0,goal:1/60,before:0};
+function setTier(n){
+ tier=clamp(n,0,levels.length-1);quality=levels[tier];pace.list.length=0;pace.since=time;
+ try{localStorage.setItem('bakhmut-quality',tier)}catch{}
+ sizeShade();W=0;resize()
+}
 function adapt(dt){
- if(dt>.18||dt<=0||!mode||blend<1||time-lastAdapt<3.6)return;
- totalFrameTime+=dt;elapsedFrames++;
- if(totalFrameTime<1.65)return;
- const avg=totalFrameTime/elapsedFrames;
- let next=quality;
- if(avg>.039)next=max(soft?.86:.74,quality-.13);
- else if(avg<.021&&quality<1)next=min(1,quality+.13);
- totalFrameTime=elapsedFrames=0;
- if(next!==quality){quality=next;lastAdapt=time;resize()}
-}
-function initGPU(){
- partition();
- if(soft){resize();return}
- samples=chooseSamples();gl.disable(gl.DITHER);
- for(const b of [...staticBatches,...dynamicBatches]){
-  b.vao=gl.createVertexArray();gl.bindVertexArray(b.vao);
-  const data=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,data);gl.bufferData(gl.ARRAY_BUFFER,b.data,gl.STATIC_DRAW);
-  for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
-  b.n=b.data.length/6;b.data=null
+ if(dt<=0||dt>.25||time-pace.since<.7)return;
+ pace.list.push(dt);
+ if(pace.list.length<45)return;
+ const q=pace.list.splice(0).sort((a,b)=>a-b),mid=q[22],slow=q[36];
+ // A saving mode may hold the display at 30 frames. Then a lower level gives
+ // nothing back, so return to the better picture and accept the slower beat.
+ if(pace.before&&mid>.03&&abs(mid-pace.before)<.0016&&q[8]>.0315&&q[40]<.0352&&pace.goal<.02){pace.goal=1/30;setTier(max(0,tier-2));pace.before=0;return}
+ const late=slow>pace.goal*1.32,awful=mid>pace.goal*2.1;
+ if(late){
+  pace.calm=0;pace.bad++;
+  if((pace.bad>1||awful)&&tier<levels.length-1){
+   if(tier===pace.raised)pace.floor=tier+1;
+   pace.before=mid;pace.bad=0;setTier(tier+(awful?2:1))
+  }
+ }else{
+  pace.bad=0;pace.before=0;
+  if(slow<pace.goal*1.12)pace.calm++;
+  if(pace.calm>=14&&tier>pace.floor){pace.calm=0;setTier(tier-1);pace.raised=tier}
  }
- gl.bindVertexArray(null);resize();
 }
-function batch(b,p,m=b.pose()){gl.uniformMatrix4fv(p.model,false,m);gl.bindVertexArray(b.vao);gl.drawArrays(gl.TRIANGLES,0,b.n)}
+function upload(b,{vertices,index,lo,span}){
+ b.vao=gl.createVertexArray();gl.bindVertexArray(b.vao);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,12,0);
+ gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,true,12,8);
+ b.type=index.BYTES_PER_ELEMENT===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=index.length;b.lo=lo;b.span=span
+}
+// One cell at a time, so that a caller can show progress in between.
+function* sendToGPU(){
+ if(soft){partition();resize();return}
+ gl.disable(gl.DITHER);
+ for(const b of dynamicBatches){
+  bounds(b);const a=b.data;upload(b,pack(i=>({a,j:i*18}),0,a.length/18));b.data=null
+ }
+ const cells=[];
+ for(const {order,start,end,fine,steps} of cellsOf(staticBatches)){
+  const b={pose:()=>I,fine,steps},p=pack(order,start,end);
+  upload(b,p);b.mid=p.lo.map((v,k)=>v+p.span[k]/2);b.extent=p.span.map(v=>v/2);b.radius=len(b.extent);
+  b.horizon=sqrt(max(0,p.outer-R*R));
+  cells.push(b);yield cells.length
+ }
+ staticBatches.length=0;staticBatches.push(...cells);
+ gl.bindVertexArray(null);sizeShade();resize()
+}
+function initGPU(){for(const _ of sendToGPU());}
+function batch(b,p,m=b.pose(),n=b.n){
+ gl.uniformMatrix4fv(p.model,false,m);gl.uniform3fv(p.cellAt,b.lo);gl.uniform3fv(p.cellSpan,b.span);
+ gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,n,b.type,0)
+}
 function bindTexture(p,loc,i,t){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(tex,t);gl.uniform1i(p[loc],i)}
-let lastSun=null,lastShade=-10,cam,lightX,lightY;
+let cam;
+function sunFrame(p,job){gl.uniform3fv(p.shadowFrame,job.region);gl.uniform3fv(p.lx,job.lx);gl.uniform3fv(p.ly,job.ly);gl.uniform3fv(p.lz,job.sun)}
+function planShade(sun,walk){
+ const lx=unit(cross(abs(sun[2])<.87?Z:Y,sun)),ly=cross(sun,lx),focus=walk?1.76:1,size=shade.size;
+ const offset=axis=>walk?Math.round(dot(axis,player.n)*R/60*size*focus*.5)*2/(size*focus):0;
+ const job={sun,lx,ly,walk,up:player.n,centre:mul(player.n,R),region:[offset(lx),offset(ly),focus],at:0};
+ // Triangles thinner than a texel of the map leave no shadow.
+ const least=190/focus/size;let g=0;while(g<4&&slimness[g]>least)g++;job.group=g;
+ job.list=staticBatches.filter(b=>sunVisible(b,job));return job
+}
+function castShadows(time){
+ const {sun,walk}=cam,close=walk>.98,now=shade.now;
+ if(!shade.job){
+  const turned=now?Math.acos(min(1,dot(sun,now.sun)))*57.3:180;
+  if(turned>quality.turn||now.walk!==close)shade.job=planShade(sun,close)
+ }
+ const job=shade.job;gl.enable(gl.DEPTH_TEST);gl.useProgram(shadow.p);
+ if(job){
+  // A leap across the town cannot wait for the map to fill up.
+  let left=!now||dot(sun,now.sun)<.985||now.walk!==close?Infinity:quality.burst*3;
+  gl.bindFramebuffer(fb,shade.fbo);gl.viewport(0,0,shade.size,shade.size);
+  if(!job.at)gl.clear(gl.DEPTH_BUFFER_BIT);
+  sunFrame(shadow,job);
+  while(job.at<job.list.length&&left>0){const b=job.list[job.at++],n=b.steps[b.fine?4:job.group];if(n)batch(b,shadow,I,n);left-=n}
+  if(job.at<job.list.length)return;
+  shade.now=job;shade.job=null;shade.pulse=-1
+ }
+ // Add whatever moves to a copy of the finished map a few times a second.
+ if(time-shade.pulse<.09&&shade.pulse>=0&&time>=shade.pulse)return;
+ shade.pulse=time;
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,shade.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,shade.liveFbo);
+ gl.blitFramebuffer(0,0,shade.size,shade.size,0,0,shade.size,shade.size,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+ gl.bindFramebuffer(fb,shade.liveFbo);gl.viewport(0,0,shade.size,shade.size);sunFrame(shadow,shade.now);
+ for(const b of dynamicBatches)if(!walker.parts.includes(b)&&(!b.owner||b.owner.active))batch(b,shadow)
+}
+// Does the open lane between the camera and the hero touch this cell?
+function crossesView(b,centre,eye){
+ for(let i=0;i<=4;i++){
+  const t=i/4;let gap=0;
+  for(let k=0;k<3;k++){const q=abs(centre[k]+(eye[k]-centre[k])*t-b.mid[k])-b.extent[k];if(q>0)gap+=q*q}
+  if(gap<2.6)return true
+ }
+ return false
+}
 function render(time){
  residents.prepare(cam);
  if(soft){soft.paint();return}
- const {eye,ex,ey,ez,lens,sun,walk}=cam;
- if(!lastSun||time-lastShade>.2||(dot(sun,lastSun)<.997&&(!phone||time-lastShade>.076))){lastSun=sun;lastShade=time;
-   const lx=unit(cross(abs(sun[2])<.87?Z:Y,sun)),ly=cross(sun,lx);
-   lightX=lx;lightY=ly;
-   const focus=phone&&walk>.98?1.74:1;
-   const offset=axis=>focus>1?Math.round(dot(axis,player.n)*R/60*res*focus*.5)*2/(res*focus):0;
-   const shadowWindow=[offset(lx),offset(ly),focus];
-   for(let p of [shadow,scene]){
-     gl.useProgram(p.p);gl.uniform3fv(p.shadowFrame,shadowWindow);gl.uniform1i(p.depthOnly,p===shadow?1:0);gl.uniform3fv(p.lx,lx);gl.uniform3fv(p.ly,ly);gl.uniform3fv(p.lz,sun)
-   }
-   gl.useProgram(shadow.p);gl.viewport(0,0,res,res);gl.enable(gl.DEPTH_TEST);
-   gl.bindFramebuffer(fb,sunFbo);gl.clear(gl.DEPTH_BUFFER_BIT);
-   for(const b of staticBatches)if(sunVisible(b,lx,ly,shadowWindow))batch(b,shadow);
-   for(const b of dynamicBatches)if(!walker.parts.includes(b)&&(!b.owner||b.owner.active))batch(b,shadow);
- }
+ const {eye,ex,ey,ez,lens,walk}=cam;
+ castShadows(time);
  // Updating the entire globe every animation frame is too costly on phones.
  // Only the hero casts into this small, moving depth target.
  const center=mul(player.n,R+1.02+player.floor+player.jump);
- const actorWindow=[dot(center,lightX)/60,dot(center,lightY)/60,37.5];
+ const light=shade.now,actorWindow=[dot(center,light.lx)/60,dot(center,light.ly)/60,37.5];
  if(walk>.55){
-   gl.useProgram(shadow.p);gl.uniform3fv(shadow.shadowFrame,actorWindow);
+   gl.useProgram(shadow.p);sunFrame(shadow,light);gl.uniform3fv(shadow.shadowFrame,actorWindow);
    gl.bindFramebuffer(fb,walkerFbo);gl.viewport(0,0,walkerRes,walkerRes);
    gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
    for(const b of walker.parts)batch(b,shadow)
  }
- gl.useProgram(scene.p);gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,W,H);
+ gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,W,H);
  gl.bindFramebuffer(fb,multiFbo||mainFbo);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniform3fv(scene.eye,eye);gl.uniform3fv(scene.player,center);gl.uniform3fv(scene.walkerFrame,actorWindow);
- gl.uniform3fv(scene.ex,ex);gl.uniform3fv(scene.ey,ey);gl.uniform3fv(scene.ez,ez);gl.uniform4fv(scene.lens,lens);
- const clip=.14+4.8*(1-walk);gl.uniform1f(scene.clipping,clip);gl.uniform1f(scene.t,time);gl.uniform1f(scene.walk,walk);
- bindTexture(scene,'shadowMap',0,sunTex);bindTexture(scene,'walkerMap',1,walkerTex);
- for(const b of staticBatches)if(inFrame(b,I))batch(b,scene,I);
+ const clip=.14+4.8*(1-walk);
+ const start=p=>{
+  gl.useProgram(p.p);sunFrame(p,light);
+  gl.uniform3fv(p.eye,eye);gl.uniform3fv(p.player,center);gl.uniform3fv(p.walkerFrame,actorWindow);
+  gl.uniform3fv(p.ex,ex);gl.uniform3fv(p.ey,ey);gl.uniform3fv(p.ez,ez);gl.uniform4fv(p.lens,lens);
+  gl.uniform1f(p.clipping,clip);gl.uniform1f(p.t,time);gl.uniform1f(p.walk,walk);
+  bindTexture(p,'shadowMap',0,shade.live);bindTexture(p,'walkerMap',1,walkerTex);return p
+ };
+ // Near cells first: they hide much of what is behind them, and the depth test
+ // then skips those pixels. Only cells by the camera pay for the open view.
+ const seen=[];
+ for(const b of staticBatches)if(inFrame(b,I)){b.away=Math.hypot(b.mid[0]-eye[0],b.mid[1]-eye[1],b.mid[2]-eye[2])-b.radius;b.open=walk>.7&&crossesView(b,center,eye);seen.push(b)}
+ seen.sort((a,b)=>a.away-b.away);
+ let p=start(painter(true,quality.rich));
+ for(const b of seen)if(b.open)batch(b,p,I,drawCount(b));
+ p=start(painter(false,quality.rich));const passing=[];
  for(const b of dynamicBatches){
    if(b.owner&&!b.owner.shown)continue;
-   const m=b.pose();if(inFrame(b,m))batch(b,scene,m)
+   const m=b.pose();if(!inFrame(b,m))continue;
+   // A passer-by right behind the hero must not fill the picture.
+   if(b.owner&&walk>.7&&len(sub(transform(m,b.mid),eye))<4)passing.push([b,m]);else batch(b,p,m)
  }
+ for(const b of seen)if(!b.open){const n=drawCount(b);if(n)batch(b,p,I,n)}
+ if(passing.length){p=start(painter(true,quality.rich));for(const [b,m] of passing)batch(b,p,m)}
  if(multiFbo){
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,multiFbo);
    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mainFbo);
@@ -1055,7 +1286,7 @@ function render(time){
  }
  gl.bindFramebuffer(fb,null);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);
  bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);bindTexture(post,'foldTex',2,foldTex);
- gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.pixel,pixel);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.pixel,pixel);gl.uniform1f(post.blur,samples?0:.55);gl.drawArrays(gl.TRIANGLES,0,3)
 }
 
 // An original miniature of Bakhmut. North is -z, east is +x on the centre of the globe. The blocks have independent scales.
@@ -1318,8 +1549,10 @@ function bus(){
  }
  finish(()=>trolleyPose(trolleyDistance));
 }
-function city(){
- land();palace();fountain();park();ferris();bus();tower();bazaar();roseWalk();river();street();winery();gardens();
+// The order matters: every part continues the same stream of random numbers.
+const cityParts=[
+ ()=>land(),()=>palace(),()=>{fountain();park();ferris();bus();tower()},()=>bazaar(),()=>roseWalk(),()=>river(),()=>street(),()=>winery(),()=>gardens(),
+ ()=>{
  for(let s of [-1,1]){
   for(let z of [-2,1.6,5.3,8.64]){
     if(z!==8.64)roses(7.31*s,z);
@@ -1329,7 +1562,9 @@ function city(){
   for(let z of [-.34,5.65])bench(5.62*s,z,-s*PI/2);
   for(let z of [-10.6,-5.67])tree(8.73*s,z,rand(5.73,7.81),1);
  }
- finish();
+ finish()
+ },
+ ()=>{
  // Lower park between the railway and Myru, north-west of the square.
  patch(-45,-25,-1.4,1.13,.067,walkway,1);
  patch(parkX-1.55,parkX+1.55,-9,9.96,.08,walkway,1);
@@ -1339,9 +1574,12 @@ function city(){
    tree(a,b,rand(3,5.5),j%4===0)
  }
  bench(parkX-3,1.41,PI);bench(parkX+2.58,1.41,PI);lantern(parkX+1.28,1.47);
- finish();
- finish();townDetails();courtyard();repairs();country();station();coachStop();districts();plantedStreets();marketGarden();finish();outerDistricts();streetDetails();streetSeats()
-}
+ finish()
+ },
+ ()=>townDetails(),()=>{courtyard();repairs()},()=>country(),()=>station(),()=>coachStop(),()=>districts(),()=>plantedStreets(),
+ ()=>{marketGarden();finish()},()=>outerDistricts(),()=>{streetDetails();streetSeats()}
+];
+function city(){for(const part of cityParts)part()}
 
 // Upper park: a stone terrace with the wheel, a ticket kiosk and two stairs.
 // In the photographs the wheel stands on the slope above the alley of lamps.
@@ -1435,7 +1673,7 @@ const plasters=['e6dcc4','e2c48a','dfae8c','bccbb6','cfcabb','d9b9a6','ead9b8','
 const coats=['f0b878','9fc8c8','dc8f74','cbd59c','ecdcb4','90b6c0','e8a59a','d8c7dd'];
 const enamel=['6fa7a6','c9705a','5f8fae','d9a94e','7f9f74','b9b3a2','8b6a55'];
 // Small parts live in their own buffer. They are drawn near the viewer only.
-let fine=[];
+let fine=new Sink();
 function detail(fn){
  if(buffer===fine){fn();return}
  const keep=buffer;buffer=fine;fn();fine=buffer;buffer=keep
@@ -7175,7 +7413,6 @@ function readingNarrow(){
  return readingTouch.matches||innerWidth<=760||(innerHeight<=509&&innerWidth<=1024)
 }
 const reading={id:-1,candidate:-1,dwell:0,entryDelay:0,state:'idle',count:0,wait:0,offset:0,travel:0,narrow:false};
-let readingInset=65;
 function readingState(state){
  reading.state=state;
  $('#recollection').className=state;
@@ -7200,12 +7437,8 @@ function moveReading(offset){
  $('#memoryLine').style.transform=offset?'translate3d('+(-offset).toFixed(2)+'px,0,0)':''
 }
 function measureReading(){
- const card=$('#recollection'),track=$('#memoryLine'),view=$('#memoryWindow');
+ const track=$('#memoryLine'),view=$('#memoryWindow');
  const narrow=readingNarrow();
- if(narrow&&innerHeight>=innerWidth){
-   const top=card.hidden?null:card.getBoundingClientRect?.().top;
-   if(top>0)readingInset=max(61,innerHeight-top+10)
- }
  if(reading.id<0)return;
  const progress=reading.travel?reading.offset/reading.travel:0;
  const changed=narrow!==reading.narrow;
@@ -7379,11 +7612,15 @@ function paintMail(){
  const l=letters[album.letter];
  $('#mailTo').textContent=l?l.to:'Усі листи доставлено';
  $('#mailCount').textContent=l?'Лист '+(album.letter+1)+' з '+letters.length:'Марки · '+album.found.size+' з '+finds.length;
- $('#mail').className=l?'':'done';
+ $('#mail').classList.toggle('done',!l);
+ // On a phone the slip shows the whole address for a moment, then folds to
+ // the needle and the distance.
+ if(album.shown!==album.letter){album.shown=album.letter;album.unfold=time+7;$('#mail').classList.add('fresh')}
  $('#albumCount').textContent=album.found.size+'/'+finds.length
 }
 function discover(dt){
  const p=player;
+ if(album.unfold&&time>album.unfold){album.unfold=0;$('#mail').classList.remove('fresh')}
  let near=-1;
  for(const [i,f] of finds.entries())if(!album.found.has(i)&&len(sub(p.n,f.n))*R<f[5])near=i;
  if(near===2&&p.floor<2)near=-1; // The wheel stamp waits on the upper terrace.
@@ -7559,6 +7796,18 @@ function destinations(){
  dialog.scrollTop=0
 }
 $('#places').onclick=destinations;$('#mail').onclick=$('#album').onclick=openAlbum;
+// The small screen keeps one button. It opens a list of everything else.
+let menuOpen=false;
+function toggleMenu(open=!menuOpen){
+ menuOpen=open;$('#sheet').hidden=!open;$('#menu').ariaExpanded=String(open);
+ $('#menuCount').textContent=album.found.size+'/'+finds.length;
+ $('#menuSound').textContent=$('#sound').getAttribute('aria-pressed')==='true'?'увімкнено':'вимкнено'
+}
+$('#menu').onclick=()=>toggleMenu();
+$('#sheet').onclick=e=>{
+ const act=e.target.closest?.('[data-act]')?.dataset.act;if(!act)return;
+ $('#'+act).click();toggleMenu(act==='sound')
+};
 $('#story').onclick=e=>{
  if(e.target.id==='wipe'){album.found.clear();album.letter=0;saveAlbum();paintMail();openAlbumAgain();return}
  const item=e.target.closest('[data-stop],[data-find]');
@@ -7575,7 +7824,7 @@ function openPanel(k,title,content){
 }
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні веди пальцем зліва для руху, справа для огляду. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Розташування будинків і відстані в мініатюрі умовні.</p>');
 $('#memory').onclick=()=>{const n=notes[reading.id];if(n){openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p><hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>');if(reading.id===0)chime()}};
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;
@@ -7642,15 +7891,15 @@ function drawSky(){
    pen.moveTo(-8,a);pen.quadraticCurveTo(-4,-3,0,2);pen.quadraticCurveTo(3,-4,8,a-1);pen.lineWidth=1.65;pen.strokeStyle='#264b4bb0';pen.stroke();pen.restore()
  }
 }
-function fit(){
- resize();
- const ratio=min(2,devicePixelRatio,sqrt(1540000/max(1,innerWidth*innerHeight)));
+function fitSky(){
+ const ratio=min(2,devicePixelRatio,sqrt(quality.sky/max(1,innerWidth*innerHeight)));
  const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
  if(sky.width!==w||sky.height!==h){sky.width=w;sky.height=h}
- drawSky();measureReading()
+ drawSky()
 }
+function fit(){resize();fitSky();measureReading()}
 function go(active){
- mode=active;goal=null;clearInputs();idle=true;
+ mode=active;goal=null;swing=0;clearInputs();idle=true;toggleMenu(false);
  document.body.classList.toggle('explore',active);
  for(const s of ['#route','#ingame','#back','#reset'])$(s).hidden=!active;
  $('#enter').disabled=active;
@@ -7672,10 +7921,11 @@ window.addEventListener('blur',clearInputs);
 board.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
  if(dialog.open)return;
+ if(e.code==='Escape'&&menuOpen){toggleMenu(false);return}
  if(e.code==='Escape'&&mode)go(false);
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
  if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
- if(!mode){if(e.code==='Enter'&&e.target===document.body)go(true);return}
+ if(!mode){if(e.code==='Enter'&&e.target===document.body&&!$('#enter').disabled)go(true);return}
  if(e.code==='Space'&&e.target?.closest?.('#recollection'))return;
  if(e.code==='ShiftLeft'||e.code==='ShiftRight'){held.add(e.code);return}
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code)){
@@ -7691,24 +7941,32 @@ function tap(x,y){
  if(det>0){const dest=unit(add(cam.eye,dir,-q-sqrt(det)));if(dot(dest,player.n)>.6)goal=dest}
  else if(y>innerHeight*.36 && q<0)goal=unit(add(player.n,onPlane(add(cam.eye,dir,-q),player.n),.28));
 }
+let follow=false,swing=0;
 // A thumb owns its gesture until release. A second contact must never redirect a walk.
 function setStick(x,y){
  const dx=x-pad.x,dy=y-pad.y,d=Math.hypot(dx,dy),push=clamp((d-4)/32)/(d||1);
  stick[0]=dx*push;stick[1]=-dy*push;
  $('#pad i').style.transform='translate('+stick[0]*pad.radius+'px,'+(-stick[1]*pad.radius)+'px)'
 }
+// Upright, the pad sits in the middle where either thumb can reach it, and the
+// rest of the picture turns the view. On its side the phone is held by two
+// hands, so the left half moves and the right half looks around.
+function padZone(x,y){
+ if(innerWidth>innerHeight)return x<innerWidth*.46;
+ return abs(x-innerWidth/2)<max(88,innerWidth*.26)&&y>innerHeight-max(188,innerHeight*.25)
+}
+let lookedAt=-9;
 board.addEventListener('pointerdown',e=>{
  if(e.button!==0||dialog.open)return;
+ if(menuOpen)toggleMenu(false);
  const mouse=e.pointerType==='mouse',x=e.clientX,y=e.clientY,id=e.pointerId;
- const left=mode&&!mouse&&x<innerWidth*.46;
- if(left?pad:drag)return;
+ const steer=mode&&!mouse&&padZone(x,y);
+ if(steer?pad:drag)return;
  if(e.cancelable)e.preventDefault();
  try{board.setPointerCapture(id)}catch{}
- if(left){
+ if(steer){
    const el=$('#pad'),r=(el.offsetWidth||100)/2;
-   // The ticker owns only the bottom strip. Keep the floating pad above it.
-   const room=readingNarrow()&&innerWidth<=innerHeight?readingInset:8;
-   const midX=clamp(x,r+8,innerWidth-r-8),midY=clamp(y,r+8,innerHeight-r-room);
+   const midX=clamp(x,r+8,innerWidth-r-8),midY=clamp(y,r+8,innerHeight-r-8);
    pad={id,x,y,radius:max(19,r*.53)};
    el.style.left=midX-r+'px';el.style.top=midY-r+'px';el.classList.add('active');
    if(drag)drag.shared=true;
@@ -7727,7 +7985,8 @@ board.addEventListener('pointermove',e=>{
  if(mode){
    const yaw=-dx*(drag.mouse?.006:.00545);
    player.forward=rot(player.forward,player.n,yaw);
-   tilt=clamp(tilt+dy*(drag.mouse?.004:.00355),-.07,.98);goal=null
+   tilt=clamp(tilt+dy*(drag.mouse?.004:.00355),-.07,.98);goal=null;
+   if(!drag.mouse)lookedAt=time
  }else{
    homeAngle-=dx*.006;homeTilt=clamp(homeTilt-dy*.006,-1.36,1.36)
  }
@@ -7735,7 +7994,7 @@ board.addEventListener('pointermove',e=>{
 function release(e){
  if(drag&&drag.id===e.pointerId){
    if(mode&&cam&&blend>.96&&!drag.shared&&!pad&&drag.d<6&&e.type==='pointerup'&&
-      (drag.mouse||time-drag.started<.32))tap(e.clientX,e.clientY);
+      (drag.mouse||time-drag.started<.32)){tap(e.clientX,e.clientY);follow=!drag.mouse}
    drag=null
  }
  if(pad&&pad.id===e.pointerId){
@@ -7777,9 +8036,18 @@ function update(dt,readingDelta=dt){
     let t=atan2(dot(cross(p.dir,dir),p.n),dot(p.dir,dir));
     p.dir=onPlane(rot(p.dir,p.n,t*(1-Math.exp(-dt*16))),next);
     if(goal&&len(sub(old,next))<dt*.012)goal=null;
+    // With a thumb on the pad the camera comes round behind the hero. It is
+    // quick on a side step and leaves a walk towards the viewer alone. A look
+    // around by hand has priority for a moment.
+    const free=!(drag&&!drag.mouse)&&time-lookedAt>.9;
+    const want=(pad||goal&&follow)&&free?atan2(dot(cross(p.forward,dir),next),dot(p.forward,dir)):0;
+    swing+=((want?Math.sign(want)*min(abs(want)*6,2.05*speed*sin(min(abs(want),PI-.12))):0)-swing)*(1-Math.exp(-dt*8));
+    if(want)tilt+=(.13-tilt)*(1-Math.exp(-dt*.55));
     covered=min(4.97*speed,len(sub(old,next))*R/max(.0001,dt));
     yaw=t;lastMove=time;
    }
+   else swing*=Math.exp(-dt*9);
+   if(abs(swing)>1e-4)p.forward=rot(p.forward,p.n,swing*dt);
    const wasInAir=p.jump>0;
    p.vy-=16.5*dt;p.jump=max(0,p.jump+p.vy*dt);if(!p.jump)p.vy=0;
    walker.advance(dt,covered,yaw,wasInAir&&!p.jump);
@@ -7833,6 +8101,7 @@ function update(dt,readingDelta=dt){
 }
 // Shorten the camera arm at walls and tree crowns. Restore it gradually in open space.
 let arm=5.42;
+const calmMotion=matchMedia('(prefers-reduced-motion:reduce)');
 function cameraRange(o,v,dt){
  let limit=dist;
  for(const b of blockers){
@@ -7856,7 +8125,7 @@ function cameraRange(o,v,dt){
  return arm
 }
 function camera(dt){
- const p=player,asp=W/H,tall=asp<=1,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const p=player,asp=W/H,tall=asp<=1,reduce=calmMotion.matches;
  blend=clamp(blend+(mode?1:-1)*dt*(reduce?8:(typeof soft!=='undefined'&&soft?2.55:phone?1.26:.51)));
  const w=smooth(blend);
  let a=(angle(homeAngle)+.065*sin(time*.24)*(reduce?0:1))*(1-smooth(blend*1.69))-.12*smooth(blend*1.69);
@@ -7881,16 +8150,20 @@ function camera(dt){
  let focal=f+(g-f)*w;
  cam={eye,ex,ey,ez,lens:[focal/asp,focal,(tall?0:.401)*(1-w),(tall?-.13:-.018)*(1-w)-(tall?.218:.346)*w*smooth((arm-2.35)/2.42)],walk:w,sun}
 }
-let last=0,skyTime=-1,drawnAt=-100;
+let last=0,skyTime=-1,drawnAt=-100,beat=17,skyTier=-1;
 function loop(t){
- if(soft&&!mode&&!drag&&t-drawnAt<96){requestAnimationFrame(loop);return}
- drawnAt=t;
- const raw=last?(t-last)*.001:0;last=t;
- let dt=clamp(raw,0,.066);
- if(!dialog.open&&!document.hidden){time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);
-  if(time-skyTime>.064){drawSky();soundscape();skyTime=time}
- }
- requestAnimationFrame(loop)
+ requestAnimationFrame(loop);
+ const gap=t-last;
+ if(soft&&!mode&&!drag&&t-drawnAt<96)return;
+ // Screens of 120 and more frames a second get every second one. The town
+ // looks the same, and the phone stays cool.
+ if(last&&gap>0){beat+=(min(gap,40)-beat)*.05;if(beat<9.6&&t-drawnAt<13)return}
+ const raw=drawnAt>0?(t-drawnAt)*.001:0;drawnAt=last=t;
+ const dt=clamp(raw,0,.066);
+ if(dialog.open||document.hidden)return;
+ time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);
+ if(skyTier!==tier){skyTier=tier;fitSky()}
+ if(time-skyTime>.08){drawSky();soundscape();skyTime=time}
 }
 let resizePending=false;
 function syncSize(){
@@ -7903,7 +8176,34 @@ window.addEventListener('pagehide',clearInputs);
 document.addEventListener?.('visibilitychange',()=>{clearInputs();last=0;goal=null});
 board.addEventListener('webglcontextlost',e=>e.preventDefault());
 board.addEventListener('webglcontextrestored',()=>location.reload());
-city();figure();visitors();initGPU();paintMail();fit();requestAnimationFrame(loop)
+// The town is built on the device. Work goes in slices of a few dozen
+// milliseconds, so the title and the progress appear at once.
+function* building(){
+ for(const [i,part] of cityParts.entries()){part();yield .03+.62*(i+1)/cityParts.length}
+ figure();visitors();yield .7;
+ let n=0;for(const _ of sendToGPU())if(++n%24===0)yield .7+.29*min(1,n/950)
+}
+function ready(){
+ document.body.classList.remove('building');$('#enter').disabled=false;
+ paintMail();fit();requestAnimationFrame(loop)
+}
+function boot(){
+ const saved=(()=>{try{return localStorage.getItem('bakhmut-quality')}catch{return null}})();
+ if(saved!==null&&saved!==undefined&&levels[+saved]){tier=+saved;quality=levels[tier]}
+ else if(phone){tier=navigator.deviceMemory<=3?3:navigator.hardwareConcurrency<=4?2:1;quality=levels[tier]}
+ const work=building();
+ if(window.buildAtOnce){for(const _ of work);ready();return}
+ document.body.classList.add('building');$('#enter').disabled=true;
+ const slice=()=>{
+  const from=performance.now();let step;
+  do step=work.next();while(!step.done&&performance.now()-from<28);
+  if(step.done){ready();return}
+  $('#progress').style.transform='scaleX('+step.value.toFixed(3)+')';
+  requestAnimationFrame(()=>setTimeout(slice,0))
+ };
+ requestAnimationFrame(()=>setTimeout(slice,0))
+}
+boot()
 </script></body></html>
 
 <!--

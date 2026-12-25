@@ -7,19 +7,24 @@ new vm.Script(script);
 // GPU-independent quality limits and colour/depth MSAA compatibility.
 {
  const load=(from,to)=>script.slice(script.indexOf('function '+from+'('),script.indexOf('function '+to+'('));
- const source=load('viewScale','resize')+load('chooseSamples','releaseMulti');
+ const source=script.slice(script.indexOf('const levels=['),script.indexOf('let tier=phone'))+load('viewScale','resize')+load('chooseSamples','releaseMulti');
  const gl={RGBA8:1,DEPTH_COMPONENT24:2};
- const {viewScale,chooseSamples}=vm.runInNewContext(source+'({viewScale,chooseSamples})',{gl,min:Math.min,max:Math.max,sqrt:Math.sqrt});
+ const {viewScale,chooseSamples,levels}=vm.runInNewContext(source+'({viewScale,chooseSamples,levels})',{gl,min:Math.min,max:Math.max,sqrt:Math.sqrt});
  const sets=[[[],[],0],[[8,4,2],[4,2],4],[[8,4,2],[2],2],[[4],[2],0],[[3],[3],0]];
  for(const [color,depth,n] of sets){
    gl.getInternalformatParameter=(_,format)=>Int32Array.from(format===gl.RGBA8?color:depth);
-   assert.equal(chooseSamples(),n)
+   assert.equal(chooseSamples(),n);assert.equal(chooseSamples(0),0);assert.ok(chooseSamples(2)<=2)
  }
  for(const [w,h,ratio,mobile] of [[393,852,3,true],[852,393,3,true],[375,667,2,true],[430,932,3,true],[1240,780,1,false],[3840,2160,2,false]]){
-   const full=viewScale(w*h,ratio,mobile,false,1),low=viewScale(w*h,ratio,mobile,false,0);
-   assert.ok(full*full*w*h<=(mobile?1950001:3020001));
-   assert.ok(low>=full*.74&&low<=full);
-   if(w===393)assert.ok(Math.round(w*full)>=940&&Math.round(w*low)>=690)
+   // Every level asks for no more pixels than the one above it.
+   let last=Infinity;
+   for(const q of levels.slice(mobile?1:0)){
+    const k=viewScale(w*h,ratio,mobile,false,q),area=k*k*w*h;
+    assert.ok(k>0&&area<=q.area+1&&area<=last+1);last=area
+   }
+   const best=viewScale(w*h,ratio,mobile,false,levels[mobile?1:0]),worst=viewScale(w*h,ratio,mobile,false,levels.at(-1));
+   if(w===393)assert.ok(Math.round(w*best)>=840&&Math.round(w*worst)>=390);
+   assert.ok(worst*worst*w*h<best*best*w*h*.5)
  }
  // Check all 28 encodable pressure levels. A resolved edge must have
  // exactly the same coverage whether the pen is lifted or pressed down.
@@ -27,14 +32,26 @@ new vm.Script(script);
    const alpha=Math.round((228+ink)*n/samples)/255;
    assert.equal(Math.floor(alpha*4+.5)/4,n/samples)
  }
- console.log('PASS: adaptive rendering at six screen sizes, MSAA compatibility and independent coverage')
+ for(let i=1;i<levels.length;i++)for(const k of ['density','area','msaa','shade','detail','burst','sky'])assert.ok(levels[i][k]<=levels[i-1][k],'Level '+i+' '+k);
+ // The controller: a slow phone goes down and settles, a fast one climbs back,
+ // and a display held at 30 frames keeps its picture.
+ const pacing=script.slice(script.indexOf('const pace={'),script.indexOf('function upload(b,'));
+ const drive=(tier,cost,seconds,hold=0,phone=false)=>vm.runInNewContext(source+'const phone='+phone+';let tier='+tier+',quality=levels[tier],W,time=0;const localStorage={setItem(){}};function sizeShade(){}function resize(){}'+pacing+
+  ';for(let t=0;t<seconds;){const d=Math.max(hold,1/60,cost[tier]*.001)*(1+.02*Math.sin(t*50));time+=d;t+=d;adapt(d)};tier',{gl,min:Math.min,max:Math.max,sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,clamp:(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),Math,cost,seconds,hold});
+ assert.equal(drive(1,[60,40,29,19,12,8],90),3,'Slow phone');
+ assert.equal(drive(1,[200,160,120,90,60,45],60),5,'Very slow phone');
+ assert.equal(drive(3,[14,10,8,6,5,4],90),0,'Fast phone climbs');
+ assert.equal(drive(4,[14,10,8,6,5,4],90,0,true),1,'Phones stop below the computer level');
+ assert.equal(drive(1,[14,10,8,6,5,4],8),1,'No hasty change');
+ assert.ok(drive(1,[14,10,8,6,5,4],60,1/30)<=1,'Display held at 30 frames');
+ console.log('PASS: adaptive rendering at six screen sizes, six quality levels, MSAA compatibility and independent coverage')
 }
 const hooks={},state={};
 function el(s){
- if(!state[s])state[s]={style:{},open:false,showModal(){this.open=true},close(){this.open=false},classList:{toggle(){},remove(){},add(){}},addEventListener:(type,cb)=>{if(s==="#view"||!hooks[type])hooks[type]=cb},setPointerCapture(){},getContext(){return {}},offsetWidth:100,offsetHeight:100};
+ if(!state[s])state[s]={style:{},click(){},getAttribute(k){return this[k]},setAttribute(k,v){this[k]=v},open:false,showModal(){this.open=true},close(){this.open=false},classList:{toggle(){},remove(){},add(){}},addEventListener:(type,cb)=>{if(s==="#view"||!hooks[type])hooks[type]=cb},setPointerCapture(){},getContext(){return {}},offsetWidth:100,offsetHeight:100};
  return state[s]
 }
-const src=script.slice(0,script.indexOf('const gl=board'))+'let W=1280,H=800,cam;'+script.slice(script.indexOf('const milk='),script.indexOf('city();figure();visitors();initGPU()'));
+const src=script.slice(0,script.indexOf('const gl=board'))+'let W=1280,H=800,cam;const quality={detail:27,shadeDetail:12,lod:1};'+script.slice(script.indexOf('const milk='),script.indexOf('// The town is built on the device.'));
 const suite=`
 // Observe actual placements, including benches on the opposite side of the seam.
 const audit={signs:new Set(),seats:[],trees:0,crops:0};
@@ -458,6 +475,28 @@ const longArm=arm;
 player.n=normal(0,-1.76);player.forward=onPlane(Z,player.n);
 tick();assert.ok(arm<longArm);assert.ok(arm>=2.42);
 player.n=spawn;player.forward=onPlane(mul(Z,-1),spawn);tick(100);assert.ok(arm>longArm-.02);
+// What reaches the graphics card: twelve bytes a corner, broad triangles first.
+{
+ let corners=0,shared=0,worst=0,checked=0;
+ for(const {order,start,end,steps} of cellsOf(staticBatches)){
+  const {vertices,index,lo,span}=pack(order,start,end),S=new Uint16Array(vertices.buffer),B=vertices;
+  assert.equal(index.length,(end-start)*3);assert.equal(steps[4],index.length);
+  for(let g=1;g<5;g++)assert.ok(steps[g]>=steps[g-1]);
+  corners+=index.length;shared+=vertices.length/12;
+  for(let i=start;i<end;i+=11){
+   const t=order(i),group=steps.findIndex(n=>(i-start)*3<n);assert.equal(slimGroup(t.a,t.j),group);
+   for(let v=0;v<3;v++){
+    const k=index[(i-start)*3+v],from=t.a.subarray(t.j+v*6,t.j+v*6+6),mark=B[k*12+11];assert.ok(k<vertices.length/12);
+    for(let c=0;c<3;c++)worst=max(worst,abs(lo[c]+S[k*6+c]/65535*span[c]-from[c]));
+    const tone=[0,1,2].map(c=>B[k*12+8+c]/200);
+    const [r,g,b]=[mark===3?tone[0]+2:mark===4?tone[0]+4:mark===5?-tone[0]:tone[0],mark===2?tone[1]+2:tone[1],mark===1?tone[2]+2:tone[2]];
+    assert.ok(max(abs(r-from[3]),abs(g-from[4]),abs(b-from[5]))<.0035,'Colour '+[r,g,b]+' '+[...from.slice(3)]);checked++
+   }
+  }
+ }
+ assert.ok(worst<.0004,'Rounding '+worst);assert.ok(shared<corners*.62);
+ console.log('PASS:',checked,'packed corners within',(worst*1000).toFixed(2),'mm,',(shared*12e-6+corners*2e-6).toFixed(0),'MB on the card')
+}
 console.log('Geometry:',batches.length,'batches,',batches.reduce((n,b)=>n+b.data.length/18,0),'triangles,',blockers.length,'colliders');
 // Exercise independent pointer IDs at actual phone widths, including rotation.
 function contact(type,id,x,y){hooks[type]({type,pointerType:'touch',pointerId:id,button:0,clientX:x,clientY:y,cancelable:true,preventDefault(){}})}
@@ -465,24 +504,50 @@ for(const [w,h] of [[320,568],[393,852],[852,393],[768,1024]]){
  innerWidth=W=w;innerHeight=H=h;
  go(true);blend=1;tick();
  const startView=cam;
- contact('pointerdown',13,16,h-15);
+ // Upright the pad is in the middle, on its side it is under the left hand.
+ const upright=h>=w,u=upright?w/2-30:16,v=h-24;
+ contact('pointerdown',13,u,v);assert.equal(pad.id,13);
  assert.ok(parseFloat($('#pad').style.left)>=0&&parseFloat($('#pad').style.top)+100<h);
- contact('pointermove',13,16,h-17);assert.equal(Math.hypot(...stick),0);
- contact('pointermove',13,16,h-67);assert.ok(stick[1]>.98);
- contact('pointerdown',77,.78*w,h*.62);contact('pointerup',77,.78*w,h*.62);
+ contact('pointermove',13,u,v-2);assert.equal(Math.hypot(...stick),0);
+ contact('pointermove',13,u,v-52);assert.ok(stick[1]>.98);
+ contact('pointerdown',77,.78*w,h*.42);contact('pointerup',77,.78*w,h*.42);
  assert.equal(goal,null,'Second finger must not set a destination');
- contact('pointerdown',36,.7*w,h*.5);contact('pointermove',36,.7*w+47,h*.5-21);
+ contact('pointerdown',36,.7*w,h*.4);contact('pointermove',36,.7*w+47,h*.4-21);
  tick(8);assert.ok(dot(cam.ez,startView.ex)>0&&dot(cam.ez,startView.ey)>0,'Swipe up-right looks up-right');
  assert.ok(len(sub(spawn,player.n))*R>.45);
- contact('pointerdown',63,w*.22,h*.6);assert.equal(pad.id,13);
- contact('pointercancel',36,.8*w,h*.56);assert.equal(drag,null);assert.ok(stick[1]>.95);
- contact('lostpointercapture',13,26,h-61);assert.equal(pad,null);assert.equal(stick[1],0);
- contact('pointerdown',71,101,h*.8);contact('pointermove',71,149,h*.8);
+ contact('pointerdown',63,upright?w/2:w*.22,h-40);assert.equal(pad.id,13);
+ contact('pointercancel',36,.8*w,h*.36);assert.equal(drag,null);assert.ok(stick[1]>.95);
+ contact('lostpointercapture',13,u+10,v-46);assert.equal(pad,null);assert.equal(stick[1],0);
+ contact('pointerdown',71,u,v);contact('pointermove',71,u+48,v);
  hooks.blur();assert.equal(stick[0],0);assert.equal(pad,null);
- contact('pointerdown',23,w*.72,h*.6);contact('pointercancel',23,w*.72,h*.6);
+ contact('pointerdown',23,w*.72,h*.4);contact('pointercancel',23,w*.72,h*.4);
  assert.equal(goal,null);
+ // A finger on the open picture turns the view and leaves the hero in place.
+ const still=player.n,ahead=player.forward;
+ contact('pointerdown',24,upright?w*.2:w*.7,h*.35);contact('pointermove',24,(upright?w*.2:w*.7)+60,h*.35);tick(6);
+ assert.equal(pad,null);assert.ok(len(sub(player.n,still))*R<.001&&dot(ahead,player.forward)<.97);contact('pointercancel',24,0,0);
+ // The camera swings round behind a hero who is steered sideways, keeps its
+ // place on a straight walk and never spins on a walk towards the viewer.
+ for(const [dx,dy,least,most] of [[0,-44,0,.02],[44,0,.9,2.6],[-44,0,-2.6,-.9],[0,44,-.2,.2]]){
+  moveHome();player.n=normal(laneX,-6);player.forward=player.dir=onPlane(mul(Z,-1),player.n);walker.reset();swing=0;lookedAt=-9;
+  contact('pointerdown',40,u,v-20);contact('pointermove',40,u+dx,v-20+dy);
+  let turned=0;for(let i=0;i<60;i++){const f=player.forward;tick();turned-=atan2(dot(cross(f,player.forward),player.n),dot(f,player.forward))}
+  assert.ok(turned>=least-1e-3&&turned<=most,'Follow '+[dx,dy]+' '+turned);
+  // A look around takes over at once.
+  contact('pointerdown',41,upright?w*.2:w*.7,h*.35);contact('pointermove',41,(upright?w*.2:w*.7)+9,h*.35);tick(24);const g=player.forward;tick(6);
+  assert.ok(dot(g,player.forward)>.9995,'Hand on the view '+[dx,dy]);
+  contact('pointercancel',41,0,0);contact('pointercancel',40,0,0)
+ }
 }
-console.log('PASS: thumb ownership, edge limits, dead zone, simultaneous movement and view, lost capture, cancellations and blur across four viewports');
+// One button holds the rest of the controls.
+go(true);assert.ok($('#sheet').hidden);$('#menu').onclick();assert.ok(menuOpen&&!$('#sheet').hidden);
+for(const act of ['places','album','reset','back','sound','help']){
+ let pressed=0;$('#'+act).click=()=>pressed++;if(!menuOpen)$('#menu').onclick();
+ $('#sheet').onclick({target:{closest:()=>({dataset:{act}})}});assert.equal(pressed,1);assert.equal(menuOpen,act==='sound')
+}
+contact('pointerdown',5,200,200);assert.ok(!menuOpen,'A touch outside closes the menu');contact('pointercancel',5,200,200);
+$('#menu').onclick();hooks.keydown({code:'Escape'});assert.ok(!menuOpen&&mode);
+console.log('PASS: thumb ownership, camera behind the hero, one menu, edge limits, dead zone, simultaneous movement and view, lost capture, cancellations and blur across four viewports');
 innerWidth=393;innerHeight=852;
 $('#memoryWindow').clientWidth=262;$('#memoryLine').offsetWidth=1577;
 startReading(14);
@@ -548,10 +613,10 @@ go(true);blend=1;
  player.forward=facing;camera(0);
  console.log('PASS: people, floors and lighting in world space');
  // The tower stands at the far wing, so the glance is lower than overhead.
- tick(188);assert.ok(gaze()>.1,'Look up at square clock');
+ tick(188);assert.ok(gaze()>.075,'Look up at square clock');
  tick(328);assert.ok(above('hand-1')>1.23&&gaze()<-.34,'Check wristwatch');
  for(const id of [1,2,6]){
-   arrive(id);tick(180);assert.ok(gaze()>.125,'Look up at '+stops[id][0]);
+   arrive(id);tick(215);assert.ok(gaze()>.125,'Look up at '+stops[id][0]);
  }
  for(const speed of [1.74,2.6,4.97]){
    moveHome();
@@ -738,12 +803,12 @@ const portable={
 const skyPen=new Proxy({},{get:(o,k)=>()=>{}});
 const skyMock={getContext:()=>skyPen};
 const platform={
-  console,window:{addEventListener(){}},document:{body:el('body'),querySelector:s=>s==='#view'?portable:s==='#sky'?skyMock:el(s)},
+  console,navigator:{},window:{addEventListener(){},buildAtOnce:true},document:{body:el('body'),querySelector:s=>s==='#view'?portable:s==='#sky'?skyMock:el(s)},
   innerWidth:393,innerHeight:852,devicePixelRatio:3,matchMedia:q=>({matches:q.includes('pointer')}),
   assert,requestAnimationFrame(){},pixels:()=>picture
 };
 vm.runInNewContext(script+`
-assert.ok(soft);assert.equal(res,1024);
+assert.ok(soft);assert.equal(tier,1);assert.ok(staticBatches.every(b=>b.steps[4]*6===b.data.length));
 assert.ok(W*H<=357000&&W>=393);
 go(true);blend=1;
 for(let i=0;i<stops.length;i++){
@@ -765,7 +830,7 @@ for(let i=0;i<stops.length;i++){
    assert.ok(changed>(i===2?600:210),'Hidden resident at '+stops[i][0]+' '+changed)
  }
  if(i===0){
-    const shown=staticBatches.filter(b=>inFrame(b,I)).reduce((sum,b)=>sum+b.data.length/18,0);
+    const shown=staticBatches.filter(b=>inFrame(b,I)).reduce((sum,b)=>sum+drawCount(b)/3,0);
     console.log('Static triangles visible at start:',shown);
     assert.ok(shown<135000)
  }

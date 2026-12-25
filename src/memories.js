@@ -6,7 +6,6 @@ function readingNarrow(){
  return readingTouch.matches||innerWidth<=760||(innerHeight<=509&&innerWidth<=1024)
 }
 const reading={id:-1,candidate:-1,dwell:0,entryDelay:0,state:'idle',count:0,wait:0,offset:0,travel:0,narrow:false};
-let readingInset=65;
 function readingState(state){
  reading.state=state;
  $('#recollection').className=state;
@@ -31,12 +30,8 @@ function moveReading(offset){
  $('#memoryLine').style.transform=offset?'translate3d('+(-offset).toFixed(2)+'px,0,0)':''
 }
 function measureReading(){
- const card=$('#recollection'),track=$('#memoryLine'),view=$('#memoryWindow');
+ const track=$('#memoryLine'),view=$('#memoryWindow');
  const narrow=readingNarrow();
- if(narrow&&innerHeight>=innerWidth){
-   const top=card.hidden?null:card.getBoundingClientRect?.().top;
-   if(top>0)readingInset=max(61,innerHeight-top+10)
- }
  if(reading.id<0)return;
  const progress=reading.travel?reading.offset/reading.travel:0;
  const changed=narrow!==reading.narrow;

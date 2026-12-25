@@ -75,7 +75,7 @@ function rasterizer(){
    }
    const sx=dot(sun,m),sy=dot(sun,m.slice(4,7)),sz=dot(sun,m.slice(8,11));
    const bx=-dot(origin,m),by=-dot(origin,m.slice(4,7)),bz=-dot(origin,m.slice(8,11));
-   for(let j=0;j<a.length;j+=18){
+   for(let j=0,end=drawCount(b,a.length/6)*6;j<end;j+=18){
      const x=a[j],y=a[j+1],z=a[j+2],X=a[j+6],Y=a[j+7],Z=a[j+8],p=a[j+12],q=a[j+13],r=a[j+14];
      const d=u[8]*x+u[9]*y+u[10]*z+u[11],e=u[8]*X+u[9]*Y+u[10]*Z+u[11],f=u[8]*p+u[9]*q+u[10]*r+u[11];
      if(max(d,e,f)<=.17)continue;
