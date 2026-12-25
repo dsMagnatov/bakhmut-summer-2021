@@ -74,9 +74,9 @@ const audit={signs:new Set(),seats:[],trees:0,crops:0};
  city();figure();visitors();
  write=drawText;tree=drawTree;bench=drawBench;wheat=plantWheat;sunflower=plantSun
 }
-for(const label of ['Франс.уа','AROMA KAVA','GUSTO','УКРПОШТА','ROZETKA','84511','АРТВАЙНЕРІ','АПТЕКА','МІДА','ЗЛАТА','ТАВР','КІНОТЕАТР','ПЕРЕМОГА','Короваєво','СВІЖЕ М’ЯСО ТА КОВБАСА'])
+for(const label of ['Франс.уа','AROMA KAVA','GUSTO','УКРПОШТА','ROZETKA','84511','ARTWINERY','АПТЕКА','МІДА','ЗЛАТА','ТАВР','КІНОТЕАТР','ПЕРЕМОГА','Короваєво','СВІЖЕ М’ЯСО ТА КОВБАСА'])
  assert.ok(audit.signs.has(label),'Missing sign '+label);
-assert.ok(!audit.signs.has('ПОШТА')&&!audit.signs.has('ARTWINERY'));
+assert.ok(!audit.signs.has('ПОШТА')&&!audit.signs.has('АРТВАЙНЕРІ'));
 assert.ok(audit.crops>100&&audit.trees>50&&audit.seats.length>20);
 function separation(a,b){
  const along=(v,r)=>abs(dot(v,b.n))*R-r-abs(dot(v,b.right))*b.w-abs(dot(v,b.back))*b.d;

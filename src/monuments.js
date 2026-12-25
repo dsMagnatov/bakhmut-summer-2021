@@ -54,6 +54,11 @@ function jet(){
   for(const [x,y,r,c,k] of [[3.02,-.03,.33,'27323b',1],[-2.98,.06,.27,'2b3238',-1]])for(let j=0;j<n;j++){const e=j*TAU/n,f=(j+1)*TAU/n;tri([x,y,0],[x,y+r*sin(e),r*cos(e)],[x,y+r*sin(f),r*cos(f)],c)}
   hoop(-3.02,.06,.27,.3,shade,0);box(3.1,-.03,0,.1,.64,.05,shade);
   rod([3.12,.36,0],[3.95,.44,0],.018,'e6e9e6',5,.008);
+  // Three gun barrels under the nose, rows of rivets, navigation lights.
+  for(const [z,y,k] of [[-.2,-.44,.62],[.2,-.44,.62],[.24,-.36,.5]]){tube([[1.7,y+.06,z],[2,y,z],[2.7,y-.01,z]],[.03,.075,.05],shade,8);rod([2.6,y-.01,z],[2.6+k,y-.01,z],.026,'3f4a50',8)}
+  detail(()=>{for(const i of [1,3,5,7]){const [x,a,b,y]=S[i];for(let k=0;k<n*2;k++){const e=k*PI/n;for(const d of [-.06,.08])box(x+d,y+b*1.006*sin(e),a*1.006*cos(e),.014,.014,.014,seam)}}
+   for(const s of [-1,1]){orb(-1.66,-.13,s*3.12,.07,.035,.035,s>0?'3fae6a':'d8433a',6,4);rod([.2,.3,s*.54],[-.35,.3,s*.555],.012,seam,4);rod([.2,.06,s*.6],[-.35,.06,s*.61],.012,seam,4);for(const x of [.2,-.35])rod([x,.06,s*(x>0?.6:.61)],[x,.3,s*(x>0?.54:.555)],.012,seam,4)}
+   orb(-3.66,2.02,0,.05,.05,.035,'fbf3d3',6,4)});
   // Bubble canopy with its frame and the spine behind it.
   const glassAt=(x,r,h)=>Array.from({length:9},(_,k)=>{const e=PI*k/8;return [x,.5+h*sin(e),r*cos(e)]});
   const C=[[2.12,.12,.02],[1.86,.27,.3],[1.45,.33,.44],[1,.33,.45],[.55,.29,.36],[.1,.2,.2],[-.6,.1,.12]].map(a=>glassAt(...a));

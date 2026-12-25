@@ -94,12 +94,12 @@ function drawCount(b,all){
  let g=0;while(g<4&&slimness[g]>least)g++;
  return b.steps[g]
 }
-function nearby(b){
+function nearby(b,m=I){
  if(!b.fine)return true;
- return cam.walk>.6&&len(sub(b.mid,cam.eye))-b.radius<quality.detail
+ return cam.walk>.6&&len(sub(m===I?b.mid:transform(m,b.mid),cam.eye))-b.radius<quality.detail
 }
 function inFrame(b,m){
- if(!nearby(b))return false;
+ if(!nearby(b,m))return false;
  const p=m===I?b.mid:transform(m,b.mid),r=b.radius,v=sub(p,cam.eye),z=dot(v,cam.ez);
  if(z+r<=.08)return false;
  const [fx,fy,ox,oy]=cam.lens;

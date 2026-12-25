@@ -126,9 +126,10 @@ function patch(x1,x2,z1,z2,y,c,step=1.65){
   quad(surface(x,z,y),surface(x+dx,z,y),surface(x+dx,z+dz,y),surface(x,z+dz,y),typeof c==='function'?c(i,j):c)
  }
 }
-function finish(pose=null,center=null,range=0){
+function finish(pose=null,center=null,range=0,apart=false){
  // Near-field parts share the pose of a moving mesh. In the static town they
  // stay in a separate batch, so distant blocks can skip them.
+ if(pose&&apart&&fine.n)dynamicBatches.push({data:fine.take(),pose,center,range,fine:true});
  if(pose&&fine.n){buffer.room(fine.n);buffer.a.set(fine.a.subarray(0,fine.n),buffer.n);buffer.n+=fine.n;fine.n=0}
  if(!pose&&fine.n)staticBatches.push({data:fine.take(),pose:()=>I,center,range,fine:true});
  if(!buffer.n)return;

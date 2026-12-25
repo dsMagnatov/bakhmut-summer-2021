@@ -126,30 +126,18 @@ function stationModel(){
   for(let j=0;j<3;j++)tree(x+9.55*s,-1+j*4.45,rand(3.48,5.33),1);
   lantern(x+4.3*s,1.14);lantern(x+6.1*s,8.68);bench(x+6.88*s,1.88,0);roses(x+6.16*s,5.3)
  }
- // Short local siding, two blue coaches, platform lamps and signal.
+ // Short local siding, a blue coach with its engine, platform lamps and signal.
  patch(x-12.8,x+12.8,-16.71,-12.35,.065,'918a7d',.84);
  for(let j=-12;j<=12;j++)place(x+j,-14.4,()=>box(0,.133,0,.22,.12,2.24,'6b5750'));
  for(let s of [-1,1])for(let j=-13;j<13;j++){
    const a=-14.4+s*.76;rod(surface(x+j,a,.25),surface(x+j+1,a,.25),.068,iron,5)
  }
- for(let s of [-1,1]){
-  solid(x+s*5.9,-14.4,10.69,2.48,3.76);
-  place(x+s*5.9,-14.4,()=>{
-   box(0,1.93,0,10.47,2.62,2.39,'2f67a2');box(0,3.23,0,10.49,.33,2.38,'acc4c7');
-   box(0,3.46,0,10.41,.18,2.05,'a9c1c3');box(0,1.48,0,10.51,.19,2.44,gold);
-   box(0,2.01,0,10.87,1.98,1.22,ink);
-   for(let k of [-1,1]){
-    for(let j=-3;j<=3;j++){
-     panel(j*1.19,2.35,1.21*k,1.04,1.08,milk);panel(j*1.19,2.35,1.23*k,.94,.973,iron)
-    }
-    for(let v of [-1,1]){
-     box(4.65*v,1.83,k*1.2,.84,2.47,.075,'4b91b0');panel(4.65*v,2.34,k*1.27,.59,.94,iron);
-     rod([v*3.56,.562,k*.68],[v*3.56,.562,k*1.05],.462,ink,10)
-    }
-   }
-  });
-  lantern(x+s*9.2,-10.42)
- }
+ // One coach stands coupled to its engine, which looks out along the line.
+ solid(x+5.9,-14.4,10.69,2.48,3.76);place(x+5.9,-14.4,railCoach);
+ solid(x-3.86,-14.4,7.6,2.4,3.8);place(x-3.86,-14.4,shunter,PI);
+ // Buffer stop at the free end of the siding.
+ place(x-12.4,-14.4,()=>{for(const k of [-1,1]){rod([.5,.25,k*.76],[-.1,1.3,k*.76],.07,red,6);rod([-.5,.25,k*.76],[-.1,1.3,k*.76],.07,red,6)}box(0,1.16,0,.16,.36,2.1,red);for(const k of [-2,0,2])box(.004,1.16,k*.42,.17,.34,.3,milk);for(const k of [-1,1])rod([.08,1.12,k*.86],[.3,1.12,k*.86],.14,iron,9)});solid(x-12.4,-14.4,1.1,2.2,1.4);
+ for(const s of [-1,1])lantern(x+s*9.2,-10.42);
  finish(null,normal(x,z),19)
 }
 function storefront(x,z,label,c,turn=0,name=label,number=''){
@@ -519,7 +507,7 @@ function winery(){
      for(let i=0;i<10;i++)panel(a,3.96-i*.35,3.74,.62,.028,'c38264')
    }
    box(0,7.03,3.87,5.75,1.01,.17,'3c423e');
-   sign('АРТВАЙНЕРІ',0,7.05,3.979,.523,'fada87',.917);
+   sign('ARTWINERY',0,7.05,3.979,.56,'fada87',.95);
    for(let i of [-1,0,1])orb(.35*i,7.73+.13*(1-abs(i)),3.92,.145,.15,.125,gold)
  });
  for(let j of [-1.5,-.5,.5,1.5])solid(x+j*3.08,z+2.46,.64,2.56,6.02);

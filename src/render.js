@@ -465,7 +465,7 @@ function castShadows(time){
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,shade.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,shade.liveFbo);
  gl.blitFramebuffer(0,0,shade.size,shade.size,0,0,shade.size,shade.size,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
  gl.bindFramebuffer(fb,shade.liveFbo);gl.viewport(0,0,shade.size,shade.size);sunFrame(shadow,shade.now);
- for(const b of dynamicBatches)if(!b.figure&&(!b.owner||b.owner.active))batch(b,shadow);
+ for(const b of dynamicBatches)if(!b.figure&&!b.fine&&(!b.owner||b.owner.active))batch(b,shadow);
  const cast=figurePrograms().cast;gl.useProgram(cast.p);sunFrame(cast,shade.now);
  for(const b of dynamicBatches)if(b.figure&&b.owner&&b.owner.active)drawFigure(b,cast,false)
 }

@@ -704,7 +704,10 @@ function annunciation(x,z,turn){
    for(let k=0;k<4;k++)lathe(0,-.35,0,[[2.1-k*.3,0],[2.1-k*.3,.42+k*.15],[0,.43+k*.15]],k%2?'a79a90':'b7aaa0',18);
    for(const s of [-1,1])detail(()=>{for(let k=0;k<6;k++){const a=.2+k*.16,q=j=>[s*1.75*cos(a+j*.16),.9,1.75*sin(a+j*.16)];rod([...q(0).slice(0,1),.4,q(0)[2]],q(0),.02,iron,4);rod(q(0),q(1),.025,iron,4)}})
   });
-  lathe(0,6.7,3,[[.5,0],[.5,.5],[.62,.55],[.36,.62]],i=>i%2?c:t,8,PI/8);cupola(0,7.3,3,.5,14);
+  // The small dome over the porch: a skirt on the vault, a drum and the head.
+  lathe(0,4.72,2.9,[[.86,0],[.86,.42],[.94,.48],[.94,.56],[.58,.72]],i=>i===0?c:i<3?t:roof,8,PI/8);
+  keyed(x,z,()=>drum(0,5.4,2.9,.5,1.24,8,c,t,.5),7);
+  lathe(0,6.62,2.9,[[.56,0],[.64,.08],[.5,.14]],t,12);cupola(0,6.74,2.9,.56,14);
   // High drum with small kokoshniks at its foot.
   lathe(0,5.6,-.4,[[1.7,0],[1.7,.75],[1.15,1]],roof,8,PI/8);
   for(let k=0;k<8;k++)object(local(0,0,-.4,0,k*PI/4),()=>{for(let j=0;j<8;j++){const p=(e,r)=>[r*cos(e*PI/8),6.5+r*sin(e*PI/8),1.24];tri([0,6.5,1.24],p(j,.48),p(j+1,.48),c);quad(p(j,.48),p(j+1,.48),p(j+1,.36),p(j,.36),t)}});

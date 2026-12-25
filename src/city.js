@@ -211,53 +211,6 @@ function fountain(){
   finish(()=>at(0,z,.185*sin(5*time+k*1.3),time+k))
  }
 }
-function ferris(){
- const x=wheelX,z=-10.6,r=5.76,y=7,origin=at(x,z,.1);
- solid(x,z,6.3,3.9,13);
- object(origin,()=>{
-   box(0,.13,0,6.3,.48,4,milk);
-   for(let i of [-1,1])for(let j of [-1,1]){
-    rod([i*2.72,.27,j*1.63],[0,y,j*.74],.18,red,7,.13);
-    rod([i*2.72,.27,j*1.63],[i*2.72,.27,-j*1.63],.144,jade)
-   }
-   rod([0,y,-1.19],[0,y,1.19],.46,'f6af2c',12)
- });finish();
- const pt=(i,z,rad=r)=>[rad*cos(i*TAU/16),rad*sin(i*TAU/16),z];
- for(let j=0;j<16;j++){
-   for(let s of [-.53,.53]){
-     rod(pt(j,s),pt(j+1,s),.096,white,6);
-     rod(pt(j,s,r*.87),pt(j+1,s,r*.87),.056,red,5);
-     rod([0,0,s],pt(j,s),.045,milk,5);
-     rod(pt(j,s),pt(j+1,s,r*.87),.041,red,4)
-   }
-   rod(pt(j,-.54),pt(j,.54),.067,iron,5)
- }
- finish(()=>combined(origin,local(0,y,0,0,0,wheelTurn)));
- for(let j=0;j<16;j++){
-   const c=[gold,red,jade,blue][j%4];
-   box(0,-.62,0,.9,.42,1.2,c);box(0,.05,0,1,.12,1.29,milk);
-   for(let s of [-1,1])for(let k of [-1,1])box(s*.37,-.25,k*.54,.05,.55,.05,iron);
-   finish(()=>combined(origin,local(cos(j*PI/8+wheelTurn)*r,y+sin(j*PI/8+wheelTurn)*r,0)))
- }
-}
-
-function bus(){
- trolleyWires();finish();
- box(0,1.07,0,6.42,1.71,1.7,'ffbd36');box(0,.44,0,6.45,.35,1.73,'237fa2');
- box(0,1.94,0,6.32,.125,1.74,'f9eed5');box(0,2.1,0,2.1,.2,1.32,'839089');
- for(let s of [-1,1]){
-   for(let j=-3;j<=3;j++)panel(.895*j,1.36,.865*s,.79,.83,iron);
-   box(s*3.212,1.36,0,.03,.8,1.49,glass);
-   box(s*3.23,.4,0,.11,.18,1.75,iron);
-   for(let j of [-1,1]){
-     rod([s*2,.37,j*.8],[s*2,.37,j*.93],.36,ink,12);
-     rod([s*2,.37,j*.94],[s*2,.37,j*.96],.18,'839089',10);
-     box(s*3.23,.66,j*.6,.065,.15,.32,s>0?milk:red)
-   }
-   rod([.34,2.16,.21*s],[-3.81,3.45,.27*s],.042,iron,4)
- }
- finish(()=>trolleyPose(trolleyDistance));
-}
 // The order matters: every part continues the same stream of random numbers.
 const cityParts=[
  ()=>land(),()=>palace(),()=>{fountain();park();ferris();bus();tower()},()=>bazaar(),()=>roseWalk(),()=>river(),()=>street(),()=>winery(),()=>gardens(),

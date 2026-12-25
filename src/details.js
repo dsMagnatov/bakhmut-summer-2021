@@ -187,25 +187,6 @@ function cone(x,z){
   for(let i=0;i<3;i++)cyl(0,.301+i*.219,0,.24-i*.059,.22,i===1?milk:'f47237',9,.181-i*.059)
  });solid(x,z,.33,.33,.8)
 }
-function bicycle(x,z,t){
- place(x,z,()=>{
-   for(let s of [-1,1]){
-    const u=.586*s;
-    const rim=j=>[u+.373*cos(j*PI/10),.461+.373*sin(j*PI/10),0];
-    for(let j=0;j<20;j++){
-      rod(rim(j),rim(j+1),.032,ink,5,.032,false);
-      if(!(j%2))rod([u,.461,0],rim(j),.008,'96acb0',3,.008,false)
-    }
-   }
-   const p=[-.586,.461,0],q=[-.11,.452,.012],b=[-.254,.918,0],a=[.411,.924,0],f=[.586,.461,0];
-   for(let [s,e] of [[p,q],[p,b],[q,b],[b,a],[q,a],[a,f]])rod(s,e,.034,'c54c39',6);
-   rod(b,[-.29,1.044,0],.044,iron,6);box(-.31,1.06,0,.323,.079,.171,ink);
-   rod(a,[.37,1.222,0],.036,iron,6);rod([.37,1.222,-.251],[.37,1.222,.251],.035,iron,6);
-   box(.672,1.065,0,.396,.258,.348,'b07d54');
-   for(let j=0;j<3;j++)panel(.672,1.005+.071*j,.178,.38,.025,walkway);
-   blooms(.681,1.189,0,.415,'f27562',4)
- },t);solid(x,z,1.94,.33,1.16,t)
-}
 function shopping(){
  const x=laneX;
  patch(x-11,x+8.76,-17.6,10,.076,'bfc7b9',.87);
