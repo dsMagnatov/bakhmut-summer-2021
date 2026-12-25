@@ -479,7 +479,7 @@ function crossesView(b,centre,eye){
  return false
 }
 function render(time){
- residents.prepare(cam);
+ residents.prepare(cam);scenes.prepare(cam);
  if(soft){soft.paint();return}
  const {eye,ex,ey,ez,lens,walk}=cam;
  castShadows(time);

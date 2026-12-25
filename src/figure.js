@@ -52,19 +52,19 @@ const tailor=(()=>{
  }
  // The skin of a volume: one point in every cell that the surface crosses,
  // then pulled exactly onto the surface.
- function skinOf(piece,out){
+ function* skinOf(piece,out){
   const {parts,cut,mat,step:h,box,soft=.016,weigh}=piece,form=parts.filter(p=>!p.lead);
   const field=(x,y,z)=>{let d=9;for(let i=0;i<form.length;i++)d=melt(d,form[i].f(x,y,z),form[i].k);return cut?cut(x,y,z,d):d};
   const [x0,y0,z0]=box,nx=Math.ceil((box[3]-x0)/h)+1,ny=Math.ceil((box[4]-y0)/h)+1,nz=Math.ceil((box[5]-z0)/h)+1;
   const G=new Float32Array(nx*ny*nz),at=(i,j,k)=>(k*ny+j)*nx+i,B=4,reach=h*B*.95+.016;
-  for(let k=0;k<nz;k+=B)for(let j=0;j<ny;j+=B)for(let i=0;i<nx;i+=B){
+  for(let k=0;k<nz;k+=B){yield;for(let j=0;j<ny;j+=B)for(let i=0;i<nx;i+=B){
    const d=field(x0+(i+1.5)*h,y0+(j+1.5)*h,z0+(k+1.5)*h),K=min(nz,k+B),J=min(ny,j+B),I0=min(nx,i+B),far=abs(d)>reach;
    for(let c=k;c<K;c++)for(let b=j;b<J;b++)for(let a=i;a<I0;a++)G[at(a,b,c)]=far?d:field(x0+a*h,y0+b*h,z0+c*h)
-  }
+  }}
   const cell=new Int32Array(nx*ny*nz).fill(-1),first=out.p.length/3;
   const grad=(x,y,z,e=.0035)=>{const a=field(x+e,y-e,z-e),b=field(x-e,y-e,z+e),c=field(x-e,y+e,z-e),d=field(x+e,y+e,z+e),g=[a-b-c+d,-a-b+c+d,-a+b-c+d],l=Math.hypot(...g)||1;return [g[0]/l,g[1]/l,g[2]/l,l/(4*e)]};
   const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],V=new Float32Array(8);
-  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+  for(let k=0;k<nz-1;k++){if(k%3===0)yield;for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
    let inside=0;for(let c=0;c<8;c++){V[c]=G[at(i+(c&1),j+(c>>1&1),k+(c>>2))];if(V[c]<0)inside++}
    if(!inside||inside===8)continue;
    let X=0,Y=0,Z=0,n=0;
@@ -78,7 +78,7 @@ const tailor=(()=>{
    if(!weigh)parts.forEach((s,q)=>{const w=Math.exp((low-ds[q])/soft)*(s.pull||1);if(w>.004)pull.set(s.bone,(pull.get(s.bone)||0)+w)});
    const best=[...pull].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=best.reduce((a,b)=>a+b[1],0);
    for(let q=0;q<4;q++){out.b.push(best[q]?names.indexOf(best[q][0]):0);out.w.push(best[q]?best[q][1]/sum:0)}
-  }
+  }}
   const quadOf=(a,b,c,d,flip)=>{if(min(a,b,c,d)<0)return;if(flip)out.i.push(a,c,b,a,d,c);else out.i.push(a,b,c,a,c,d)};
   for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
    const v=G[at(i,j,k)]<0;
@@ -118,7 +118,12 @@ const shouldersOf=spec=>.158*(.35+.65*[.93,1,1.12][spec.build]);
 // width, the front line (forehead, eyes, lips, chin) and the back of the skull.
 const headLine=[[-.0055,.037,-.1085,-.004],[.0015,.0455,-.1122,.01],[.012,.056,-.1128,.027],[.03,.07,-.1118,.045],[.05,.083,-.1125,.066],[.07,.094,-.111,.084],[.09,.1015,-.1085,.101],[.11,.107,-.1055,.117],[.13,.1115,-.1045,.128],[.15,.1145,-.107,.135],[.172,.1165,-.1105,.14],[.202,.118,-.1105,.142],[.237,.114,-.102,.137],[.266,.1,-.081,.119],[.29,.076,-.047,.088],[.306,.045,-.01,.052]];
 function skull(S,grow=0,top=9,k=.012){return S.loft('head',headLine.filter(q=>q[0]<=top).map(([y,w,f,b])=>[y-(y<0?grow:0)+(y>.3?grow:0),w+grow,(b-f)/2+grow,(f+b)/2]),k)}
-function tailored(spec,grain=1.45){
+// The work can pause after every piece, so that a neighbour who comes into view
+// is dressed over several frames.
+function tailored(spec,grain){
+ const work=tailoring(spec,grain);for(;;){const r=work.next();if(r.done)return r.value}
+}
+function* tailoring(spec,grain=1.45){
  const kind=k=>wardrobe[k][spec[k]],wide=[.93,1,1.12][spec.build],sw=shouldersOf(spec),{M,size}=tailor,j=tailor.rest(sw),S=tailor.shapes(j);
  const hx=j.head[12],hy=j.head[13],hz=j.head[14],cy=j.chest[13],list=[],sides=[-1,1];
  const {carve}=tailor,clip=(part,g,k)=>({...part,f:(x,y,z)=>carve(part.f(x,y,z),g(x,y,z),k)}),lead=part=>({...part,lead:true});
@@ -225,7 +230,7 @@ function tailored(spec,grain=1.45){
   add(M.bag,.0165,span([['bag',[-.19,-.13,-.07]],['bag',[.19,.12,.09]]],.03),[S.box('bag',[0,-.012,0],[.172,.108,.05],.034),S.box('bag',[0,.036,.012],[.178,.066,.052],.03,.004)]);
  }
  if(carry==='backpack')add(M.bag,.0175,[-.2,cy-.03,.06,.2,cy+.47,.34],[S.box('chest',[0,.215,.176],[.128,.185,.07],.05),S.box('chest',[0,.13,.232],[.096,.075,.034],.028,.008),S.cone('chest',[-.03,.405,.15],[.03,.405,.15],.014)]);
- const out={p:[],n:[],m:[],b:[],w:[],i:[]};for(const piece of list)tailor.skinOf(piece,out);
+ const out={p:[],n:[],m:[],b:[],w:[],i:[]};for(const piece of list)yield* tailor.skinOf(piece,out);
  for(const k of ['p','n','w'])out[k]=Float32Array.from(out[k]);
  return {spec,sw,joints:j,back:tailor.names.map(n=>tailor.inverse(j[n])),...out,...dyes(spec,sw,j)}
 }

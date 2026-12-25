@@ -739,7 +739,7 @@ go(true);blend=1;
  const height=crown(walker.parts,player.n,walker.support(player.n));
  assert.ok(height>1.76&&height<1.86);
  residents.prepare({...cam,walk:0}); // Pose distant walkers at their current location.
- for(const actor of residents.all)if(!actor.seat){
+ for(const actor of residents.all)if(!actor.seat&&!actor.scene){
    const h=crown(actor.parts,actor.n,actor.floor,actor.joints.head);
    assert.ok(h>1.52&&h<1.94,actor.role+' height '+h)
  }
@@ -797,7 +797,7 @@ go(true);blend=1;
 // must share one pose during each shadow and colour pass.
 {
  go(false);
- const people=residents.all,paths=people.filter(p=>p.path);
+ const people=residents.all.filter(p=>!p.scene),paths=people.filter(p=>p.path);
  assert.equal(people.length,9);assert.equal(paths.length,3);
  const find=role=>people.find(p=>p.role===role);
  const overview={eye:[0,145,0],ez:[0,-1,0],walk:0};
@@ -882,6 +882,70 @@ go(true);blend=1;
  assert.ok(len(sub(residents.pass(outside,cafe.n),outside))*R<.002);
  assert.ok(len(sub(residents.pass(outside,unit(add(outside,cross(cafe.n,cafe.forward),.1/R))),outside))*R>.08);
  console.log('PASS: 9 residents, three return routes, benches, gestures, hand contacts, dog lead, fishing line, pedestrian yielding and side steps')
+}
+// Scenes on the way: everybody has room, moves without leaving it and speaks.
+{
+ const cast=residents.all.filter(p=>p.scene),scene=id=>scenes.list.find(s=>s.id===id),told=new Set();
+ assert.equal(cast.length,22);assert.equal(scenes.list.length,20);
+ // The texts: short notes, 5 to 9 turns in a conversation, no phrase twice.
+ for(const s of scenes.list){
+  for(const script of s.scripts){
+   if(s.id!=='diver')assert.ok(s.cast.length>1?script.length>=5&&script.length<=9:script.length===1,'Turns in '+s.id);
+   for(const [who,text] of script){assert.ok(s.cast[who]&&s.cast[who].name,'Speaker in '+s.id);assert.ok(text.length>2&&text.length<112,'Length '+text);if(!/^Га/.test(text)){assert.ok(!told.has(text),'Twice '+text);told.add(text)}}
+   if(s.cast.length>1)assert.equal(new Set(script.map(l=>l[0])).size,s.cast.length===3&&script.length<7?new Set(script.map(l=>l[0])).size:s.cast.length,'Silent partner in '+s.id)
+  }
+  assert.ok(s.cast.length>1||s.id==='diver'||s.scripts.length>=3,'Too few phrases '+s.id)
+ }
+ const ground=roads.flatMap(([,w,path])=>roadSections(path).map(q=>({n:normal(q.x,q.z),w})));
+ const free=(n,who,r=.02)=>{
+  const x=atan2(n[0],n[1])*R,z=Math.asin(n[2])*R;
+  assert.ok(!waterAt(x,z,.2),who+' in water');assert.ok(len(sub(n,resolve(n)))*R<r,who+' inside scenery '+[x,z].map(v=>v.toFixed(1)));
+  for(const s of stops)assert.ok(len(sub(n,normal(s[1],s[2])))*R>.84,who+' blocks arrival '+s[0]);
+  for(const b of ground)if(dot(n,b.n)>.995)assert.ok(len(sub(n,b.n))*R>b.w,who+' on the road')
+ };
+ go(true);moveHome();
+ const lazy=p=>p.seat||p.tip&&p.still||p===scenes.diver.p;
+ for(const p of cast)if(!lazy(p))free(p.n,p.name);
+ for(const p of cast.filter(p=>p.seat&&!['Дядько Толя','Петрович'].includes(p.name)))assert.ok(audit.seats.some(b=>dot(b.back,p.forward)>.99&&len(sub(p.n,b.n))*R<.7),'Seat is missing for '+p.name);
+ // A minute and a half of play. Limbs keep their length, nobody runs away.
+ const kept=new Map(cast.map(p=>[p,p.n])),movers=['Тимко','Соня','Листоноша Оксана','Баба Катя','Фотограф Вадим'],overview={eye:[0,145,0],ez:[0,-1,0],walk:0,all:true};
+ const carried=new Set(),ridden={};let returned=0,held=null;go(false);
+ for(let i=0;i<900;i++){
+  time+=.1;residents.advance(.1);scenes.advance(.1);
+  const now=scenes.litter.find(k=>k.held)||null;if(now){carried.add(now.i);held=now}else if(held){if(held.state==='box')returned++;held=null}
+  for(const k of scenes.litter)assert.ok(Math.hypot(k.xz[0]-sceneSpots.kittens[0],k.xz[1]-sceneSpots.kittens[1])<1.8,'Kitten is lost');
+  if(i%6)continue;
+  residents.prepare(overview);scenes.prepare(overview);
+  for(const p of cast){
+   if(p.hidden)continue;
+   if(movers.includes(p.name)){if(i%18===0)free(p.n,p.name,p.name==='Баба Катя'?.12:.02);ridden[p.name]=max(ridden[p.name]||0,len(sub(p.n,kept.get(p)))*R)}
+   else assert.ok(len(sub(p.n,kept.get(p)))*R<.001,p.name+' has moved');
+   const j=p.joints,at=k=>j[k].slice(12,15);for(const m of Object.values(j))assert.ok(m.every(Number.isFinite),'Joint of '+p.name);
+   for(const s of [-1,1])for(const [a,b,l] of [['thigh','calf',.455],['calf','foot',.437],['arm','wrist',.315]])assert.ok(abs(len(sub(at(a+s),at(b+s)))/p.scale-l)<.02,a+' of '+p.name+' '+len(sub(at(a+s),at(b+s)))/p.scale)
+  }
+ }
+ assert.ok(carried.size>=3&&returned>=4,'Kittens '+[carried.size,returned]);
+ assert.ok(ridden['Тимко']>4&&ridden['Соня']>4&&ridden['Листоноша Оксана']>2.8,'Nobody rides');
+ // Children stop for the hero.
+ go(true);const kid=cast.find(p=>p.name==='Тимко');player.n=unit(add(kid.n,kid.forward,1.1/R));const wait=kid.n;
+ for(let i=0;i<30;i++){residents.advance(.05);scenes.advance(.05)}assert.ok(len(sub(kid.n,wait))*R<.75,'Bicycle does not stop');
+ // Pigeons take off, circle and come back.
+ player.n=normal(sceneSpots.pigeons[0]+1.2,sceneSpots.pigeons[1]);scenes.advance(.05);assert.ok(scenes.flock.some(b=>b.fly));
+ // One conversation: every line in turn, the hero silent, an early farewell.
+ const ladies=scene('babusi');ladies.ready=0;ladies.turn=0;for(const s of scenes.list)if(s!==ladies)s.ready=time+1e6;scenes.diver.state='done';
+ player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+3.4);const heard=[];
+ for(let i=0;i<900&&ladies.turn===0;i++){time+=.05;scenes.advance(.05);const l=$('#talkText').textContent;if(scenes.talk.shown&&l!==heard.at(-1)){heard.push(l);assert.equal($('#talkName').textContent,scenes.talk.who.name)}}
+ assert.deepEqual(heard,ladies.scripts[0].map(l=>l[1]));assert.ok($('#talk').hidden);
+ ladies.ready=0;scenes.advance(.05);assert.equal($('#talkText').textContent,ladies.scripts[1][0][1]);$('#talk').style.setProperty=()=>{};camera(0);scenes.paint();assert.ok($('#talk').style.transform.includes('translate3d('));
+ player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+13);scenes.advance(.05);assert.ok($('#talk').hidden&&!scenes.talk.scene,'Talking to an empty street');
+ // The man in the river: up to the shoulders, six lines, gone, and never again.
+ const d=scenes.diver;d.state='wait';d.look=0;d.scene.ready=Infinity;player.n=normal(46.7,16);player.forward=onPlane(sub(normal(50,16),player.n),player.n);
+ const states=new Set();let high=-9,lines=new Set();
+ for(let i=0;i<1400;i++){time+=.05;scenes.advance(.05);states.add(d.state);if(d.state==='talk'){high=max(high,d.p.lift);lines.add($('#talkText').textContent);assert.ok(waterAt(R*atan2(d.p.n[0],d.p.n[1]),R*Math.asin(d.p.n[2]),-.4))}}
+ assert.deepEqual([...states],['rise','talk','sink','done']);assert.ok(high>-1.2&&high<-1);for(const [,l] of d.scene.scripts[0])assert.ok(lines.has(l),'Unsaid '+l);
+ assert.ok(d.p.hidden&&d.state==='done');for(let i=0;i<200;i++)scenes.advance(.05);assert.equal(d.state,'done');
+ for(const s of scenes.list)s.ready=0;d.scene.ready=Infinity;scenes.hush();scenes.talk.scene=null;moveHome();go(false);
+ console.log('PASS:',scenes.list.length,'scenes,',told.size,'phrases,',carried.size,'kittens carried home,',returned,'returns, one man in the river')
 }
 // Exploration: every stamp can be reached on foot and the letters form a full
 // tour. The upper terrace has to be climbed, not walked through.

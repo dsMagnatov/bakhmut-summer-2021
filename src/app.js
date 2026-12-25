@@ -346,7 +346,7 @@ function resolve(n){
 }
 function update(dt,readingDelta=dt){
  advanceTrolley(dt);wheelTurn+=dt*.118;
- residents.advance(dt);
+ residents.advance(dt);scenes.advance(dt);
  const k=x=>held.has(x)?1:0,p=player;
  if(mode&&!dialog.open){
    const a=stick[0]+k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'),b=stick[1]+k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown');
@@ -490,7 +490,7 @@ function loop(t){
  const raw=drawnAt>0?(t-drawnAt)*.001:0;drawnAt=last=t;
  const dt=clamp(raw,0,.066);
  if(dialog.open||document.hidden)return;
- time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);
+ time+=dt;adapt(raw);update(dt,clamp(raw,0,.65));camera(dt);render(time);scenes.paint();
  residents.clotheNext();
  if(skyTier!==tier){skyTier=tier;fitSky()}
  if(time-skyTime>.08){drawSky();soundscape();skyTime=time}

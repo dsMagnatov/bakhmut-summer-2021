@@ -4,7 +4,7 @@
 // at a time, so that nobody waits for them.
 let unhurried=false;
 const residents=(()=>{
- const waiting=[];
+ const waiting=[];let rested=0,needle=null;
  const {cut,support}=walker,all=[],sides=[-1,1];
  const dark='3c3030',linen='f9ebcc',leather='744734',rubber='464451',leaf='468053';
  const softShadows=typeof soft!=='undefined'&&soft;
@@ -45,20 +45,30 @@ const residents=(()=>{
    friendB:{build:0,style:5,hair:'87462d',top:6,upper:'579488',accent:'f2d9b9',legs:1,lower:'705149',shoe:0},
    angler:{build:2,style:0,hair:'837164',beard:3,hat:2,cap:'cbb27a',top:6,upper:'929e69',accent:'cf9b59',legs:1,lower:'505846',boots:1,shoe:3}
  };
- function clothe(p){
-   p.figure=tailored(p.spec,softShadows?3:phone?2.5:2.1);
+ const weave=softShadows?3:phone?2.5:2.1;
+ function clothe(p,ready=tailored(p.spec,weave)){
+   p.figure=ready;
    const body=person(p.figure,()=>p.joints,p);p.body=body;p.parts.push(body);dynamicBatches.push(body)
  }
  // The closest one first, in case the walk has already begun.
  function clotheNext(){
+   if(needle){
+     // A few milliseconds a frame, but at least one piece.
+     const start=Date.now();
+     do{const r=needle.work.next();if(r.done){clothe(needle.p,r.value);needle=null;return}}while(Date.now()-start<3);
+     return
+   }
    if(!waiting.length)return;
-   waiting.sort((a,b)=>dot(b.n,player.n)-dot(a.n,player.n));clothe(waiting.shift())
+   waiting.sort((a,b)=>dot(b.n,player.n)-dot(a.n,player.n));
+   // Nobody is dressed before the hero can see them over the horizon.
+   if(time<rested||waiting[0].scene&&(!mode||dot(waiting[0].n,player.n)<.79))return;
+   rested=time+.05;const p=waiting.shift();needle={p,work:tailoring(p.spec,weave)}
  }
  function makeModel(p){
    const bind=name=>{
      const b=finish(()=>p.joints[name]);b.owner=p;p.parts.push(b)
    };
-   const look=outfits[p.role==='friend'?p.partner>0?'friendA':'friendB':p.role];
+   const look=p.look||outfits[p.role==='friend'?p.partner>0?'friendA':'friendB':p.role];
    p.spec={...plainHero,carry:2,skin:all.length%4,...look};
    p.shoulder=shouldersOf(p.spec);if(unhurried)waiting.push(p);else clothe(p);
    props(p,bind);
@@ -71,6 +81,7 @@ const residents=(()=>{
    }
  }
  function props(p,bind){
+   if(p.props){p.props(bind,p);return}
    switch(p.role){
      case 'reader':
        // A folded broadsheet, ink columns and a two-colour masthead.
@@ -232,7 +243,7 @@ const residents=(()=>{
  }
  function pass(old,next){
    for(const p of all){
-     if(dot(p.n,old)<.998)continue;
+     if(p.hidden||dot(p.n,old)<.998)continue;
      next=slide(old,next,p.n,p.seat?.85:.64);
      if(p.suitcase)next=slide(old,next,p.suitcase,.515);
      if(p.pet)next=slide(old,next,p.pet,.485)
@@ -244,12 +255,14 @@ const residents=(()=>{
  function pose(p){
    const {joints:j,t,role,scale:k,phase,weight:g}=p;
    const breath=sin(2.12*t),sway=.022*sin(phase)*g,step=cos(phase)*g;
-   const root=basis(p.n,p.forward,p.floor);
-   const world=combined(root,frame(mul(X,k),mul(Y,k),mul(Z,k)));
+   const root=basis(p.n,p.forward,p.floor+(p.lift||0));
+   const world=combined(p.tip?combined(root,p.tip):root,frame(mul(X,k),mul(Y,k),mul(Z,k)));
    const part=(key,m)=>j[key]=combined(world,m);
    const prop=local;
    const grip={},feet=[];
-   let hip=p.seat?(seatHeight-p.floor)/k+.098:.975-(.039+.023*cos(2*phase-.61))*g;
+   // A scene may bring its own stance: hips, feet, back, head and hands.
+   const own=p.act?p.act({p,j,t,g,phase,step,breath,part}):null,back=own&&own.back||0;
+   let hip=own&&own.hip!==undefined?own.hip:p.seat?(seatHeight-p.floor)/k+.098:.975-(.039+.023*cos(2*phase-.61))*g;
    const stride=p.stride||1.38;
    for(const s of sides){
      const f=(phase/TAU+(s<0?.5:0))%1,contact=.557,u=clamp((f-contact)/(1-contact));
@@ -258,15 +271,16 @@ const residents=(()=>{
      const y=.092+.066*pivot+g*(.104*sin(PI*u)+max(.092*sin(roll),-.204*sin(roll)));
      const z=p.seat?-.518+s*.045:(f-.5*contact-smooth(u))*stride*g+s*.068*(1-g);
      const foot=[s*(p.seat?.149:.132)-s*.032*g,y,z];
-     const x=s*.1+sway,hz=-s*.012*step;
+     const x=s*.1+sway,hz=back-s*.012*step;
+     if(own&&own.feet){const q=own.feet(s);feet.push({s,foot:q.slice(0,3),x,hz,roll:q[3]||0,free:true});continue}
      if(!p.seat)hip=min(hip,y+sqrt(max(0,.891**2-(foot[0]-x)**2-(z-hz)**2)));
      feet.push({s,foot,x,hz,roll})
    }
-   part('hips',local(sway,hip,0,0,.11*step));
-   for(const {s,foot,x,hz,roll} of feet){
-     const socket=[x,hip,hz],knee=bend(socket,foot,[s*.13,0,-1],.455,.437);
+   part('hips',local(sway,hip,back,0,.11*step));
+   for(const {s,foot,x,hz,roll,free} of feet){
+     const socket=[x,hip,hz],knee=bend(socket,foot,own&&own.pole?own.pole(s):[s*.13,0,-1],.455,.437);
      part('thigh'+s,bone(socket,knee));part('calf'+s,bone(knee,foot));
-     part('foot'+s,local(...foot,roll*g,-s*.09))
+     part('foot'+s,local(...foot,roll*(free?1:g),-s*.09))
    }
    if(softShadows&&!p.seat)j.base=root;
    let pitch=-.05-.045*g+.012*breath,twist=-.115*step,glance=.142*sin(.95*t)+p.notice,look=-.032;
@@ -316,7 +330,14 @@ const residents=(()=>{
      grip[1]=[.39,h+.053,-.292+.057*step];look-=.484*check;glance-=.644*check;
      dogPose(p,transform(world,grip[1]))
    }
-   const torso=local(sway,h,0,pitch,twist,.014*breath-.031*sin(phase)*g);
+   if(own){
+     if(own.pitch!==undefined)pitch=own.pitch+.012*breath;
+     if(own.twist!==undefined)twist=own.twist;
+     if(own.look!==undefined)look=own.look;
+     if(own.glance!==undefined)glance=own.glance+p.notice;
+     Object.assign(grip,own.grip)
+   }
+   const torso=local(sway,h,back,pitch,twist,.014*breath-.031*sin(phase)*g);
    part('body',torso);
    part('head',combined(torso,local(0,tailor.size.head,-.012,look-.77*pitch,glance,.012*breath)));
    for(const s of sides){
@@ -326,7 +347,7 @@ const residents=(()=>{
      part('arm'+s,bone(shoulder,elbow));part('wrist'+s,bone(elbow,hand))
    }
    // The shared skeleton of the wardrobe under its own names.
-   const big=tailor.size.crown,grown=[big,0,0,0,0,big,0,0,0,0,big,0,0,0,0,1];
+   const big=p.crown||tailor.size.crown,grown=[big,0,0,0,0,big,0,0,0,0,big,0,0,0,0,1];
    j.waist=j.hips;j.chest=j.body;j.head=combined(j.head,grown);
    j.bag=combined(j.body,local(.075,.1,.172,-.08,.12,-.14));
    j.tail=combined(j.head,local(0,.2,.14,.05*sin(2*phase)*g+.03*breath,0,-.3*(p.glanced||0)+.07*step));
@@ -335,6 +356,7 @@ const residents=(()=>{
      j['upper'+s]=j['arm'+s];j['fore'+s]=j['wrist'+s];j['shoe'+s]=j['foot'+s];
      j['hand'+s]=combined(j['wrist'+s],local(0,-tailor.size.fore,0,-.06))
    }
+   if(own&&own.after)own.after(j,world);
    if(p.figure)p.figure.look[2]=1-.95*max(0,1-abs((t%4.13)-2.4)/.094);
  }
  // The lead and fishing line are the only pieces whose length varies.
@@ -367,7 +389,7 @@ const residents=(()=>{
    // Walk from the southern edge toward the palace, just west of the fountain.
    addPerson('flowers',-3.65,8.02,0,.872,'d8594c','335769','643532','braid',
      {path:[.67,1.14,3.51,1.67],stride:1.421});
-   addPerson('basket',30.51,5.44,0,.876,'337872','825440','553834','bun',
+   addPerson('basket',30.51,2.5,0,.876,'337872','825440','553834','bun',
      {path:[-6.38,1.04,4.46,3.68],stride:1.39,trim:'e9c676'});
    addPerson('dog',parkX,.24,0,.965,'3b7496','a77d51','443634','cap',
      {path:[-4.62,1.188,3.77,2.61],stride:1.54,trim:'ded3af',stripes:true});
@@ -381,11 +403,12 @@ const residents=(()=>{
    // Only pose nearby groups. Clocks and path progress continue off camera.
    for(const p of all){
      const eye=sub(camera.eye,mul(p.n,R+1));
-     p.active=camera.walk<.98||dot(player.n,p.n)>.59;
+     // From above the globe the people of the scenes are smaller than a pixel.
+     p.active=!p.hidden&&(camera.all||(p.scene?camera.walk>.35&&dot(player.n,p.n)>.81:camera.walk<.98||dot(player.n,p.n)>.59));
      const behind=dot(eye,camera.ez)>(p.role==='angler'?4:1.9);
-     p.shown=p.active&&!behind&&!(camera.walk>.96&&len(eye)<1.05);
+     p.shown=p.active&&!!p.figure&&!behind&&!(camera.walk>.96&&len(eye)<1.05);
      if(p.active)pose(p)
    }
  }
- return {build,all,advance,prepare,pass,route,clotheNext,waiting}
+ return {build,all,advance,prepare,pass,route,clotheNext,waiting,add:addPerson,bell,span}
 })();

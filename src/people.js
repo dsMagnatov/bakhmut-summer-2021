@@ -223,15 +223,5 @@ const walker=(()=>{
 })();
 function figure(){walker.build()}
 function visitors(){
- residents.build();
- for(let i=0;i<8;i++){
-   let x=rand(.8,3.9),z=rand(7.15,8.3);
-   orb(0,.165,0,.094,.119,.168,glass);orb(0,.28,-.1,.078,.082,.084,iron);
-   rod([0,.3,-.16],[0,.286,-.245],.035,gold,4,.002);
-   let a=rand(0,TAU);
-   finish(()=>{
-     let jump=max(0,1-Math.hypot(dot(player.n,normal(x,z))-1)*500);
-     return at(x+.22*sin(.96*time+i),z+.22*cos(.96*time+i),.11+sin(time*6+i)*.023+jump*2,a+sin(.96*time+i))
-   })
- }
+ residents.build();scenes.build()
 }

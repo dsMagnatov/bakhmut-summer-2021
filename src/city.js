@@ -239,6 +239,6 @@ const cityParts=[
  finish()
  },
  ()=>townDetails(),()=>{courtyard();repairs()},()=>country(),()=>station(),()=>coachStop(),()=>districts(),()=>plantedStreets(),
- ()=>{marketGarden();finish()},()=>outerDistricts(),()=>{streetDetails();plantGrove();streetSeats()}
+ ()=>{marketGarden();finish()},()=>outerDistricts(),()=>{streetDetails();sceneProps();plantGrove();streetSeats()}
 ];
 function city(){for(const part of cityParts)part()}
