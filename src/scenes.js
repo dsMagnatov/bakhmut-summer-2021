@@ -449,7 +449,7 @@ const scenes=(()=>{
   if(!mode||closet.open||!s)return;
   if(talk.scene)finishTalk(1.2);
   // On a small screen there is room for one text at a time.
-  if(innerWidth<761||innerHeight<510)closeReading();
+  if(smallScreen())closeReading();
   const all=words(s);s.asked=!s.auto;talk.scene=s;talk.line=0;talk.words=all[s.turn%all.length];speak()
  }
  function converse(dt){
@@ -464,7 +464,7 @@ const scenes=(()=>{
   // Walking away ends it politely; the next visit brings the next topic.
   if(s&&s.d>s.r+2.6)finishTalk(s.asked?1:3);
   else if(s){if((talk.clock-=dt)<=0)onward()}
-  else if(best)begin(best);
+  else if(best&&!(readingOpen()&&smallScreen()))begin(best);
   // The dots stay where they are while their neighbour is still in reach.
   near.sort((a,b)=>a.d-b.d);near.length=min(3,near.length);
   for(const a of asks)if(!near.includes(a.scene))a.scene=null;
@@ -473,6 +473,7 @@ const scenes=(()=>{
   const lead=near.find(s=>asks.some(a=>a.scene===s&&a.shown!==false));for(const a of asks)a.first=!!lead&&a.scene===lead
  }
  function onward(){if(++talk.line<talk.words.length)speak();else finishTalk(talk.scene.asked?1.2:talk.scene.rest)}
+ function quiet(){if(talk.scene)finishTalk(3)}
  // The key: on with the conversation, or a word to the nearest neighbour.
  function address(){
   if(talk.scene&&talk.shown){onward();return true}
@@ -497,10 +498,6 @@ const scenes=(()=>{
  }
  // The paper note follows the head of whoever speaks and stays on the screen.
  const headOf=p=>p.lift>2?mul(p.n,R+p.floor+p.lift-.32):p.anchor?p.anchor(p):p.joints&&p.joints.head?add(p.joints.head.slice(12,15),p.n,.44*(p.scale||1)):add(mul(p.n,R),p.n,.95);
- function onScreen(q){
-  const v=sub(q,cam.eye),z=dot(v,cam.ez),[fx,fy,ox,oy]=cam.lens;
-  return z>.3?[(dot(v,cam.ex)*fx/z+ox+1)/2*innerWidth,(1-dot(v,cam.ey)*fy/z-oy)/2*innerHeight,z]:[0,0,z]
- }
  // Is there a house between the camera and this head?
  function covered(q){
   const o=cam.eye,v=sub(q,o);
@@ -511,30 +508,14 @@ const scenes=(()=>{
     if(abs(d)<1e-6){if(abs(a)>r)return false}else{const lo=(-r-a)/d,hi=(r-a)/d;enter=max(enter,min(lo,hi));leave=min(leave,max(lo,hi))}
     if(leave<=enter)return false
    }
-   return true
+   // Where the picture is cut open before the hero one sees through the wall.
+   const c=mul(player.n,R+1.02+player.floor+player.jump),ray=sub(o,c),open=t=>{const w=sub(add(o,v,t),c),f=dot(w,ray)/dot(ray,ray);return f>.19&&len(w)>1.1&&len(sub(w,mul(ray,f)))<1.04*max(.01,1-f)+.1};
+   return !(open(enter+.001)&&(leave>=.94||open(leave)))
   })
  }
- function paintAsks(){
-  const small=innerWidth<761||innerHeight<510;
-  for(const a of asks){
-   const el=$('#ask'+a.i),p=a.scene&&opener(a.scene);let show=!!p&&!p.hidden&&!p.veiled&&(p.shown||!p.joints);
-   if(show){
-    const top=headOf(p),q=onScreen(top),high=p.lift>2;
-    if(!(time-a.at<.22&&a.of===p)){a.of=p;a.at=time;a.out=covered(top)}
-    show=q[2]>.3&&!a.out&&q[0]>14&&q[0]<innerWidth-14&&q[1]<innerHeight*(small?.68:.8);
-    if(show){
-     const x=clamp(q[0],34,innerWidth-34),y=clamp(high?q[1]+54:q[1],small?118:104,innerHeight*(small?.62:.74));
-     el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
-     if(a.named!==p){a.named=p;el.ariaLabel='Поговорити: '+p.name}
-     el.classList.toggle('first',!!a.first);el.classList.toggle('under',!!high)
-    }
-   }
-   a.shown=show;if(el.hidden===show)el.hidden=!show
-  }
- }
  function paint(){
-  paintAsks();if(!talk.shown)return;
-  const p=talk.who,box=$('#talk'),W0=innerWidth,H0=innerHeight,small=W0<761||H0<510,high=p.lift>2,top=headOf(p);
+  if(!talk.shown)return;
+  const p=talk.who,box=$('#talk'),W0=innerWidth,H0=innerHeight,small=smallScreen(),high=p.lift>2,top=headOf(p);
   const v=sub(top,cam.eye),z=dot(v,cam.ez),[fx,fy,ox,oy]=cam.lens,open=readingOpen();
   let x=dot(v,cam.ex)>0?W0:0,y=H0*.4;
   if(z>.3){x=(dot(v,cam.ex)*fx/z+ox+1)/2*W0;y=(1-dot(v,cam.ey)*fy/z-oy)/2*H0}
@@ -557,5 +538,5 @@ const scenes=(()=>{
   oldFriends();makePigeons();makeBikes();makeChalk();makeBabusi();makeAnglers();makeMiner();makeTravellers();makeKittens();makeGoose();makeDomino();makeGarage();makeWedding();makeDiver()
  }
  const kit={bell,chat,seated,move,swivel,settle,scene,herd,own,tiny,on,calm,roll,facing,someone,away};
- return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit,asks,begin,address,pressed}
+ return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit,asks,begin,address,pressed,quiet,opener,headOf,covered}
 })();

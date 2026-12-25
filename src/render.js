@@ -549,7 +549,7 @@ function crossesView(b,centre,eye){
 function render(time){
  if(gl&&!dusk.map)blankLamps();
  residents.prepare(cam);scenes.prepare(cam);
- if(soft){soft.paint();return}
+ if(soft){soft.paint();drawBadges(cam,0);return}
  const {eye,ex,ey,ez,lens,walk}=cam;
  castShadows(time);
  // Updating the entire globe every animation frame is too costly on phones.
@@ -608,5 +608,6 @@ function render(time){
  }
  gl.bindFramebuffer(fb,null);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);
  bindTexture(post,'imageTex',0,imageTex);bindTexture(post,'zTex',1,zTex);bindTexture(post,'foldTex',2,foldTex);
- gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.night,dusk.level);gl.uniform1f(post.pixel,pixel);gl.uniform1f(post.blur,samples?0:.55);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.uniform1f(post.clipping,clip);gl.uniform1f(post.walk,walk);gl.uniform1f(post.night,dusk.level);gl.uniform1f(post.pixel,pixel);gl.uniform1f(post.blur,samples?0:.55);gl.drawArrays(gl.TRIANGLES,0,3);
+ drawBadges(cam,clip)
 }

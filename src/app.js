@@ -148,16 +148,7 @@ function openPanel(k,title,content){
 bindCloset();
 $('#close').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()});
-$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>Три крапки над людиною означають, що їй є що розповісти. Натисни на них або на саму людину, на клавіатурі це F. Біля пам’ятних місць з’являється кнопка «Спогад», клавіша R. Лише дехто заговорить до тебе сам.</p><p>Поки гуляєш, день сам переходить у вечір, ніч і світанок. Коло триває трохи більше семи хвилин. Не хочеш чекати, натисни кнопку з місяцем чи сонцем або клавішу N.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч. Футболка поруч із меню відкриває гардероб.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка вгорі або клавіша G будь-коли відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
-// The small button opens the story, a second touch shows the rest of the text,
-// a third one the page with its source.
-$('#memory').onclick=()=>{
- const n=notes[reading.id];if(!n)return;
- if(reading.state==='offer'){if(innerWidth<761||innerHeight<510)scenes.talk.clock=min(scenes.talk.clock,0);openReading();if(reading.id===0)chime();return}
- if(reading.state==='playing'){finishReading();return}
- openPanel('МІСЦЯ Й ЛЮДИ',n.title,'<p>'+n.text+'</p>'+snapshotFigure(n)+'<hr><a target="_blank" rel="noopener noreferrer" href="'+n.url+'">'+n.ref+' ↗</a>')
-};
-for(const a of scenes.asks)$('#ask'+a.i).onclick=()=>scenes.begin(a.scene);
+$('#help').onclick=()=>openPanel('БАХМУТ  ·  ЛІТО 2021','Як гуляти містом','<p>Обертати планету можна мишею або пальцем. Натисни «Прогулятися», щоб опинитися на площі.</p><p>Рухайся клавішами WASD чи стрілками або натисни на землю. Утримуй Shift, щоб перейти на крок. Тягни мишею, щоб оглянутися. Коліщатко змінює відстань, пробіл відповідає за стрибок.</p><p>Три крапки над людиною означають, що їй є що розповісти. Натисни на них або на саму людину, на клавіатурі це F. На пам’ятних будівлях і пам’ятниках висить кругла кнопка з книжкою: натисни, і відкриється спогад, на клавіатурі це R. Лише дехто заговорить до тебе сам.</p><p>Поки гуляєш, день сам переходить у вечір, ніч і світанок. Коло триває трохи більше семи хвилин. Не хочеш чекати, натисни кнопку з місяцем чи сонцем або клавішу N.</p><p>На телефоні все керування під одним пальцем. Джойстик унизу веде героя, а камера сама повертається за ним. Трохи відхили джойстик, щоб іти, або відведи далі, щоб бігти. Щоб озирнутися, проведи пальцем по екрану. Карта, марки, звук і повернення на площу заховані в меню вгорі праворуч. Футболка поруч із меню відкриває гардероб.</p><p>Спогад з’являється сам, коли ти підходиш до місця. Натисни на текст, щоб прочитати всю історію та відкрити джерело. Кнопка паузи зупиняє текст, а кругова стрілка запускає його знову.</p><p>Стрілка під назвою місця показує, куди нести наступний лист і скільки до адресата кроків. Над самим адресатом висить конверт. Марка з’являється, коли підходиш до знакової споруди. Усі двадцять п’ять зберігаються в сумці, її відкриває кнопка з маркою або клавіша L.</p><hr><p>«Місця» або клавіша M відкривають схему прогулянки. Будиночок повертає на площу, глобус відкриває загальний вид. Футболка вгорі або клавіша G будь-коли відкривають гардероб: там можна змінити зачіску, одяг, сумку й кольори героя, а вибір збережеться. Розташування будинків і відстані в мініатюрі умовні.</p>');
 function tone(freq,end,dur,gain,delay=0,type='sine'){
  if(!volume)return;
  const t=audio.currentTime+delay,osc=audio.createOscillator(),g=audio.createGain();
@@ -240,7 +231,7 @@ function go(active){
  $('#dressFirst').disabled=active;if(!active){closet.wait=false;closeCloset()}
  $('#enter').disabled=active;
  $('#intro').inert=active;
- if(active){start=time;moveHome();paintMail();reading.entryDelay=1.75;$('#guide').style.opacity=1}
+ if(active){start=time;moveHome();paintMail();$('#guide').style.opacity=1}
  else{resetReading();homeAngle=-.118;homeTilt=.411;blend=0;globe.spin=0;globe.way=1}
 }
 function moveHome(){arrive(0)}
@@ -268,9 +259,9 @@ window.addEventListener('keydown',e=>{
  if(mode&&e.code==='KeyM'&&!e.repeat){destinations();return}
  if(mode&&e.code==='KeyL'&&!e.repeat){openAlbum();return}
  if(mode&&e.code==='KeyF'&&!e.repeat){scenes.address();return}
- if(mode&&e.code==='KeyR'&&!e.repeat){if(readingOpen())closeReading();else if(reading.state==='offer')$('#memory').onclick();return}
+ if(mode&&e.code==='KeyR'&&!e.repeat){if(readingOpen())closeReading();else{const b=badges.filter(b=>b.kind&&b.on>.4&&!scenes.covered(b.probe)).sort((a,b)=>a.d-b.d)[0];if(b)openReading(b.i)}return}
  if(!mode){if(e.code==='Enter'&&e.target===document.body&&!$('#enter').disabled)go(true);return}
- if(e.code==='Space'&&e.target?.closest?.('#recollection'))return;
+ if((e.code==='Space'||e.code==='Enter')&&e.target?.closest?.('#recollection'))return;
  if(e.code==='ShiftLeft'||e.code==='ShiftRight'){held.add(e.code);return}
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code)){
   e.preventDefault();held.add(e.code);goal=null;
@@ -279,7 +270,9 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>held.delete(e.code));
 function tap(x,y){
- if(scenes.pressed(x,y))return;
+ // On a phone a touch beside the open window closes it.
+ if(readingOpen()&&smallScreen()){closeReading();return}
+ if(pressBadge(x,y)||scenes.pressed(x,y))return;
  let [a,b,u,v]=cam.lens;
  let dir=unit(add(add(cam.ez,cam.ex,(2*x/innerWidth-1-u)/a),cam.ey,(1-2*y/innerHeight-v)/b));
  let q=dot(cam.eye,dir),det=q*q-dot(cam.eye,cam.eye)+R*R;
@@ -305,7 +298,7 @@ board.addEventListener('pointerdown',e=>{
  if(e.button!==0||dialog.open)return;
  if(menuOpen)toggleMenu(false);
  const mouse=e.pointerType==='mouse',x=e.clientX,y=e.clientY,id=e.pointerId;
- const steer=mode&&!mouse&&!closet.open&&padZone(x,y);
+ const steer=mode&&!mouse&&!closet.open&&padZone(x,y)&&!(readingOpen()&&smallScreen());
  // The first finger on an empty screen: whatever is still held is a release
  // that the phone never reported.
  if(e.isPrimary){drag=null;if(pad)dropPad()}
@@ -325,6 +318,7 @@ board.addEventListener('pointerdown',e=>{
  }
 });
 board.addEventListener('pointermove',e=>{
+ if(e.pointerType==='mouse'&&!drag)board.style.cursor=mode&&badgeAt(e.clientX,e.clientY)?'pointer':'';
  if(pad&&pad.id===e.pointerId){setStick(e.clientX,e.clientY);return}
  if(!drag||e.pointerId!==drag.id)return;
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
@@ -417,7 +411,7 @@ function update(dt,readingDelta=dt){
    if(Math.asin(p.n[2])*R< -11.99&&distTo[6]<notes[6].r)memory=6;
    if(distTo[14]<notes[14].r&&distTo[14]<distTo[13])memory=14;
    if(distTo[15]<notes[15].r)memory=15;
-   updateReading(memory,readingDelta);
+   updateReading(readingDelta);
    let lat=Math.asin(p.n[2])*R,lon=atan2(p.n[0],p.n[1])*R;
    let area=lat< -48.2?'Північний ставок':
     hillAt(lon,lat)>1.5?'Верхній парк':

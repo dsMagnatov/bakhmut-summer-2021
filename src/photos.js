@@ -57,8 +57,3 @@ function snapshot(note){
  const [place,url]=press[s[2]];
  return {src:'data:image/webp;base64,'+data,about:s[0],by:'Фото: '+(s[1]&&s[1]!==place?s[1]+' · ':'')+place,url}
 }
-// The same picture in the opened story, with a link to where it came from.
-function snapshotFigure(note){
- const s=snapshot(note);if(!s)return '';
- return '<figure class="snapshot"><img src="'+s.src+'" alt="'+s.about+'" width="640" height="400"><figcaption>'+s.about+'.<br><a target="_blank" rel="noopener noreferrer" href="'+s.url+'">'+s.by+' ↗</a></figcaption></figure>'
-}

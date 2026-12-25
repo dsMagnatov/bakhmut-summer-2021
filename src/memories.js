@@ -1,43 +1,33 @@
-// Memories of places. Near a place there is only a small button with its name.
-// The story opens when somebody asks for it, types itself in active time, so
-// it waits while a dialog is open, and folds back to the button.
+// Memories of places. A round button hangs on every memorable building. The
+// story opens on request, types itself in active time, so it waits while a
+// dialog is open, and goes when it is closed or left behind.
 const readingMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const reading={id:-1,candidate:-1,dwell:0,entryDelay:0,state:'idle',count:0,wait:0};
-const readingOpen=()=>reading.state==='playing'||reading.state==='finished';
-function readingState(state){
- reading.state=state;$('#recollection').className=state;
- const title=reading.id<0?'':notes[reading.id].title;
- $('#memory').ariaLabel=state==='offer'?'Прочитати спогад: '+title:state==='playing'?'Показати весь текст':title+'. Відкрити спогад і джерело'
-}
-function resetReading(){
- reading.id=reading.candidate=-1;reading.dwell=reading.entryDelay=0;readingState('idle');
- $('#recollection').hidden=true;$('#readableMemory').textContent=''
-}
+const reading={id:-1,state:'idle',count:0,wait:0,from:null};
+const readingOpen=()=>reading.state!=='idle';
+function readingState(state){reading.state=state;$('#recollection').className=state;$('#recollection').hidden=state==='idle'}
+function resetReading(){reading.id=-1;$('#readableMemory').textContent='';readingState('idle')}
+const closeReading=resetReading;
 function paintReading(){
  const message=notes[reading.id].text;
  // Retain the invisible suffix for stable word wrapping.
  $('#typed').textContent=message.slice(0,reading.count);$('#unwritten').textContent=message.slice(reading.count)
 }
-function offerReading(id){
- reading.id=reading.candidate=id;reading.dwell=reading.count=0;
- $('#memoryTitle').textContent=notes[id].title;$('#readableMemory').textContent='';$('#recollection').hidden=false;readingState('offer')
-}
-function openReading(){
- const id=reading.id,story=notes[id];if(id<0)return;
- reading.count=0;reading.wait=.09;$('#readableMemory').textContent=story.title+'. '+story.text;
+function openReading(id){
+ const story=notes[id];if(!story)return;
+ // On a small screen there is room for one text at a time.
+ if(smallScreen())scenes.quiet();
+ reading.id=id;reading.count=0;reading.wait=.09;reading.from=player.n;
+ $('#memoryTitle').textContent=story.title;$('#readableMemory').textContent=story.title+'. '+story.text;
+ $('#memorySource').href=story.url;$('#memorySource').textContent=story.ref+' ↗';
  const shot=snapshot(story);$('#memoryShot').hidden=!shot;
  if(shot){$('#memoryPhoto').src=shot.src;$('#memoryPhoto').alt=shot.about;$('#memoryAbout').textContent=shot.about;$('#memoryCredit').textContent=shot.by}
- readingState('playing');if(readingMotion.matches)finishReading();else paintReading()
+ readingState('playing');if(readingMotion.matches)finishReading();else paintReading();if(id===0)chime()
 }
 function finishReading(){reading.count=notes[reading.id].text.length;paintReading();readingState('finished')}
-function closeReading(){if(readingOpen())offerReading(reading.id)}
-function updateReading(id,dt){
- reading.entryDelay=max(0,reading.entryDelay-dt);
- // Ignore fleeting entries at a boundary. An open story also stays for a few
- // steps beyond it, so that nobody loses the line.
- if(id!==reading.candidate){reading.candidate=id;reading.dwell=0}
- reading.dwell+=dt;
- if(id!==reading.id&&!reading.entryDelay&&reading.dwell>=(readingOpen()?3.5:id<0?1.1:.27)){if(id<0)resetReading();else offerReading(id)}
+function updateReading(dt){
+ if(!readingOpen())return;
+ // Whoever walks on has read enough.
+ if(len(sub(player.n,reading.from))*R>5){resetReading();return}
  if(reading.state!=='playing')return;
  const story=notes[reading.id].text,before=reading.count;reading.wait-=dt;
  while(reading.wait<=0&&reading.count<story.length){
@@ -49,5 +39,7 @@ function updateReading(id,dt){
 }
 function initReading(){
  $('#recollection').hidden=true;$('#readingControl').onclick=closeReading;
+ // A touch on the page shows the rest of the text at once.
+ $('#memory').onclick=e=>{if(reading.state==='playing'&&!e?.target?.closest?.('a'))finishReading()};
  readingMotion.addEventListener?.('change',()=>{if(reading.state==='playing')finishReading()})
 }
