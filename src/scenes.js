@@ -158,7 +158,7 @@ const scenes=(()=>{
   alone('traveller','Денис',['Потяг за сорок хвилин. Або за годину. Залізниця любить інтригу.','Їду до моря. Телефон показує, що я вдома. Може, він щось знає.','Валіза важча за мене. Половина там «про всяк випадок».']);
   alone('coffee','Аня',['Кава на вулиці вдвічі смачніша. Перевірено тричі за ранок.','Липень, лате з льодом і жодних планів до вечора.','Бачиш хмару? Кіт. А тепер уже пательня.']);
   const f=who('friend').sort((a,b)=>b.partner-a.partner);f[0].name='Ліда';f[1].name='Віра';for(const p of f)p.saying=0;
-  scene({id:'friends',cast:f,scripts:[
+  scene({id:'friends',cast:f,auto:true,scripts:[
    [[1,'Чула, син Петренків на гітару записався?'],[0,'Чула. Весь під’їзд чув. П’ятий місяць одну пісню вчить.'],[1,'Яку?'],[0,'У тому й біда, що ніхто не впізнав.'],[1,'Зате під’їзд дружний став.'],[0,'Авжеж. Усі разом просять, щоб перестав.']],
    [[0,'Пам’ятаєш, які тут тополі були?'],[1,'Пам’ятаю. І пух. Ми ним у червні чхали хором.'],[0,'А я за ним сумую.'],[1,'За пухом?'],[0,'За тим червнем.']]]});
  }
@@ -182,7 +182,7 @@ const scenes=(()=>{
   // Rings on the water around him.
   for(let k=0;k<3;k++){for(let i=0;i<20;i++){const q=(j,r)=>[r*cos(j*TAU/20),0,r*sin(j*TAU/20)];quad(q(i,1),q(i+1,1),q(i+1,.9),q(i,.9),'d9f4ee')}
    own(diver.h,()=>{if(diver.state==='wait'||diver.state==='done')return tiny;const f=(time*.42+k/3)%1,r=.34+f*1.15,m=basis(p.n,p.forward,p.floor+.03+.004*k);return combined(m,frame(mul(X,r),Y,mul(Z,r)))})}
-  diver.scene=scene({id:'diver',cast:[p],r:8,rest:1e9,ready:Infinity,scripts:diverRounds,done:()=>{
+  diver.scene=scene({id:'diver',auto:true,cast:[p],r:8,rest:1e9,ready:Infinity,scripts:diverRounds,done:()=>{
    // Whoever leaves before the point hears the same round next time.
    if(talk.line<3)diver.scene.turn--;
    diver.state='sink';diver.clock=0;try{sessionStorage.setItem('bakhmut-diver',String(diver.scene.turn%3))}catch(e){}
@@ -279,7 +279,7 @@ const scenes=(()=>{
   const b=someone('Баба Тоня',x+.5,z,PI,.88,{...old,top:3,upper:'6f93a8',lower:'6b4f5c',glasses:1},{seat:true,act:sit(1),...w('5f8f74','f3ecd8')});
   const c0=someone('Баба Люда',x+1.55,z+.95,facing(-1,-.75),.87,{...old,top:4,upper:'8f7fae',accent:'d9cbe8',lower:'3f4a58'},{props:bind=>{kerchief('e6c25a','8a4a5a');bind('head');rod([0,-.86,0],[0,0,0],.017,'8a5a38',6);rod([0,0,.05],[0,.012,-.08],.022,'8a5a38',6);bind('cane')},
    act:c=>{const h=1.01;c.part('cane',local(.27,.87,-.24));return {pitch:-.13,look:.04,glance:.25*sin(.5*c.t),grip:{1:[.27,.885,-.24],...chat(c,h,-1,.8)}}}});
-  scene({id:'babusi',cast:[a,b,c0],n:()=>normal(x+.3,z+.4),r:5,rest:10,scripts:[
+  scene({id:'babusi',auto:true,cast:[a,b,c0],n:()=>normal(x+.3,z+.4),r:5,rest:10,scripts:[
    [[0,'Хто це пішов?'],[1,'Не з нашого під’їзду. Наші о цій порі на дачі.'],[0,'Гарно йде. Мабуть, спортом займається.'],[2,'Або від когось тікає.'],[1,'У тебе як хто гарно йде, то одразу тікає.'],[2,'Я вісімдесят років тут сиджу, я бачила всяке.'],[0,'Тобі сімдесят два.'],[2,'То я сиджу наперед.']],
    [[1,'Кажуть, у серпні до сорока дійде.'],[0,'То ще нічого. У сімдесят другому асфальт тік.'],[2,'Тік, бо його тільки поклали.'],[1,'А теперішній не тече. Він і не липне.'],[0,'Зате клумби які зробили!'],[2,'Клумби мої. Хай думають, що то мерія.']],
    [[0,'Онук серед ночі як закричить! Думала, горимо.'],[1,'То наші шведам забили. На останній хвилині!'],[2,'Мій дід так зрадів, що капці на балкон улетіли.'],[0,'А мій сусіда поцілував.'],[1,'То й що? Не кожного літа таке.']]]})
@@ -441,15 +441,51 @@ const scenes=(()=>{
   $('#talkName').textContent=p.name;$('#talkText').textContent=text;$('#talk').hidden=false;talk.shown=true;talk.w=0
  }
  function finishTalk(rest){const s=talk.scene;s.ready=time+rest;s.turn++;talk.scene=null;hush();if(s.done)s.done()}
+ // Everybody else waits for a touch. Three dots over the head of the one who
+ // would speak first show that there is something to hear.
+ const asks=[0,1,2].map(i=>({i,scene:null})),opener=s=>{const all=words(s);return s.cast[all[s.turn%all.length][0][0]]};
+ const awake=s=>s.ready<=time&&!(s.only==='night'&&dusk.level<.6);
+ function begin(s){
+  if(!mode||closet.open||!s)return;
+  if(talk.scene)finishTalk(1.2);
+  // On a small screen there is room for one text at a time.
+  if(innerWidth<761||innerHeight<510)closeReading();
+  const all=words(s);s.asked=!s.auto;talk.scene=s;talk.line=0;talk.words=all[s.turn%all.length];speak()
+ }
  function converse(dt){
-  if(!mode||closet.open){if(talk.scene){talk.scene.ready=0;talk.scene=null}hush();return}
-  let best=null;
-  for(const s of list){s.d=away(s.n());if(s.d<s.r&&s.ready<=time&&!(s.only==='night'&&dusk.level<.6)&&(!best||s===diver.scene||best!==diver.scene&&s.d<best.d))best=s}
+  if(!mode||closet.open){if(talk.scene){talk.scene.ready=0;talk.scene=null}hush();for(const a of asks)a.scene=null;return}
+  let best=null;const near=[];
+  for(const s of list){
+   s.d=away(s.n());if(!awake(s))continue;
+   if(s.auto){if(s.d<s.r&&(!best||s===diver.scene||best!==diver.scene&&s.d<best.d))best=s}
+   else if(s.d<s.r+1.7&&s!==talk.scene)near.push(s)
+  }
   const s=talk.scene;
   // Walking away ends it politely; the next visit brings the next topic.
-  if(s&&s.d>s.r+2.6)finishTalk(3);
-  else if(s){if((talk.clock-=dt)<=0){if(++talk.line<talk.words.length)speak();else finishTalk(s.rest)}}
-  else if(best){const all=words(best);talk.scene=best;talk.line=0;talk.words=all[best.turn%all.length];speak()}
+  if(s&&s.d>s.r+2.6)finishTalk(s.asked?1:3);
+  else if(s){if((talk.clock-=dt)<=0)onward()}
+  else if(best)begin(best);
+  // The dots stay where they are while their neighbour is still in reach.
+  near.sort((a,b)=>a.d-b.d);near.length=min(3,near.length);
+  for(const a of asks)if(!near.includes(a.scene))a.scene=null;
+  for(const s of near)if(!asks.some(a=>a.scene===s)){const a=asks.find(a=>!a.scene);a.scene=s;a.shown=undefined}
+  // The key and the yellow note belong to the nearest one in sight.
+  const lead=near.find(s=>asks.some(a=>a.scene===s&&a.shown!==false));for(const a of asks)a.first=!!lead&&a.scene===lead
+ }
+ function onward(){if(++talk.line<talk.words.length)speak();else finishTalk(talk.scene.asked?1.2:talk.scene.rest)}
+ // The key: on with the conversation, or a word to the nearest neighbour.
+ function address(){
+  if(talk.scene&&talk.shown){onward();return true}
+  const a=asks.find(a=>a.scene&&a.first);if(a)begin(a.scene);return !!a
+ }
+ // A touch on the picture: the note itself goes on, a person starts to speak.
+ function pressed(x,y){
+  const b=talk.box;if(talk.shown&&b&&x>b[0]-6&&x<b[2]+6&&y>b[1]-6&&y<b[3]+10){onward();return true}
+  for(const a of asks)if(a.scene)for(const p of a.scene.cast){
+   if(p.hidden||p.veiled)continue;const head=onScreen(headOf(p)),foot=onScreen(mul(p.n,R+p.floor+(p.lift||0)));
+   if(head[2]>.3&&abs(x-(head[0]+foot[0])/2)<max(20,.24*abs(foot[1]-head[1]))&&y>min(head[1],foot[1])-8&&y<max(head[1],foot[1])+8){begin(a.scene);return true}
+  }
+  return false
  }
  function advance(dt){
   for(const s of list)if(s.step&&(!mode||away(s.n())<34))s.step(dt);
@@ -460,15 +496,50 @@ const scenes=(()=>{
   for(const h of herds){const n=h.at(),e=sub(camera.eye,mul(n,R+.5));h.active=camera.all||camera.walk>.35&&away(n)<h.reach;h.shown=h.active&&dot(e,camera.ez)<3&&len(e)>.7}
  }
  // The paper note follows the head of whoever speaks and stays on the screen.
+ const headOf=p=>p.lift>2?mul(p.n,R+p.floor+p.lift-.32):p.anchor?p.anchor(p):p.joints&&p.joints.head?add(p.joints.head.slice(12,15),p.n,.44*(p.scale||1)):add(mul(p.n,R),p.n,.95);
+ function onScreen(q){
+  const v=sub(q,cam.eye),z=dot(v,cam.ez),[fx,fy,ox,oy]=cam.lens;
+  return z>.3?[(dot(v,cam.ex)*fx/z+ox+1)/2*innerWidth,(1-dot(v,cam.ey)*fy/z-oy)/2*innerHeight,z]:[0,0,z]
+ }
+ // Is there a house between the camera and this head?
+ function covered(q){
+  const o=cam.eye,v=sub(q,o);
+  return blockers.some(b=>{
+   if(b.h<1.7||dot(b.n,unit(q))<.94)return false;let enter=0,leave=.94;
+   for(let i=0;i<3;i++){
+    const ax=i===0?b.right:i===1?b.back:b.n,r=i===0?b.w:i===1?b.d:b.h/2,a=dot(o,ax)-(i===2?R+b.h/2:0),d=dot(v,ax);
+    if(abs(d)<1e-6){if(abs(a)>r)return false}else{const lo=(-r-a)/d,hi=(r-a)/d;enter=max(enter,min(lo,hi));leave=min(leave,max(lo,hi))}
+    if(leave<=enter)return false
+   }
+   return true
+  })
+ }
+ function paintAsks(){
+  const small=innerWidth<761||innerHeight<510;
+  for(const a of asks){
+   const el=$('#ask'+a.i),p=a.scene&&opener(a.scene);let show=!!p&&!p.hidden&&!p.veiled&&(p.shown||!p.joints);
+   if(show){
+    const top=headOf(p),q=onScreen(top),high=p.lift>2;
+    if(!(time-a.at<.22&&a.of===p)){a.of=p;a.at=time;a.out=covered(top)}
+    show=q[2]>.3&&!a.out&&q[0]>14&&q[0]<innerWidth-14&&q[1]<innerHeight*(small?.68:.8);
+    if(show){
+     const x=clamp(q[0],34,innerWidth-34),y=clamp(high?q[1]+54:q[1],small?118:104,innerHeight*(small?.62:.74));
+     el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
+     if(a.named!==p){a.named=p;el.ariaLabel='Поговорити: '+p.name}
+     el.classList.toggle('first',!!a.first);el.classList.toggle('under',!!high)
+    }
+   }
+   a.shown=show;if(el.hidden===show)el.hidden=!show
+  }
+ }
  function paint(){
-  if(!talk.shown)return;
-  const p=talk.who,box=$('#talk'),W0=innerWidth,H0=innerHeight,small=W0<761||H0<510;
-  const high=p.lift>2,top=high?mul(p.n,R+p.floor+p.lift-.32):p.anchor?p.anchor(p):p.joints&&p.joints.head?add(p.joints.head.slice(12,15),p.n,.44*(p.scale||1)):add(mul(p.n,R),p.n,.95);
-  const v=sub(top,cam.eye),z=dot(v,cam.ez),[fx,fy,ox,oy]=cam.lens;
+  paintAsks();if(!talk.shown)return;
+  const p=talk.who,box=$('#talk'),W0=innerWidth,H0=innerHeight,small=W0<761||H0<510,high=p.lift>2,top=headOf(p);
+  const v=sub(top,cam.eye),z=dot(v,cam.ez),[fx,fy,ox,oy]=cam.lens,open=readingOpen();
   let x=dot(v,cam.ex)>0?W0:0,y=H0*.4;
   if(z>.3){x=(dot(v,cam.ex)*fx/z+ox+1)/2*W0;y=(1-dot(v,cam.ey)*fy/z-oy)/2*H0}
-  if(!talk.w||talk.card!==!$('#recollection').hidden){
-   talk.w=box.offsetWidth||240;talk.h=box.offsetHeight||80;talk.card=!$('#recollection').hidden;
+  if(!talk.w||talk.card!==open){
+   talk.w=box.offsetWidth||240;talk.h=box.offsetHeight||80;talk.card=open;
    // On a wide screen the memory card keeps the right side for itself.
    const card=talk.card&&!small&&$('#recollection').getBoundingClientRect?.();talk.edge=card&&card.left>W0*.4?card.left-10:W0
   }
@@ -478,6 +549,7 @@ const scenes=(()=>{
   if(high&&z>.3)y+=talk.h+14;
   const over=!high&&abs(cx-hx)<talk.w/2+wide&&y>hy-14,cy=clamp(over?hy-14:y,talk.h+(small?66:92),H0*(small?.62:.74));
   box.classList.toggle('aside',over&&abs(x-hx)<wide);box.classList.toggle('under',!!high);
+  talk.box=[cx-talk.w/2,cy-talk.h-11,cx+talk.w/2,cy];
   box.style.transform='translate3d('+(cx-talk.w/2).toFixed(1)+'px,'+(cy-talk.h).toFixed(1)+'px,0)';
   box.style.setProperty('--tail',clamp(x-cx,-talk.w/2+22,talk.w/2-22).toFixed(1)+'px')
  }
@@ -485,5 +557,5 @@ const scenes=(()=>{
   oldFriends();makePigeons();makeBikes();makeChalk();makeBabusi();makeAnglers();makeMiner();makeTravellers();makeKittens();makeGoose();makeDomino();makeGarage();makeWedding();makeDiver()
  }
  const kit={bell,chat,seated,move,swivel,settle,scene,herd,own,tiny,on,calm,roll,facing,someone,away};
- return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit}
+ return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit,asks,begin,address,pressed}
 })();

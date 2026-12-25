@@ -146,38 +146,41 @@ for(let i=0;i<3;i++)update(.066,.5);
 assert.equal(reading.id,-1);
 update(.066,.5);
 assert.equal(reading.id,1);
-assert.ok(reading.count>0);
+// A place only offers its story. Nothing types itself until somebody asks.
+assert.equal(reading.state,'offer');assert.equal(reading.count,0);
 go(false);go(true);blend=1;
 function tick(n=1){for(let i=0;i<n;i++){time+=1/60;update(1/60);camera(1/60);assert.ok(Math.abs(len(player.n)-1)<1e-6);assert.ok(Math.abs(dot(player.n,player.forward))<1e-5);assert.ok(cam.eye.every(Number.isFinite))}}
 tick(130);assert.equal(memory,1);
 assert.ok(!dialog.open&&!$('#recollection').hidden);
 assert.equal(reading.id,1);
-const initialLetters=$('#typed').textContent;
-assert.ok(initialLetters.length>0&&initialLetters.length<notes[1].text.length);
-tick(14);assert.ok($('#typed').textContent.length>initialLetters.length);
-$('#readingControl').onclick();assert.equal(reading.state,'paused');
-const oldCount=reading.count;
-tick(22);assert.equal(reading.count,oldCount);
-$('#readingControl').onclick();tick(10);assert.ok(reading.count>oldCount);
+tick(200);assert.equal(reading.state,'offer');assert.equal($('#recollection').className,'offer');
+$('#memory').onclick();assert.equal(reading.state,'playing');tick(30);
+const initialLetters=$('#typed').textContent;assert.ok(initialLetters.length>0&&initialLetters.length<notes[1].text.length&&notes[1].text.startsWith(initialLetters));
+tick(14);assert.ok($('#typed').textContent.length>initialLetters.length&&$('#typed').textContent+$('#unwritten').textContent===notes[1].text);
+$('#memory').onclick();assert.equal(reading.state,'finished');assert.equal($('#typed').textContent,notes[1].text);
+$('#memory').onclick();assert.ok(dialog.open&&$('#story').innerHTML.includes(notes[1].url));dialog.close();
+$('#readingControl').onclick();assert.equal(reading.state,'offer');
+hooks.keydown({code:'KeyR',preventDefault(){}});assert.equal(reading.state,'playing');hooks.keydown({code:'KeyR',preventDefault(){}});assert.equal(reading.state,'offer');
 const old=player.n;held.add('KeyW');tick(110);held.clear();
 assert.ok(len(sub(old,player.n))*R>3);
 assert.ok(len(sub(player.n,notes[1].p))*R>2.35);
 assert.equal(memory,0);
 assert.equal(reading.id,0);
-assert.ok(notes[0].text.startsWith($('#typed').textContent));
-const firstPass=reading.count;
+assert.equal(reading.state,'offer');$('#memory').onclick();for(let i=0;i<20;i++)updateReading(0,.04);
+const firstPass=reading.count;assert.ok(firstPass>4);
 for(let i=0;i<8;i++)updateReading(1,1/60);
 updateReading(0,.04);
 assert.equal(reading.id,0);assert.ok(reading.count>=firstPass);
 for(let i=0;i<250;i++)updateReading(0,.1);
 assert.equal(reading.state,'finished');
 assert.equal($('#typed').textContent,notes[0].text);
-$('#readingControl').onclick();assert.equal(reading.count,0);
-for(let i=0;i<7;i++)updateReading(-1,.1);
-assert.equal(reading.id,0);
-for(let i=0;i<6;i++)updateReading(-1,.1);
+// An open story waits a few steps beyond its place, a button does not.
+for(let i=0;i<33;i++)updateReading(-1,.1);
+assert.equal(reading.id,0);$('#readingControl').onclick();
+for(let i=0;i<7;i++)updateReading(1,.01);assert.equal(reading.id,0);for(let i=0;i<30;i++)updateReading(1,.01);assert.equal(reading.id,1);
+for(let i=0;i<12;i++)updateReading(-1,.1);
 assert.equal(reading.id,-1);assert.ok($('#recollection').hidden);
-console.log('PASS: hands-free typing, stable boundaries, pause, resume, replay and exit');
+console.log('PASS: a story on request, stable boundaries, the whole text at once, folding and exit');
 hop();tick(16);assert.ok(player.jump>.6);tick(60);assert.equal(player.jump,0);
 moveHome();tick();assert.deepEqual(player.n,spawn);
 hooks.pointerdown({button:0,pointerType:'touch',pointerId:1,clientX:95,clientY:595});
@@ -499,12 +502,13 @@ for(let i=0;i<stops.length;i++){
   assert.equal(dialog.open,false);
   if(memory>=0){
     assert.equal($('#memoryTitle').textContent,notes[memory].title);
+    assert.equal(reading.state,'offer');$('#memory').onclick();tick(12);
     assert.equal($('#memoryPhoto').src,snapshot(notes[memory]).src);assert.equal($('#memoryAbout').textContent,snapshot(notes[memory]).about);
     assert.ok($('#typed').textContent.length>0);
     assert.equal($('#typed').textContent+$('#unwritten').textContent,notes[memory].text);
   }
   if(memory>=0){
-  $('#memory').onclick();assert.ok($('#story').innerHTML.includes('class="snapshot"')&&$('dialog h2').textContent===notes[memory].title);assert.ok(dialog.open);assert.ok($('#story').innerHTML.includes(notes[memory].url));
+  $('#memory').onclick();$('#memory').onclick();assert.ok($('#story').innerHTML.includes('class="snapshot"')&&$('dialog h2').textContent===notes[memory].title);assert.ok(dialog.open);assert.ok($('#story').innerHTML.includes(notes[memory].url));
   dialog.close();}
   const prev=player.n;held.add('KeyW');tick(19);held.clear();
   assert.ok(len(sub(player.n,prev))*R>1,'First step at '+name);
@@ -626,28 +630,12 @@ console.log('PASS: thumb ownership, camera behind the hero, one menu, edge limit
  console.log('PASS: a lost release, a blur in mid-swipe, a globe that turns by itself')
 }
 innerWidth=393;innerHeight=852;
-$('#memoryWindow').clientWidth=262;$('#memoryLine').offsetWidth=1577;
-startReading(14);
-for(let i=0;i<42;i++)updateReading(14,.1);
-assert.ok(reading.offset>0&&reading.offset<reading.travel);
-assert.ok($('#memoryLine').style.transform.startsWith('translate3d'));
-const atPause=reading.offset;
-$('#readingControl').onclick();
-updateReading(14,.16);assert.equal(reading.offset,atPause);
-$('#memoryWindow').clientWidth=434;innerWidth=852;innerHeight=393;
-measureReading();assert.ok(reading.offset>0&&reading.offset<atPause);
-$('#readingControl').onclick();
-for(let i=0;i<390;i++)updateReading(14,.1);
-assert.equal(reading.state,'finished');
-assert.equal(reading.offset,reading.travel);
-assert.equal($('#typed').textContent,notes[14].text);
-readingMotion.matches=true;startReading(15);
-assert.equal(reading.state,'still');assert.equal(reading.offset,0);
-assert.equal($('#typed').textContent,notes[15].text);
+go(true);offerReading(14);readingMotion.matches=true;openReading();
+assert.equal(reading.state,'finished');assert.equal($('#typed').textContent,notes[14].text);
 readingMotion.matches=false;
 go(false);tick();assert.equal(blend,0);
 assert.ok($('#recollection').hidden);assert.equal(reading.id,-1);
-console.log('PASS: mobile ticker, rotation, reduced motion and reset');assert.equal(mode,false);
+console.log('PASS: reduced motion and reset');assert.equal(mode,false);
 // Every garment, hairstyle and bag can be cut, is whole and has sound bones.
 {
  let cuts=0;
@@ -967,11 +955,35 @@ go(true);blend=1;
  assert.deepEqual(heard,ladies.scripts[0].map(l=>l[1]));assert.ok($('#talk').hidden);
  ladies.ready=0;scenes.advance(.05);assert.equal($('#talkText').textContent,ladies.scripts[1][0][1]);$('#talk').style.setProperty=()=>{};camera(0);scenes.paint();assert.ok($('#talk').style.transform.includes('translate3d('));
  player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+13);scenes.advance(.05);assert.ok($('#talk').hidden&&!scenes.talk.scene,'Talking to an empty street');
+ // Everybody else keeps silent until asked. Only three companies begin by themselves.
+ assert.deepEqual(scenes.list.filter(s=>s.auto).map(s=>s.id).sort(),['babusi','diver','friends']);
+ {
+  innerWidth=393;innerHeight=852;scenes.diver.state='done';scenes.diver.clock=-1e9;const stop=player.n;let asked=0;
+  for(const s of scenes.list){
+   if(s.auto||s.only==='night'||s.cast[0].hidden)continue;
+   for(const o of scenes.list)o.ready=o===s?0:time+1e6;s.turn=0;scenes.talk.scene=null;scenes.hush();
+   const spot=s.n();player.n=unit(add(spot,X,(s.r-.4)/R));
+   for(let i=0;i<40;i++){time+=.05;scenes.advance(.05);player.n=unit(add(s.n(),X,(s.r-.4)/R))}
+   assert.ok(!scenes.talk.scene&&$('#talk').hidden,'Speaks unasked '+s.id);
+   const a=scenes.asks.find(a=>a.scene===s);assert.ok(a&&a.first,'No dots over '+s.id);
+   $('#ask'+a.i).onclick();assert.equal(scenes.talk.scene,s);assert.equal($('#talkText').textContent,s.scripts[0][0][1]);
+   scenes.advance(.05);assert.ok(!scenes.asks.some(a=>a.scene===s),'Dots over a speaking head');
+   // The key turns the page. After the last line the dots come back.
+   for(let i=0;i<s.scripts[0].length;i++)scenes.address();assert.ok(!scenes.talk.scene);assert.equal(s.turn,1);
+   time+=1.3;player.n=unit(add(s.n(),X,(s.r-.4)/R));scenes.advance(.05);assert.ok(scenes.asks.some(a=>a.scene===s),'No second word from '+s.id);asked++
+  }
+  assert.ok(asked>40);
+  // A touch on the person is as good as one on the dots.
+  const man=scene('reader');for(const o of scenes.list)o.ready=o===man?0:time+1e6;const p=man.cast[0];player.n=unit(add(p.n,p.forward,3/R));player.forward=player.dir=onPlane(sub(p.n,player.n),player.n);blend=1;for(let i=0;i<9;i++)camera(.2);
+  residents.prepare(cam);scenes.advance(.05);scenes.paint();const [lx,ly,lw,lh]=cam.lens,at=q=>{const v=sub(q,cam.eye),z=dot(v,cam.ez);return [(dot(v,cam.ex)*lx/z+lw+1)/2*innerWidth,(1-dot(v,cam.ey)*ly/z-lh)/2*innerHeight]};
+  assert.ok(!scenes.pressed(5,840));assert.ok(scenes.pressed(...at(p.joints.chest.slice(12,15))));assert.equal(scenes.talk.scene,man);
+  scenes.talk.scene=null;scenes.hush();for(const s of scenes.list)s.ready=time+1e6;player.n=stop
+ }
  // Night: the same place has other words, the watchman comes on duty.
  player.n=normal(sceneSpots.babusi[0],sceneSpots.babusi[1]+3.4);dusk.level=1;ladies.ready=0;ladies.turn=0;scenes.advance(.05);assert.equal($('#talkText').textContent,ladies.night[0][0][1]);
  scenes.talk.scene=null;scenes.hush();ladies.ready=time+1e6;const guard=scene('watch');guard.ready=0;player.n=unit(add(guard.n(),X,2/R));
  dusk.level=0;scenes.advance(.05);assert.ok(!scenes.talk.scene,'The watchman speaks by day');advanceNight(.01);assert.ok(nightlife.watch.hidden);
- dusk.level=1;scenes.advance(.05);assert.equal(scenes.talk.scene,guard);scenes.talk.scene=null;scenes.hush();guard.ready=time+1e6;dusk.level=0;
+ dusk.level=1;scenes.advance(.05);assert.ok(!scenes.talk.scene&&scenes.address());assert.equal(scenes.talk.scene,guard);scenes.talk.scene=null;scenes.hush();guard.ready=time+1e6;dusk.level=0;
  // A whole day on foot: the sun moves without leaps, every hour has its words.
  {
   const seen=[],order=[];let before=null,sunk=0,risen=0;atClock(60);ladies.ready=time+1e6;

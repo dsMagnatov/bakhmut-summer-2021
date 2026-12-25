@@ -46,24 +46,21 @@
   <button data-act="sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9ZM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>Звук<em id="menuSound">вимкнено</em></button>
   <button data-act="help"><svg viewBox="0 0 24 24"><path d="M8 8c0-5 8-5 8 0 0 3-4 3-4 6m0 4.4v.3" stroke-width="2.35"/></svg>Як гуляти</button>
  </div>
- <div id="guide"><span class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> Рух <em></em> Shift · Крок <em></em> Миша · Огляд <em></em> Пробіл · Стрибок</span><span class="touch">Веди джойстик, щоб іти.<br>Проведи по екрану, щоб озирнутися.</span></div>
+ <div id="guide"><span class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> Рух <em></em> Shift · Крок <em></em> Миша · Огляд <em></em> F · Розмова</span><span class="touch">Веди джойстик, щоб іти.<br>Торкнись трьох крапок, щоб поговорити.</span></div>
  <div id="pad"><i></i></div>
  <button id="jump" class="touch" aria-label="Стрибок"><svg viewBox="0 0 24 24"><path d="M4 20h16m-8-5V4m-6 6 6-6 6 6"/></svg></button>
+ <button id="ask0" class="ask" hidden><i></i><i></i><i></i><kbd>F</kbd></button><button id="ask1" class="ask" hidden><i></i><i></i><i></i><kbd>F</kbd></button><button id="ask2" class="ask" hidden><i></i><i></i><i></i><kbd>F</kbd></button>
  <div id="talk" hidden role="log" aria-live="polite"><b id="talkName"></b><span id="talkText"></span></div>
  <aside id="recollection" hidden aria-label="Спогад про місце">
-  <button id="memory" aria-haspopup="dialog" aria-label="Відкрити весь спогад і джерело">
+  <button id="memory" aria-haspopup="dialog" aria-label="Прочитати спогад">
    <svg class="book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-4-3-10-1v13q6-2 10 1 4-3 10-1V5q-6-2-10 1v13"/></svg>
    <span class="story-kicker" aria-hidden="true">Спогад</span>
-   <strong id="memoryTitle"></strong>
+   <strong id="memoryTitle"></strong><kbd>R</kbd>
    <span id="memoryWindow" aria-hidden="true"><span id="memoryLine"><span id="typed"></span><span id="unwritten"></span></span></span>
    <span id="memoryShot" hidden><img id="memoryPhoto" alt="" width="640" height="400"><span id="memoryAbout"></span><span id="memoryCredit"></span></span>
    <svg class="open-page" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg>
   </button>
-  <button id="readingControl" aria-label="Призупинити спогад">
-   <svg class="stop-reading" viewBox="0 0 24 24"><path d="M8 6v12m8-12v12"/></svg>
-   <svg class="continue-reading" viewBox="0 0 24 24"><path d="m7 5 11 7-11 7z"/></svg>
-   <svg class="replay-reading" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg>
-  </button>
+  <button id="readingControl" aria-label="Згорнути спогад" title="Згорнути спогад"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
  </aside>
  <span id="readableMemory" class="a11y-story" role="status" aria-atomic="true"></span>
 </div>

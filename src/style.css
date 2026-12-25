@@ -165,8 +165,8 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
  .plan button.pin{width:23px;font-size:12px}
 }
 
-/* The full history stays in the existing dialog. This paper note sits on
-   the edge of the game and needs no focus, click or pointer capture. */
+/* Near a place there is a small button with its name. It unfolds to a paper
+   note on the edge of the game. The full page stays in the dialog. */
 .a11y-story{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #recollection{
  position:absolute;right:var(--space);bottom:max(24px,env(safe-area-inset-bottom));width:clamp(283px,29vw,367px);
@@ -186,6 +186,13 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
 #memoryWindow{grid-area:3/1/4/-1;display:block;min-width:0;overflow:hidden;max-height:min(43vh,17em);
  font:550 15px/1.52 M,Arial,sans-serif;letter-spacing:-.01em;text-align:left;overflow-wrap:break-word}
 #memoryLine{display:block}
+#memory kbd{display:none}
+#recollection.offer{width:auto;max-width:min(330px,40vw)}
+.offer #memory{grid-template-columns:30px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;padding:11px 16px 12px 14px}
+.offer #memory:hover{background:#ffdb75}.offer #memory .book{grid-row:1/3;width:29px;height:27px}
+.offer #memoryTitle{grid-area:2/2;margin:4px 0 0;font-size:16px;letter-spacing:-.03em}
+.offer :is(#memoryWindow,#memoryShot),.offer #memory .open-page,.offer #readingControl{display:none}
+.offer #memory kbd{display:grid;grid-area:1/3/3/4}
 #unwritten{visibility:hidden}
 #typed:after{content:"";position:absolute;display:inline-block;width:2px;height:1em;margin:.25em 0 0 .065em;background:#b94a2f;animation:blink .85s steps(1,end) infinite}
 @keyframes blink{50%{opacity:.18}}
@@ -209,6 +216,17 @@ body.night h1{color:#fff3cf;text-shadow:.018em .027em 0 #0b1733}body.night .scri
 #talk.under:after{top:-8px;border-bottom-color:var(--paper)}
 #talkName{display:block;font:850 10.5px/1.3 M,Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#a13e2b}
 #talkText{display:block;margin-top:2px;font:650 14.5px/1.4 M,Arial,sans-serif;letter-spacing:-.012em}
+/* Three dots over a head: here somebody has something to say. */
+.ask{position:absolute;left:0;top:0;gap:5px;width:54px;height:35px;margin:-46px 0 0 -27px;background:var(--paper);border:1.6px solid var(--ink);border-radius:14px 17px 13px 18px;box-shadow:1px 3px 0 var(--ink);will-change:transform;touch-action:manipulation}
+.ask:before{content:"";position:absolute;inset:-9px -10px -14px}
+.ask:after{content:"";position:absolute;left:50%;bottom:-6.3px;width:9px;height:9px;margin-left:-5px;background:inherit;border:solid var(--ink);border-width:0 1.6px 1.6px 0;rotate:45deg}
+.ask.under{margin-top:11px}.ask.under:after{bottom:auto;top:-6.3px;rotate:225deg}
+.ask i{width:6px;height:6px;border-radius:50%;background:var(--ink);animation:wait 1.5s ease-in-out infinite}.ask i:nth-child(2){animation-delay:.18s}.ask i:nth-child(3){animation-delay:.36s}
+.ask.first,.ask:hover,.ask:focus-visible{background:var(--sun)}
+.ask kbd{display:none;position:absolute;left:calc(100% + 5px);background:var(--paper)}
+@media(hover:hover) and (pointer:fine){.ask.first kbd{display:block}}
+@keyframes wait{0%,60%,100%{transform:none;opacity:.55}30%{transform:translateY(-3px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.ask i{animation:none}}
 /* A real photograph under the story, like a print glued to the page. */
 #memoryShot{grid-area:4/1/5/-1;display:block;margin-top:14px;min-width:0}
 #memoryShot[hidden]{display:none}
@@ -223,40 +241,27 @@ body.night h1{color:#fff3cf;text-shadow:.018em .027em 0 #0b1733}body.night .scri
 #readingControl{position:absolute;right:5px;top:5px;display:grid;place-items:center;width:43px;height:43px;border-radius:50%}
 #readingControl:before{content:"";position:absolute;inset:6px;border-radius:50%;background:#24383d0b}
 #readingControl:hover:before{background:#ffcb4c}
-#readingControl svg{position:relative;display:none;width:19px;height:19px;stroke-width:2.6}
-#recollection.playing .stop-reading,#recollection.paused .continue-reading,#recollection.finished .replay-reading{display:block}
-#recollection:not(.playing) #typed:after{display:none}
+#readingControl svg{position:relative;width:17px;height:17px;stroke-width:2.6}
+#recollection:not(.playing) #typed:after{display:none}.playing #memory .open-page{display:none!important}
 @media(min-width:761px) and (max-width:1300px){
- #ingame:has(#recollection:not([hidden])) #guide{opacity:0!important}
+ #ingame:has(#recollection:is(.playing,.finished)) #guide{opacity:0!important}
 }
 @media(max-height:680px) and (min-width:761px){#memoryPhoto{max-height:25vh}#memoryShot{margin-top:10px}}
 @media(max-height:600px) and (min-width:761px){#memory{padding:13px 17px}#memoryWindow{font-size:14px;line-height:1.4}#memoryTitle{margin:7px 0;font-size:19px}}
-/* On a phone the story runs along the top edge, beside the menu button. */
+/* On a phone both the button and the note keep to the line under the slip. */
 @media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){
- #recollection{left:var(--L);right:calc(var(--R) + 111px);top:var(--top);bottom:auto;width:auto;max-width:620px;
-  border-radius:10px 15px 9px 12px;box-shadow:1px 2px 0 var(--ink)}
- #memory{display:flex;justify-content:flex-start;gap:9px;min-width:0;min-height:42px;padding:0 44px 0 11px}
- #memory .book{flex:none;width:21px;height:21px;stroke-width:1.8}
- #memoryTitle,#memory .open-page,.story-kicker,#memory .book,#memoryAbout,#memoryCredit{display:none}
- #memoryShot{order:-1;flex:none;width:43px;margin:0 0 0 -5px}
- #memoryPhoto{width:43px;height:31px;aspect-ratio:auto;border-width:1.3px;border-radius:4px 8px 5px 7px}
- #memoryWindow{flex:1;white-space:nowrap;max-height:none;font-size:14px;line-height:24px;font-weight:670;
-   mask-image:linear-gradient(to right,transparent,#000 5px,#000 calc(100% - 9px),transparent)}
- #memoryLine{width:max-content;padding:0 6px;will-change:transform}
- #memoryWindow #typed:after{margin-top:.32em}
- #readingControl{right:0;top:0;height:100%;min-width:42px}
- #readingControl:before{inset:6px}
- #recollection.finished #memoryTitle{display:block;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;letter-spacing:-.02em}
- #recollection.finished #memoryWindow{display:none}
+ #recollection{z-index:2;left:var(--L);right:var(--R);top:calc(var(--top) + 56px);bottom:auto;width:auto;max-width:430px;border-radius:9px 17px 10px 14px;box-shadow:1px 3px 0 var(--ink);transition:top .2s}
+ #ingame:has(#toast:not([hidden])) #recollection{top:calc(var(--top) + 78px)}
+ #recollection.offer{right:auto;max-width:min(270px,66vw)}
+ .offer #memory{grid-template-columns:26px minmax(0,1fr);column-gap:9px;padding:8px 14px 9px 11px;min-height:46px}
+ .offer #memory .book{width:25px;height:23px}.offer #memoryTitle{margin-top:3px;font-size:14.5px}.offer .story-kicker{font-size:9.5px}.offer #memory kbd{display:none}
+ #memory{padding:14px 16px 15px}#memoryTitle{margin:8px 0 6px;font-size:19px}#memoryWindow{max-height:34vh;font-size:15px;line-height:1.46}
+ #memoryShot{margin-top:11px}#memoryPhoto{max-height:21vh}
 }
+@media(max-height:509px) and (min-aspect-ratio:1/1){#recollection:not(.offer){top:var(--top);left:auto;right:calc(var(--R) + 114px);width:min(400px,44vw);max-height:calc(100dvh - var(--top) - 10px);overflow:auto}#memoryPhoto{max-height:28vh}}
 @media(prefers-reduced-motion:reduce){
  #recollection,#typed:after{animation:none}
- #memoryLine{will-change:auto}
- #recollection #readingControl,#typed:after{display:none}
- #recollection #memory .open-page{display:block;right:14px;top:12px}
- #recollection #memory .story-kicker{grid-column:2}
- #recollection #memoryWindow{mask-image:none;text-overflow:ellipsis}
- #recollection #memoryLine{width:auto;white-space:inherit;text-overflow:ellipsis;overflow:hidden;transform:none!important}
+ #typed:after{display:none}
 }
 
 /* The postal bag: a small order slip with a compass needle, stamps and toasts. */
@@ -315,12 +320,10 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
  #sheet button+button{border-top:1px dashed #24383d38;border-radius:0}
  #sheet button:active,#sheet button:focus-visible{background:#ffdb75}
  #sheet em{margin-left:auto;font:650 12.5px M,Arial;color:#5b7068;letter-spacing:0}
- #recollection{min-height:46px}#memory{min-height:43px}
- /* The slip folds to a compass. It moves down a line while a story runs. */
+ /* The slip folds to a compass. */
  #mail{top:var(--top);left:var(--L);min-height:46px;padding:7px 13px 7px 9px;gap:8px;max-width:calc(100vw - var(--L) - var(--R) - 60px);rotate:0deg;transition:top .25s,opacity .2s}
  #mail b{font-size:13.5px}#mailArrow{width:23px;height:23px}#mail em{font-size:13px;color:var(--ink)}
  #mail:not(.fresh):not(.done)>span{display:none}
- #ingame:has(#recollection:not([hidden])) #mail,#ingame:has(#recollection:not([hidden])) #toast{top:calc(var(--top) + 56px)}
  #ingame:has(#toast:not([hidden])) #mail{opacity:0;pointer-events:none}
  #toast{top:var(--top);left:var(--L);translate:none;min-width:0;max-width:calc(100vw - var(--L) - var(--R) - 60px);padding:9px 16px 10px 10px;gap:12px}
  #toast .mini,#toast .seal{width:44px;height:46px}#toast .stampArt{width:35px;height:35px}#toast b{font-size:15.5px}#toast em{font-size:12.5px}
@@ -362,4 +365,4 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
 @media(max-height:509px) and (min-aspect-ratio:1/1){#closet{top:8px;bottom:8px;right:8px;width:min(400px,46vw);padding:10px 12px 4px}#closet header{margin-bottom:6px}#closet h2{font-size:18px}#closetTabs button{padding:6px 2px}#dressFirst{margin:8px auto 0;padding:6px 13px}}
 @keyframes rise{from{transform:translateY(40%);opacity:.2}}
 
-@media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){.explore nav #dress{display:none}#toast,#mail{max-width:calc(100vw - var(--L) - var(--R) - 114px)}#ingame:has(#recollection:not([hidden])) :is(#toast,#mail){max-width:calc(100vw - var(--L) - var(--R))}}
+@media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){.explore nav #dress{display:none}#toast,#mail{max-width:calc(100vw - var(--L) - var(--R) - 114px)}}
