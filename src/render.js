@@ -299,7 +299,7 @@ const levels=[
  {density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5}
 ];
 let tier=phone?1:0,quality=levels[tier];
-const walkerRes=phone?384:512,walkerFbo=gl?.createFramebuffer();
+const walkerRes=phone?512:768,walkerFbo=gl?.createFramebuffer();
 // Static walls are drawn into one depth map over several frames. When the map
 // is complete it is copied, people and cars are added, and the copy is used.
 const shade={fbo:gl?.createFramebuffer(),liveFbo:gl?.createFramebuffer(),tex:null,live:null,size:0,job:null,now:null,pulse:-1};

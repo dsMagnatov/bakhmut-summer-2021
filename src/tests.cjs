@@ -665,9 +665,21 @@ console.log('PASS: mobile ticker, rotation, reduced motion and reset');assert.eq
  // stands well ahead of the neck, and an ear behind the middle of the head.
  {
   const f=tailored({...plainHero,style:9},1.45),h=f.joints.head,front=(a,b)=>{let z=0;for(let v=0;v<f.m.length;v++)if(f.m[v]===0){const y=f.p[v*3+1]-h[13];if(y>=a&&y<b&&abs(f.p[v*3]-h[12])<.02)z=min(z,f.p[v*3+2]-h[14])}return -z};
-  const brow=front(.16,.2),nose=front(.085,.1),lips=front(.036,.058),chin=front(.004,.026),neck=front(-.05,-.028);
-  assert.ok(nose-brow>.012&&nose-lips>.014,'Nose '+[nose,brow,lips]);assert.ok(abs(brow-lips)<.012&&lips-chin<.014,'Face line');
-  assert.ok(chin-neck>.07,'Chin over the neck '+(chin-neck))
+  const brow=front(.14,.18),nose=front(.086,.098),lips=front(.056,.064),chin=front(.002,.01),neck=front(-.05,-.028);
+  assert.ok(nose-lips>.003&&nose-lips<.014,'Nose before the lip '+(nose-lips));assert.ok(nose-brow>.015&&nose-brow<.032,'Nose '+(nose-brow));
+  assert.ok(lips-chin>.009&&lips-chin<.022,'Lips before the chin '+(lips-chin));assert.ok(chin-neck>.075,'Chin over the neck '+(chin-neck));
+  // No gap anywhere in the middle of the face: a needle pushed in from the
+  // front goes through the skin once and stays inside the head.
+  for(const face of [f,tailored({...plainHero,style:9},2.5)])for(let y=.004;y<.2;y+=.0031)for(const x of [.0007,.0041,-.0083]){
+   const hits=[],X=h[12]+x,Y=h[13]+y;
+   for(let t=0;t<face.i.length;t+=3){
+    const v=face.m[face.i[t]];if(v!==0&&v!==10)continue;
+    const [a,b,c]=[0,1,2].map(k=>{const o=face.i[t+k]*3;return [face.p[o],face.p[o+1],face.p[o+2]]}),d=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(abs(d)<1e-12)continue;
+    const u=((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y-a[1]))/d,w=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/d;if(u<0||w<0||u+w>1)continue;
+    const z=a[2]+(b[2]-a[2])*u+(c[2]-a[2])*w;if(z-h[14]<-.03&&!gone(face.look,h,v,X,Y,z))hits.push(z)
+   }
+   hits.sort((a,b)=>a-b);assert.ok(hits.length>0&&hits.at(-1)-hits[0]<.007,'Gap in the face at '+[x,y]+' '+hits.map(z=>(z-h[14]).toFixed(3)))
+  }
  }
  $('#closetBody').onclick({target:{closest:()=>({dataset:{key:'top',value:'5'},parentNode:{scrollLeft:0}})}});assert.equal(walker.spec.top,5);
  const was=player.n;held.add('KeyW');tick(20);held.clear();

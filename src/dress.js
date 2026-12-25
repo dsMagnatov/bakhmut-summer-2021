@@ -42,11 +42,16 @@ float outside(float m,float x,float y,float z,float qx,float qy,float qz,float k
   return legs==1.?.115-y:.14-y;
  }
  if(m==8.)return hat==1.?.17-qy:hat==3.?.158+.02*qz-qy:-1.;
+ if(m==0.||m==10.){
+  // The fine middle of the face takes the place of the coarse one.
+  float inner=max(abs(qx)-.044,max(qz+.071,qy-.15));
+  return m==0.?(qy>-.03?-.004-inner:-1.):inner;
+ }
  if(m==11.){
   // The upper edge of a beard climbs from the lip to the sideburn.
   float w=abs(qx);
   float lip=1.-sqrt(qx*qx/.00066+(qy-.0455)*(qy-.0455)/.000085);
-  return max(max(qy-(w<.044?.0735:.052+.62*(w-.026)),lip*.009),qz>.01?qy-.02-1.6*(qz-.01)>0.&&qz<.024?-1.:qz-.024:-1.);
+  return max(max(qy-(w<.046?.0795:.052+.62*(w-.026)),lip*.009),qz>.01?qy-.02-1.6*(qz-.01)>0.&&qz<.024?-1.:qz-.024:-1.);
  }
  if(m==1.){
   if(hair<0.)return -1.;
@@ -142,7 +147,7 @@ void main(){
  float f=dot(world-player,ray)/dot(ray,ray),axis=length(world-player-ray*f);
  if(walk>.7&&length(world-player)>1.1&&f>.19&&(axis<1.04*max(.01,1.-f)+.17||d<1.14))discard;
 #endif
- int m=int(mat+.5);
+ int m=int(mat+.5);if(m==10)m=0;
  vec3 col=dye[m],id=vec3(m&1,(m>>1)&1,(m>>2)&1);
  float ink=1.,x=rest.x,y=rest.y,z=rest.z,ax=abs(x);
  float fx=abs(q.x);
@@ -153,7 +158,7 @@ void main(){
    ink=0.;
    vec3 rose=mix(dye[0],vec3(.86,.36,.33),.32);
    if(look[5]>1.5)col=mix(col,rose,on(length((vec2(fx,q.y)-vec2(.066,.084))/vec2(1.25,.8))-.017)*step(q.z,-.05));
-   if(look[5]>.5&&look[5]<1.5&&q.z<-.06&&q.y<.115&&q.y>.066){vec2 g=floor(vec2(q.x,q.y)*92.),o=fract(vec2(q.x,q.y)*92.)-.5;if(hash(g)>.62&&fx<.085)col=mix(col,dye[0]*vec3(.8,.62,.52),on((length(o)-.23)/92.));}
+   if(look[5]>.5&&look[5]<1.5&&q.z<-.06&&q.y<.115&&q.y>.066){vec2 g=floor(vec2(q.x,q.y)*92.),o=fract(vec2(q.x,q.y)*92.)-.5;if(hash(g)>.62&&fx<.072&&fx>.012)col=mix(col,dye[0]*vec3(.8,.62,.52),on((length(o)-.23)/92.));}
    if(look[4]>.5&&look[4]<1.5){float edge=q.y-.052-.62*max(0.,fx-.03);float lip=length(vec2(q.x/.03,(q.y-.05)/.014))-1.;if(q.z<.03)col=mix(col,mix(dye[0],dye[1],.34),on(edge)*(1.-on(lip*.012)));}
    if(q.z>.02&&abs(cut.x)>.35){vec2 k=vec2(q.z-.043,q.y-.106);float c0=abs(length(k/vec2(.0105,.0175))-1.)*.0105-.0012;col=mix(col,dye[0]*vec3(.72,.52,.47),on(max(c0,-k.x*.8-k.y*.35-.003)));}
    if(q.z<-.03&&front){
@@ -161,20 +166,22 @@ void main(){
     float open=look[2];
     vec2 iris=e-vec2(sign(q.x)*look[9]*.006,0.);
     // A dark almond under a heavy upper lid, one spark of light.
-    float shape=max(length(vec2(iris.x/.0132,iris.y/(.0188*open+.0008)))-1.,(e.y-.0142*open-.2*e.x)/.02);
-    vec3 pupil=mix(dye[9],vec3(.05,.045,.06),on(length(iris-vec2(0.,-.001))-.0085));
+    float shape=max(length(vec2(iris.x/.0126,iris.y/(.0164*open+.0008)))-1.,(e.y-.0108*open-.26*e.x)/.02);
+    vec3 pupil=mix(dye[9],vec3(.05,.045,.06),on(length((iris-vec2(0.,.0005))/vec2(1.,1.15))-.0078));
     col=mix(col,pupil,on(shape*.0135));
-    col=mix(col,vec3(.98),on(length(iris-vec2(-sign(q.x)*.0045,.0065*open))-.0031)*step(.5,open));
+    col=mix(col,vec3(.98),on(length(iris-vec2(-sign(q.x)*.0042,.0052*open))-.0027)*step(.5,open));
     vec3 line=mix(dye[1]*.6,vec3(.13,.09,.1),.6);
-    float lid=.0146*open+.003+.16*e.x-13.*(e.x-.001)*(e.x-.001);
+    float lid=.0118*open+.0028+.24*e.x-12.*(e.x-.001)*(e.x-.001);
     col=mix(col,line,on(max(abs(e.y-lid)-.0021-.05*max(0.,e.x),abs(e.x-.002)-.0195)));
-    vec2 b=e-vec2(.002,.041+look[11]);
+    vec2 b=e-vec2(.002,.0385+look[11]);
     col=mix(col,mix(dye[1]*.8,vec3(.12,.1,.1),.25),on(max(abs(b.y+7.*b.x*b.x-.12*b.x)-.0036+.07*max(0.,b.x),abs(b.x)-.023)));
     vec3 soft=dye[0]*vec3(.7,.5,.45);
-    col=mix(col,soft,on(stroke(q.xy,vec2(.0085,.0835),vec2(-.003,.0795),.0013)));
-    float smile=.0462+look[3]*(q.x*q.x*13.-.002);
-    col=mix(col,vec3(.42,.17,.16),on(max(abs(q.y-smile)-.0019,fx-.021)));
-    col=mix(col,soft,on(stroke(q.xy,vec2(-.006,.0305),vec2(.006,.0305),.0011))*.6);
+    col=mix(col,soft,on(stroke(q.xy,vec2(.0075,.0765),vec2(-.0035,.0745),.0011)));
+    float smile=.0468+look[3]*(q.x*q.x*13.-.0012);
+    vec3 lips=dye[0]*vec3(.86,.64,.6);
+    float above=q.y-smile-.0105*(1.-q.x*q.x/.00046)*(1.-.2*exp(-q.x*q.x/.00001)),below=smile-.0108*(1.-q.x*q.x/.00034)-q.y;
+    col=mix(col,lips,.72*on(max(above,smile-q.y)));col=mix(col,lips,.38*on(max(below,q.y-smile)));
+    col=mix(col,vec3(.4,.15,.15),on(max(abs(q.y-smile)-.0017+.03*max(0.,fx-.012),fx-.0225)));
    }
   }else if(look[1]>1.5&&y<look[8]+.13)col=mix(col,dye[13],on(y-look[8]-.105));
  }
@@ -260,7 +267,10 @@ void main(){
  float shade=texture(shadowMap,vec3(uv.xy,uv.z-.0013));
  if(walk>.55&&length(world-player)<5.){
   vec2 k=(lightP.xy/shadowFrame.z+shadowFrame.xy-walkerFrame.xy)*walkerFrame.z;
-  if(max(abs(k.x),abs(k.y))<.998)shade=min(shade,texture(walkerMap,vec3(k*.5+.5,uv.z-(m==0&&q.y>-.004?.00125:.00042))));
+  if(max(abs(k.x),abs(k.y))<.998){
+   vec2 e=.8/vec2(textureSize(walkerMap,0));vec3 at=vec3(k*.5+.5,uv.z-(m==0&&q.y>-.004?.00125:.00042));
+   shade=min(shade,.25*(texture(walkerMap,at+vec3(e.x,.4*e.y,0))+texture(walkerMap,at+vec3(-.4*e.x,e.y,0))+texture(walkerMap,at+vec3(-e.x,-.4*e.y,0))+texture(walkerMap,at+vec3(.4*e.x,-e.y,0))));
+  }
  }
  // One clean border between light and shade, a pixel or two wide.
  float w=clamp(fwidth(nl),.004,.05);
@@ -348,7 +358,7 @@ function bent(b){
  return out
 }
 function facetTone(figure,m,x,y,z){
- const D=figure.dye,L=figure.look,c=k=>[D[k*3],D[k*3+1],D[k*3+2]],h=figure.joints.head,qx=x-h[12],qy=y-h[13],qz=z-h[14];
+ if(m===10)m=0;const D=figure.dye,L=figure.look,c=k=>[D[k*3],D[k*3+1],D[k*3+2]],h=figure.joints.head,qx=x-h[12],qy=y-h[13],qz=z-h[14];
  if(m===0&&qz<-.07&&abs(abs(qx)-.05)<.016&&abs(qy-.122)<.016)return [.12,.1,.11];
  if(m===0&&qz<-.07&&abs(abs(qx)-.05)<.025&&abs(qy-.163)<.007)return c(1);
  if(m===2&&L[0]===1&&(y*17)%1<.45)return c(3);

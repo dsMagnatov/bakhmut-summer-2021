@@ -4,7 +4,7 @@
 const tailor=(()=>{
  const names=['waist','chest','head','upper-1','fore-1','hand-1','upper1','fore1','hand1','thigh-1','calf-1','shoe-1','thigh1','calf1','shoe1','bag','tail'];
  const size={upper:.315,fore:.258,palm:.073,shoulder:.424,head:.556,crown:1.1,hip:.98,thigh:.455,shin:.437,ankle:.092,spread:.56};
- const M={skin:0,hair:1,top:2,accent:3,under:4,bottom:5,shoe:6,bag:7,hat:8,dark:9,badge:10,beard:11};
+ const M={skin:0,hair:1,top:2,accent:3,under:4,bottom:5,shoe:6,bag:7,hat:8,dark:9,face:10,beard:11};
  // The pose in which everything is cut. Arms hang a little away from the body.
  function rest(sw){
   const j={},on=(n,p,...a)=>j[n]=p?combined(p,local(...a)):local(...a);
@@ -116,7 +116,7 @@ const plainHero={build:1,style:0,beard:0,face:0,glasses:0,hat:0,top:3,legs:0,boo
 const shouldersOf=spec=>.158*(.35+.65*[.93,1,1.12][spec.build]);
 // The head is drawn as a profile. For every height above the chin: half the
 // width, the front line (forehead, eyes, lips, chin) and the back of the skull.
-const headLine=[[-.006,.03,-.094,-.004],[.003,.044,-.107,.012],[.018,.06,-.112,.032],[.036,.074,-.108,.05],[.056,.087,-.113,.07],[.078,.097,-.112,.091],[.1,.104,-.111,.109],[.122,.1095,-.109,.123],[.145,.1135,-.115,.133],[.168,.1165,-.1185,.139],[.202,.118,-.117,.142],[.237,.114,-.107,.137],[.266,.1,-.084,.119],[.29,.076,-.048,.088],[.306,.045,-.01,.052]];
+const headLine=[[-.0055,.037,-.1085,-.004],[.0015,.0455,-.1122,.01],[.012,.056,-.1128,.027],[.03,.07,-.1118,.045],[.05,.083,-.1125,.066],[.07,.094,-.111,.084],[.09,.1015,-.1085,.101],[.11,.107,-.1055,.117],[.13,.1115,-.1045,.128],[.15,.1145,-.107,.135],[.172,.1165,-.1105,.14],[.202,.118,-.1105,.142],[.237,.114,-.102,.137],[.266,.1,-.081,.119],[.29,.076,-.047,.088],[.306,.045,-.01,.052]];
 function skull(S,grow=0,top=9,k=.012){return S.loft('head',headLine.filter(q=>q[0]<=top).map(([y,w,f,b])=>[y-(y<0?grow:0)+(y>.3?grow:0),w+grow,(b-f)/2+grow,(f+b)/2]),k)}
 function tailored(spec,grain=1.45){
  const kind=k=>wardrobe[k][spec[k]],wide=[.93,1,1.12][spec.build],sw=shouldersOf(spec),{M,size}=tailor,j=tailor.rest(sw),S=tailor.shapes(j);
@@ -129,13 +129,16 @@ function tailored(spec,grain=1.45){
  const top=kind('top'),legs=kind('legs'),hat=kind('hat'),style=kind('style'),beard=kind('beard'),long=top==='hoodie'||top==='embroidered',open=top==='shirt'||top==='check';
 
  // Head, neck and ears.
- add(M.skin,grain>2.6?-.018:grain>1.9?-.0142:grain>1.6?-.0112:-.0092,[-.15,cy+.33,-.18,.15,hy+.33,.17],[
-  skull(S),
-  // A short straight nose, two small lips and ears level with it.
-  S.cone('head',[0,.147,-.1085],[0,.0925,-.1375],.0085,.0072,1,1,.014),S.cone('head',[0,.0925,-.1375],[0,.0795,-.113],.0072,.0085,1.25,1,.01),
-  S.ball('head',[0,.0525,-.1105],[.018,.0052,.0085],.006),S.ball('head',[0,.0395,-.1075],[.0145,.0052,.008],.006),
+ // The mouth stands forward, the nose is a solid wedge only a little ahead of
+ // the lip, and the chin falls back from the lips to a clear corner.
+ const nose=[[.0715,.0105,-.1135],[.077,.0122,-.1225],[.084,.0122,-.1305],[.0915,.0104,-.1345],[.1,.0088,-.1292],[.11,.0074,-.1215],[.12,.0062,-.1142],[.132,.005,-.107],[.146,.0042,-.103]].map(([y,w,f])=>[y,w,(-.09-f)/2,(-.09+f)/2]);
+ const head=()=>[skull(S),S.ball('head',[0,.049,-.0885],[.036,.031,.0295],.022),S.loft('head',nose,.0045),
+  S.ball('head',[0,.0592,-.1158],[.0175,.0068,.0105],.0045),S.ball('head',[0,.0372,-.1125],[.0155,.0068,.0098],.0045),
   ...sides.map(s=>S.ball('head',[s*(style==='mop'?.128:.114),.102,.042],[.0135,.031,.0205],.007)),
-  S.cone('head',[0,-.05,.034],[0,.075,.036],.0455,.05,1,1,.014),S.cone('chest',[0,.41,.014],[0,.52,.026],.07,.0465,1,1,.03),S.ball('chest',[0,.4,.004],[.115,.052,.066],.04)]);
+  S.cone('head',[0,-.05,.034],[0,.075,.036],.0455,.05,1,1,.012),S.cone('chest',[0,.41,.014],[0,.52,.026],.07,.0465,1,1,.03),S.ball('chest',[0,.4,.004],[.115,.052,.066],.04)];
+ add(M.skin,grain>2.6?-.018:grain>1.9?-.0142:grain>1.6?-.0118:-.0098,[-.15,cy+.33,-.18,.15,hy+.33,.17],head());
+ // The middle of the face again, in stitches half as long.
+ add(M.face,grain>2.6?-.011:grain>1.6?-.0056:-.0044,[-.056,hy-.018,hz-.146,.056,hy+.164,hz-.056],head().slice(0,5));
  // Bare arms with a simple mitten of a hand.
  for(const s of sides){
   const from=long?[['fore'+s,[0,-.16,0]]]:[['upper'+s,[0,-.1,0]]];
@@ -200,7 +203,7 @@ function tailored(spec,grain=1.45){
  if(style==='tail')hairy([...tied,S.cone('tail',[0,.045,-.01],[0,.045,.026],.026,.021,1,1,.006),S.cone('tail',[0,.045,.03],[0,-.065,.058],.026,.045,1,1,.024),S.cone('tail',[0,-.065,.058],[0,-.24,.03],.045,.01,1,1,.03)],[-.18,hy-.16,-.17,.18,hy+.38,.33],.02);
  if(style==='braid')hairy([...tied,...[0,1,2,3,4,5].map(i=>S.ball('tail',[.012*(i%2?1:-1),-.05-.056*i,.042+.01*sin(i)-.004*i],[.041-.0035*i,.04,.038-.003*i],.01))],[-.18,hy-.24,-.17,.18,hy+.38,.24],.02);
  if(beard==='beard')add(M.beard,.0105,[-.14,hy-.05,-.18,.14,hy+.17,.12],[skull(S,.0105,.17,.02),S.ball('head',[0,.0,-.082],[.046,.026,.036],.03)]);
- if(beard==='moustache')add(M.beard,.0075,[-.07,hy+.03,-.16,.07,hy+.1,-.07],sides.map(s=>S.cone('head',[s*.004,.066,-.1165],[s*.042,.053,-.1005],.0105,.005,1,1,.006)));
+ if(beard==='moustache')add(M.beard,grain>2?-.0075:-.005,[-.07,hy+.03,-.165,.07,hy+.1,-.07],sides.map(s=>S.cone('head',[s*.005,.0685,-.1215],[s*.041,.0575,-.1055],.0095,.0045,1,1,.006)));
  // Hats, glasses and headphones.
  if(hat==='cap'){
   add(M.hat,.0145,[-.2,hy+.09,-.21,.2,hy+.39,.24],[skull(S,.029,9,.02),S.ball('head',[0,.212,.013],[.15,.131,.159],.05),S.ball('head',[0,.345,.016],[.014,.01,.014],.004)],Q((x,y,z,d)=>carve(d,.13-y)));
