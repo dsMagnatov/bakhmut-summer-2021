@@ -291,12 +291,12 @@ function target(width,height,depth,compare=false,slot=0){
 // density: device pixels to a CSS pixel, area: most pixels, lod: the thinnest
 // triangle in pixels, burst: triangles a frame may spend on shadows.
 const levels=[
- {density:2.25,area:3.0e6,msaa:4,shade:2048,detail:27,shadeDetail:12,lod:.8,burst:110000,turn:.8,rich:true,sky:1.5e6},
- {density:2.2,area:1.75e6,msaa:4,shade:1536,detail:20,shadeDetail:9,lod:1,burst:60000,turn:1,rich:true,sky:9e5},
- {density:1.8,area:1.2e6,msaa:4,shade:1024,detail:17,shadeDetail:6,lod:1.2,burst:45000,turn:1.3,rich:true,sky:6e5},
- {density:1.5,area:8.2e5,msaa:2,shade:1024,detail:14,shadeDetail:0,lod:1.6,burst:34000,turn:1.8,rich:false,sky:4.5e5},
- {density:1.25,area:5.6e5,msaa:0,shade:1024,detail:11,shadeDetail:0,lod:2.1,burst:28000,turn:2.4,rich:false,sky:3.5e5},
- {density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5}
+ {crowd:18,near:11,density:2.25,area:3.0e6,msaa:4,shade:2048,detail:27,shadeDetail:12,lod:.8,burst:110000,turn:.8,rich:true,sky:1.5e6},
+ {crowd:15,near:9,density:2.2,area:1.75e6,msaa:4,shade:1536,detail:20,shadeDetail:9,lod:1,burst:60000,turn:1,rich:true,sky:9e5},
+ {crowd:12,near:8,density:1.8,area:1.2e6,msaa:4,shade:1024,detail:17,shadeDetail:6,lod:1.2,burst:45000,turn:1.3,rich:true,sky:6e5},
+ {crowd:10,near:7,density:1.5,area:8.2e5,msaa:2,shade:1024,detail:14,shadeDetail:0,lod:1.6,burst:34000,turn:1.8,rich:false,sky:4.5e5},
+ {crowd:8,near:6,density:1.25,area:5.6e5,msaa:0,shade:1024,detail:11,shadeDetail:0,lod:2.1,burst:28000,turn:2.4,rich:false,sky:3.5e5},
+ {crowd:6,near:5,density:1,area:3.8e5,msaa:0,shade:768,detail:8,shadeDetail:0,lod:2.8,burst:22000,turn:3.2,rich:false,sky:2.6e5}
 ];
 let tier=phone?1:0,quality=levels[tier];
 const walkerRes=phone?512:768,walkerFbo=gl?.createFramebuffer();

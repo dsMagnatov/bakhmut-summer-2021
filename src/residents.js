@@ -401,14 +401,28 @@ const residents=(()=>{
  }
  function prepare(camera){
    // Only pose nearby groups. Clocks and path progress continue off camera.
+   const seen=[];
    for(const p of all){
-     const eye=sub(camera.eye,mul(p.n,R+1));
+     const eye=sub(camera.eye,mul(p.n,R+1));p.away=len(eye);
      // From above the globe the people of the scenes are smaller than a pixel.
-     p.active=!p.hidden&&(camera.all||(p.scene?camera.walk>.35&&dot(player.n,p.n)>.81:camera.walk<.98||dot(player.n,p.n)>.59));
+     const near=!p.hidden&&(camera.all||(p.scene?camera.walk>.35&&dot(player.n,p.n)>.81:camera.walk<.98||dot(player.n,p.n)>.59));
      const behind=dot(eye,camera.ez)>(p.role==='angler'?4:1.9);
-     p.shown=p.active&&!!p.figure&&!behind&&!(camera.walk>.96&&len(eye)<1.05);
-     if(p.active)pose(p)
+     // Somebody behind the camera matters only while his shadow can be seen.
+     p.active=near&&(!behind||p.away<5||camera.all);
+     p.shown=near&&!!p.figure&&!behind&&!(camera.walk>.96&&p.away<1.05);
+     if(p.shown&&p.scene)seen.push(p)
    }
+   const room=camera.all?1e9:typeof quality==='undefined'?15:quality.crowd||15;
+   if(seen.length>room){seen.sort((a,b)=>a.away-b.away);for(const p of seen.slice(room))p.shown=p.active=false}
+   for(const p of all)if(p.active)pose(p);
+   retire()
+ }
+ // Too many figures on the card: the furthest ones go back to the wardrobe.
+ function retire(){
+   const dressed=all.filter(p=>p.scene&&p.figure);if(dressed.length<=28||softShadows)return;
+   const p=dressed.sort((a,b)=>dot(a.n,player.n)-dot(b.n,player.n))[0];if(dot(p.n,player.n)>.45||!p.body.vao)return;
+   gl.deleteVertexArray(p.body.vao);for(const b of p.body.store)gl.deleteBuffer(b);
+   dynamicBatches.splice(dynamicBatches.indexOf(p.body),1);p.parts.splice(p.parts.indexOf(p.body),1);p.figure=p.body=null;waiting.push(p)
  }
  return {build,all,advance,prepare,pass,route,clotheNext,waiting,add:addPerson,bell,span}
 })();

@@ -304,6 +304,17 @@ void main(){
 let figureKit=null;
 function figurePrograms(){return figureKit||(figureKit={plain:program(figureVS,figureFS(false)),cut:program(figureVS,figureFS(true)),cast:program(figureCast,figureHole)})}
 function shares(w,i){const b=[0,1,2,3].map(k=>Math.round(w[i+k]*255));b[0]=255-b[1]-b[2]-b[3];return b}
+// The same points joined into fewer and larger triangles. Points of one colour
+// inside a small cube become one; the outline stays, the count falls four times.
+function thinned({p,m,i},cube=.05){
+ const lead=new Map(),as=new Uint32Array(m.length),out=[];
+ for(let v=0;v<m.length;v++){
+  const k=(((floor(p[v*3]/cube)+64)*256+floor(p[v*3+1]/cube)+64)*256+floor(p[v*3+2]/cube)+64)*16+m[v],a=lead.get(k);
+  if(a===undefined){lead.set(k,v);as[v]=v}else as[v]=a
+ }
+ for(let t=0;t<i.length;t+=3){const a=as[i[t]],b=as[i[t+1]],c=as[i[t+2]];if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}
+ return out
+}
 function uploadFigure(b){
  const {p,n,m,b:bones,w,i}=b.figure,count=p.length/3,data=new ArrayBuffer(count*28),F=new Float32Array(data),I8=new Int8Array(data),U8=new Uint8Array(data);
  for(let v=0;v<count;v++){
@@ -316,12 +327,15 @@ function uploadFigure(b){
  if(!b.vao){b.vao=gl.createVertexArray();b.store=[gl.createBuffer(),gl.createBuffer()]}
  gl.bindVertexArray(b.vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,b.store[0]);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
- gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.store[1]);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,count>65535?new Uint32Array(i):new Uint16Array(i),gl.STATIC_DRAW);
- b.type=count>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=i.length;
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.store[1]);
+ const light=b.owner?thinned(b.figure):[],both=count>65535?new Uint32Array(i.length+light.length):new Uint16Array(i.length+light.length);both.set(i);both.set(light,i.length);
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,both,gl.STATIC_DRAW);b.type=count>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=i.length;b.light=light.length;
  for(const k of [0,1,2,3,4])gl.enableVertexAttribArray(k);
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,28,12);
  gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,28,16);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,28,20);
- gl.vertexAttribPointer(4,1,gl.UNSIGNED_BYTE,false,28,24);gl.bindVertexArray(null);b.stale=false
+ gl.vertexAttribPointer(4,1,gl.UNSIGNED_BYTE,false,28,24);gl.bindVertexArray(null);b.stale=false;
+ // Neighbours never change clothes: the pattern can go once the card has it.
+ if(b.owner)for(const k of ['p','n','m','b','w','i'])b.figure[k]=null
 }
 // Three rows of a matrix for every bone, from the pattern to the street.
 function bonesInto(b){
@@ -341,7 +355,9 @@ function drawFigure(b,p,plain=true){
   gl.uniformMatrix3fv(p.poise,false,[...unit(g.slice(0,3)),...unit(g.slice(4,7)),...f]);
   gl.uniform3fv(p['dye[0]'],b.figure.dye);gl.uniform1f(p.isHero,+!b.owner)
  }
- gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.n,b.type,0)
+ // Light from nine steps away; the shadow map can take it even closer.
+ const far=b.light&&(b.owner.away||0)>(plain?quality.near:4);
+ gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,far?b.light:b.n,b.type,far?b.n*(b.type===gl.UNSIGNED_INT?4:2):0)
 }
 
 // A person among the moving things. The canvas renderer has no shaders, so

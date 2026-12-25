@@ -462,5 +462,6 @@ const scenes=(()=>{
  function build(){
   oldFriends();makePigeons();makeBikes();makeChalk();makeBabusi();makeAnglers();makeMiner();makeTravellers();makeKittens();makeGoose();makeDomino();makeGarage();makeWedding();makeDiver()
  }
- return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush}
+ const kit={bell,chat,seated,move,settle,scene,herd,own,tiny,on,calm,roll,facing,someone,away};
+ return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit}
 })();

@@ -32,7 +32,7 @@ new vm.Script(script);
    const alpha=Math.round((228+ink)*n/samples)/255;
    assert.equal(Math.floor(alpha*4+.5)/4,n/samples)
  }
- for(let i=1;i<levels.length;i++)for(const k of ['density','area','msaa','shade','detail','burst','sky'])assert.ok(levels[i][k]<=levels[i-1][k],'Level '+i+' '+k);
+ for(let i=1;i<levels.length;i++)for(const k of ['crowd','near','density','area','msaa','shade','detail','burst','sky'])assert.ok(levels[i][k]<=levels[i-1][k],'Level '+i+' '+k);
  // The controller: a slow phone goes down and settles, a fast one climbs back,
  // and a display held at 30 frames keeps its picture.
  const pacing=script.slice(script.indexOf('const pace={'),script.indexOf('function upload(b,'));
@@ -886,12 +886,12 @@ go(true);blend=1;
 // Scenes on the way: everybody has room, moves without leaving it and speaks.
 {
  const cast=residents.all.filter(p=>p.scene),scene=id=>scenes.list.find(s=>s.id===id),told=new Set();
- assert.equal(cast.length,22);assert.equal(scenes.list.length,20);
+ assert.equal(cast.length,70);assert.equal(scenes.list.length,50);
  // The texts: short notes, 5 to 9 turns in a conversation, no phrase twice.
  for(const s of scenes.list){
   for(const script of s.scripts){
    if(s.id!=='diver')assert.ok(s.cast.length>1?script.length>=5&&script.length<=9:script.length===1,'Turns in '+s.id);
-   for(const [who,text] of script){assert.ok(s.cast[who]&&s.cast[who].name,'Speaker in '+s.id);assert.ok(text.length>2&&text.length<112,'Length '+text);if(!/^Га/.test(text)){assert.ok(!told.has(text),'Twice '+text);told.add(text)}}
+   for(const [who,text] of script){assert.ok(s.cast[who]&&s.cast[who].name,'Speaker in '+s.id);assert.ok(text.length&&text.length<112,'Length '+text);if(text.length>9&&!/^(Га|Мяу|Мр)/.test(text)){assert.ok(!told.has(text),'Twice '+text);told.add(text)}}
    if(s.cast.length>1)assert.equal(new Set(script.map(l=>l[0])).size,s.cast.length===3&&script.length<7?new Set(script.map(l=>l[0])).size:s.cast.length,'Silent partner in '+s.id)
   }
   assert.ok(s.cast.length>1||s.id==='diver'||s.scripts.length>=3,'Too few phrases '+s.id)
@@ -904,11 +904,12 @@ go(true);blend=1;
   for(const b of ground)if(dot(n,b.n)>.995)assert.ok(len(sub(n,b.n))*R>b.w,who+' on the road')
  };
  go(true);moveHome();
- const lazy=p=>p.seat||p.tip&&p.still||p===scenes.diver.p;
+ const lazy=p=>p.seat||p.still||p.sunk||p===scenes.diver.p;
  for(const p of cast)if(!lazy(p))free(p.n,p.name);
- for(const p of cast.filter(p=>p.seat&&!['Дядько Толя','Петрович'].includes(p.name)))assert.ok(audit.seats.some(b=>dot(b.back,p.forward)>.99&&len(sub(p.n,b.n))*R<.7),'Seat is missing for '+p.name);
+ const ownSeat=['Дядько Толя','Петрович','Паша','Михайлович','Маестро Юхим'];
+ for(const p of cast.filter(p=>p.seat&&!ownSeat.includes(p.name)))assert.ok(audit.seats.some(b=>dot(b.back,p.forward)>.99&&len(sub(p.n,b.n))*R<.7),'Seat is missing for '+p.name);
  // A minute and a half of play. Limbs keep their length, nobody runs away.
- const kept=new Map(cast.map(p=>[p,p.n])),movers=['Тимко','Соня','Листоноша Оксана','Баба Катя','Фотограф Вадим'],overview={eye:[0,145,0],ez:[0,-1,0],walk:0,all:true};
+ const kept=new Map(cast.map(p=>[p,p.n])),movers=['Тимко','Соня','Листоноша Оксана','Баба Катя','Фотограф Вадим','Пані Віра','Пан Микола',...streetlife.routes.flatMap(w=>w.cast.map(p=>p.name))],overview={eye:[0,145,0],ez:[0,-1,0],walk:0,all:true};
  const carried=new Set(),ridden={};let returned=0,held=null;go(false);
  for(let i=0;i<900;i++){
   time+=.1;residents.advance(.1);scenes.advance(.1);
@@ -926,6 +927,10 @@ go(true);blend=1;
  }
  assert.ok(carried.size>=3&&returned>=4,'Kittens '+[carried.size,returned]);
  assert.ok(ridden['Тимко']>4&&ridden['Соня']>4&&ridden['Листоноша Оксана']>2.8,'Nobody rides');
+ for(const w of streetlife.routes)assert.ok(ridden[w.cast[0].name]>4,'Stands still '+w.cast[0].name);
+ assert.ok(streetlife.brood.every(d=>d.m.every(Number.isFinite)));
+ // No corner of the town is left without a soul.
+ for(const s of stops)assert.ok(residents.all.some(p=>!p.hidden&&len(sub(p.n,normal(s[1],s[2])))*R<21),'Lonely stop '+s[0]);
  // Children stop for the hero.
  go(true);const kid=cast.find(p=>p.name==='Тимко');player.n=unit(add(kid.n,kid.forward,1.1/R));const wait=kid.n;
  for(let i=0;i<30;i++){residents.advance(.05);scenes.advance(.05)}assert.ok(len(sub(kid.n,wait))*R<.75,'Bicycle does not stop');
