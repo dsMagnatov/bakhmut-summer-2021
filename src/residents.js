@@ -329,7 +329,7 @@ const residents=(()=>{
    const big=tailor.size.crown,grown=[big,0,0,0,0,big,0,0,0,0,big,0,0,0,0,1];
    j.waist=j.hips;j.chest=j.body;j.head=combined(j.head,grown);
    j.bag=combined(j.body,local(.075,.1,.172,-.08,.12,-.14));
-   j.tail=combined(j.head,local(0,.2,.12,.05*sin(2*phase)*g+.03*breath,0,-.3*(p.glanced||0)+.07*step));
+   j.tail=combined(j.head,local(0,.2,.14,.05*sin(2*phase)*g+.03*breath,0,-.3*(p.glanced||0)+.07*step));
    p.glanced=glance;
    for(const s of sides){
      j['upper'+s]=j['arm'+s];j['fore'+s]=j['wrist'+s];j['shoe'+s]=j['foot'+s];

@@ -80,7 +80,8 @@ const walker=(()=>{
      }
    }
    const ease=1-Math.exp(-dt*(rest===0?12:9));
-   look+=(glance*yaw-.58*cue(13.6,.9,15.05,1.2)-look)*ease;
+   const turned=angle(closet.spin),viewer=closet.open&&abs(turned)<1.9?clamp(turned,-.42,.42):0;
+   look+=(glance*yaw+viewer-.58*cue(13.6,.9,15.05,1.2)-look)*ease;
    up+=(glance*rise-up)*ease;
    watch+=(cue(7.45,.6,9.21,.57)-watch)*ease
  }
@@ -92,7 +93,8 @@ const walker=(()=>{
    const p=player;
    const ease=rate=>1-Math.exp(-dt*rate);
    if(landed)landing=1;
-   rest=speed>.08||p.jump>0?0:rest+dt;
+   // At the wardrobe the hero does not stare at clocks but at the viewer.
+   rest=speed>.08||p.jump>0||closet.open?0:rest+dt;
    if(speed>.08||rest<.27)floorY+=(support(p.n)-floorY)*ease(34);
    attention(dt);
    if(p.jump>0&&air===0)launch=cos(p.step-.6)>=0?1:-1;
@@ -177,7 +179,7 @@ const walker=(()=>{
    const head=part('head',chest,0,tailor.size.head,-.012,-.79*pitch-.034-.54*watch+.016*sin(1.65*time)+.86*up,
       .77*look+.071*wave*move+.32*bank+.22*watch+.034*sin(time*1.51),-.103*bank-.072*look-.036*lean);
    // Loose hair trails behind every nod and step.
-   part('tail',head,0,.2*tailor.size.crown,.12*tailor.size.crown,hairX,0,hairZ);const big=tailor.size.crown;
+   part('tail',head,0,.2*tailor.size.crown,.14*tailor.size.crown,hairX,0,hairZ);const big=tailor.size.crown;
    for(const k of ['head','tail'])joints[k]=combined(joints[k],[big,0,0,0,0,big,0,0,0,0,big,0,0,0,0,1]);
    part('bag',chest,.075+.016*sin(p.step-.53)*move,.1+.03*run*move*sin(p.step*2-.42)+.04*air,
        .172+.02*run*move+.035*air,-.08+.1*sin(p.step*2)*move-.16*air,.12,-.14+.07*move*sin(p.step-.32));

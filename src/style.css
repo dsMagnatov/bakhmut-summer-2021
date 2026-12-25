@@ -203,7 +203,7 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
 @media(max-height:600px) and (min-width:761px){#memory{padding:13px 17px}#memoryWindow{font-size:14px;line-height:1.4}#memoryTitle{margin:7px 0;font-size:19px}}
 /* On a phone the story runs along the top edge, beside the menu button. */
 @media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){
- #recollection{left:var(--L);right:calc(var(--R) + 57px);top:var(--top);bottom:auto;width:auto;max-width:620px;
+ #recollection{left:var(--L);right:calc(var(--R) + 111px);top:var(--top);bottom:auto;width:auto;max-width:620px;
   border-radius:10px 15px 9px 12px;box-shadow:1px 2px 0 var(--ink)}
  #memory{display:flex;justify-content:flex-start;gap:9px;min-width:0;min-height:42px;padding:0 44px 0 11px}
  #memory .book{flex:none;width:21px;height:21px;stroke-width:1.8}
@@ -266,14 +266,15 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
 
 
 /* One menu for the small screen. */
-#menu,#sheet{display:none}
+#menu,#sheet,#dressNow{display:none}
 #progress{display:none}.action .wait{display:none}
 .building .action{overflow:hidden;position:relative;cursor:progress;background:var(--paper)}
 .building .action .go,.building .action svg{display:none}.building .action .wait{display:inline;position:relative;padding-inline:.4em}
 .building #progress{display:block;position:absolute;inset:0;background:var(--sun);transform:scaleX(.02);transform-origin:left;transition:transform .2s}
 @media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){
  .explore nav,.explore #route,#ingame #places,#ingame #album{display:none}
- #menu{display:grid;place-items:center;position:absolute;z-index:4;top:var(--top);right:var(--R);width:46px;height:46px;background:var(--paper);border:1.6px solid var(--ink);border-radius:12px 15px 11px 16px;box-shadow:1px 3px 0 var(--ink)}
+ #menu,#dressNow{display:grid;place-items:center;position:absolute;z-index:4;top:var(--top);right:var(--R);width:46px;height:46px;background:var(--paper);border:1.6px solid var(--ink);border-radius:12px 15px 11px 16px;box-shadow:1px 3px 0 var(--ink)}
+ #dressNow{right:calc(var(--R) + 54px)}
  #menu #shut,#menu[aria-expanded=true] #bars{display:none}#menu[aria-expanded=true] #shut{display:block}
  #menu[aria-expanded=true]{background:var(--sun)}
  #sheet{position:absolute;z-index:4;top:calc(var(--top) + 56px);right:var(--R);width:min(258px,74vw);max-height:calc(100dvh - var(--top) - 72px);overflow:auto;padding:6px;background:var(--paper);border:1.7px solid var(--ink);border-radius:16px 9px 18px 11px;box-shadow:2px 4px 0 var(--ink);animation:unfold .2s cubic-bezier(.2,.8,.28,1) both}
@@ -328,3 +329,5 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
 }
 @media(max-height:509px) and (min-aspect-ratio:1/1){#closet{top:8px;bottom:8px;right:8px;width:min(400px,46vw);padding:10px 12px 4px}#closet header{margin-bottom:6px}#closet h2{font-size:18px}#closetTabs button{padding:6px 2px}#dressFirst{margin:8px auto 0;padding:6px 13px}}
 @keyframes rise{from{transform:translateY(40%);opacity:.2}}
+
+@media(pointer:coarse),(max-width:760px),(max-height:509px) and (max-width:1024px){.explore nav #dress{display:none}#toast,#mail{max-width:calc(100vw - var(--L) - var(--R) - 114px)}#ingame:has(#recollection:not([hidden])) :is(#toast,#mail){max-width:calc(100vw - var(--L) - var(--R))}}

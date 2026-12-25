@@ -659,7 +659,16 @@ console.log('PASS: mobile ticker, rotation, reduced motion and reset');assert.eq
  walker.dress({...plainHero});
  // The wardrobe screen: open, choose, keep, and ignore a spoiled record.
  openCloset();assert.ok(closet.open&&!$('#closet').hidden);
- for(let i=0;i<60;i++)camera(.05);assert.ok(dot(cam.ez,player.dir)<-.5,'The hero faces the viewer');
+ for(let i=0;i<60;i++){camera(.05);walker.advance(.05,0,0,false)}assert.ok(dot(cam.ez,player.dir)<-.5,'The hero faces the viewer');
+ assert.ok(dot(unit(transform(walker.joints.head,[0,0,-1],0)),cam.ez)<-.9,'The hero looks at the viewer');
+ // The profile: a straight forehead, a nose in front of the lips, a chin that
+ // stands well ahead of the neck, and an ear behind the middle of the head.
+ {
+  const f=tailored({...plainHero,style:9},1.45),h=f.joints.head,front=(a,b)=>{let z=0;for(let v=0;v<f.m.length;v++)if(f.m[v]===0){const y=f.p[v*3+1]-h[13];if(y>=a&&y<b&&abs(f.p[v*3]-h[12])<.02)z=min(z,f.p[v*3+2]-h[14])}return -z};
+  const brow=front(.16,.2),nose=front(.085,.1),lips=front(.036,.058),chin=front(.004,.026),neck=front(-.05,-.028);
+  assert.ok(nose-brow>.012&&nose-lips>.014,'Nose '+[nose,brow,lips]);assert.ok(abs(brow-lips)<.012&&lips-chin<.014,'Face line');
+  assert.ok(chin-neck>.07,'Chin over the neck '+(chin-neck))
+ }
  $('#closetBody').onclick({target:{closest:()=>({dataset:{key:'top',value:'5'},parentNode:{scrollLeft:0}})}});assert.equal(walker.spec.top,5);
  const was=player.n;held.add('KeyW');tick(20);held.clear();
  for(closet.tab=0;closet.tab<closetTabs.length;closet.tab++){paintCloset();for(const [k,,names] of closetTabs[closet.tab][1])if(names)assert.equal(names.length,choices(k),k)}

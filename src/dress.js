@@ -8,6 +8,13 @@ const bonesOf=tailor.names.length;
 // p is a point of the pattern, q the same point seen from the head.
 const scissors=`
 float saw(float v){return abs(fract(v)-.5)*2.;}
+// The lower edge of short hair seen from the side: a pointed sideburn, an arc
+// over the ear and a slope down to the nape.
+float temple(float z){
+ if(z<.012)return .08+1.15*abs(z+.007);
+ if(z<.072)return .139-19.*(z-.042)*(z-.042);
+ return .034+2.6*max(0.,.108-z);
+}
 float front(float v){return .02+.056*smoothstep(.06,.44,v);}
 float outside(float m,float x,float y,float z,float qx,float qy,float qz,float kind,float hem,float shoulder,float hair,float hat,float legs,float sleeves,float side){
  float u=abs(x);
@@ -34,21 +41,30 @@ float outside(float m,float x,float y,float z,float qx,float qy,float qz,float k
   if(legs==3.)return .565-y;
   return legs==1.?.115-y:.14-y;
  }
- if(m==8.)return hat==1.&&qz>-.12?.17-qy:-1.;
+ if(m==8.)return hat==1.?.17-qy:hat==3.?.158+.02*qz-qy:-1.;
+ if(m==11.){
+  // The upper edge of a beard climbs from the lip to the sideburn.
+  float w=abs(qx);
+  float lip=1.-sqrt(qx*qx/.00066+(qy-.0455)*(qy-.0455)/.000085);
+  return max(max(qy-(w<.044?.0735:.052+.62*(w-.026)),lip*.009),qz>.01?qy-.02-1.6*(qz-.01)>0.&&qz<.024?-1.:qz-.024:-1.);
+ }
  if(m==1.){
   if(hair<0.)return -1.;
   float w=abs(qx);
-  float cut=hat==1.||hat==2.||hat==3.?qy-.205:-1.;
+  float cut=hat==1.?qy-.18:hat==2.?qy-.2:hat==3.?qy-.172:-1.;
   // A window for the face, negative inside, and the line of the nape.
   float face=1.;
   float nape=.03;
-  if(hair==0.){face=min(max(qz+.005,qy-.215+.014*saw(qx*21.)-.12*qx),max(qz-.022,qy-.112+.35*qz));nape=.035+.1*qz;}
-  if(hair==1.)face=max(max(qz+.03,qy-.17-.024*saw(qx*13.+.2)+.12*qx),w-.102+.014*saw(qy*17.));
-  if(hair==2.){face=max(max(qz+.03,qy-.2-.012*saw(qx*17.)),w-.104);nape=.05;}
-  if(hair==3.){face=min(max(qz+.06-.3*(qy-.18),qy-.232+1.5*qx*qx),max(qz-.02,qy-.13+.3*qz));nape=.055;}
-  if(hair==4.){face=max(max(qz+.028,qy-.176+.004*saw(qx*26.)),w-.098);nape=-.03;}
-  if(hair==5.){face=max(max(qz+.018,qy-.24+1.35*abs(qx-.02)),w-.104);nape=-1.;}
-  if(hair>5.){face=min(max(qz+.05-.6*(qy-.14),qy-.226+1.9*qx*qx),max(qy-.085,qz-.045));nape=qz>.1?-1.:.045;}
+  // The hairline runs back over the temple before it comes down to the ear.
+  float line=qz+.03+.75*max(0.,qy-.15);
+  float ear=(sqrt((qz-.042)*(qz-.042)/.00068+(qy-.1)*(qy-.1)/.00115)-1.)*.026;
+  if(hair==0.){face=min(max(line,qy-.215+.014*saw(qx*21.)-.12*qx),qy-temple(qz));nape=.034;}
+  if(hair==1.){face=min(min(max(qz+.05-.014*saw(qy*15.),qy-.172-.022*saw(qx*13.+.2)+.12*qx),max(qy-.05-.03*saw(qz*21.+.35),qz-.014)),ear);nape=.024+.016*saw(qx*14.);}
+  if(hair==2.){face=min(max(qz+.04,qy-.2-.012*saw(qx*17.)),max(qy-.09,qz-.03));nape=.05;}
+  if(hair==3.){face=min(max(line,qy-.228+1.5*qx*qx),qy-temple(qz));nape=.05;}
+  if(hair==4.){face=max(qz+.05-.1*(.17-qy),qy-.176+.004*saw(qx*26.));nape=-.03;}
+  if(hair==5.){face=max(qz+.042-.1*(.2-qy),qy-.236+.72*abs(qx-.02));nape=-1.;}
+  if(hair>5.){face=min(max(line+.012,qy-.226+1.9*qx*qx),qz<.075?qy-temple(qz)+.012:1.);nape=qz>.1?-1.:.045;}
   float gone=max(-face,nape-qy);
   return max(cut,gone);
  }
@@ -105,6 +121,7 @@ flat in float mat;
 uniform highp sampler2DShadow shadowMap,walkerMap;
 uniform vec3 shadowFrame,walkerFrame,lz,eye,player,head,gaze;
 uniform vec3 dye[16];
+uniform mat3 poise;
 uniform float look[16];
 uniform float walk,t,isHero;
 layout(location=0) out vec4 c;
@@ -138,25 +155,26 @@ void main(){
    if(look[5]>1.5)col=mix(col,rose,on(length((vec2(fx,q.y)-vec2(.066,.084))/vec2(1.25,.8))-.017)*step(q.z,-.05));
    if(look[5]>.5&&look[5]<1.5&&q.z<-.06&&q.y<.115&&q.y>.066){vec2 g=floor(vec2(q.x,q.y)*92.),o=fract(vec2(q.x,q.y)*92.)-.5;if(hash(g)>.62&&fx<.085)col=mix(col,dye[0]*vec3(.8,.62,.52),on((length(o)-.23)/92.));}
    if(look[4]>.5&&look[4]<1.5){float edge=q.y-.052-.62*max(0.,fx-.03);float lip=length(vec2(q.x/.03,(q.y-.05)/.014))-1.;if(q.z<.03)col=mix(col,mix(dye[0],dye[1],.34),on(edge)*(1.-on(lip*.012)));}
+   if(q.z>.02&&abs(cut.x)>.35){vec2 k=vec2(q.z-.043,q.y-.106);float c0=abs(length(k/vec2(.0105,.0175))-1.)*.0105-.0012;col=mix(col,dye[0]*vec3(.72,.52,.47),on(max(c0,-k.x*.8-k.y*.35-.003)));}
    if(q.z<-.03&&front){
     float side=sign(q.x)*look[9];vec2 e=vec2(fx-.0485+side*.0,q.y-.122);
     float open=look[2];
     vec2 iris=e-vec2(sign(q.x)*look[9]*.006,0.);
     // A dark almond under a heavy upper lid, one spark of light.
-    float shape=max(length(vec2(iris.x/.0142,iris.y/(.0215*open+.0008)))-1.,(e.y-.0165*open-.12*e.x)/.02);
+    float shape=max(length(vec2(iris.x/.0132,iris.y/(.0188*open+.0008)))-1.,(e.y-.0142*open-.2*e.x)/.02);
     vec3 pupil=mix(dye[9],vec3(.05,.045,.06),on(length(iris-vec2(0.,-.001))-.0085));
     col=mix(col,pupil,on(shape*.0135));
     col=mix(col,vec3(.98),on(length(iris-vec2(-sign(q.x)*.0045,.0065*open))-.0031)*step(.5,open));
     vec3 line=mix(dye[1]*.6,vec3(.13,.09,.1),.6);
-    float lid=.0172*open+.004-14.*(e.x-.002)*(e.x-.002);
-    col=mix(col,line,on(max(abs(e.y-lid)-.0021-.05*max(0.,e.x),abs(e.x-.001)-.0205)));
-    vec2 b=e-vec2(.002,.045+look[11]);
+    float lid=.0146*open+.003+.16*e.x-13.*(e.x-.001)*(e.x-.001);
+    col=mix(col,line,on(max(abs(e.y-lid)-.0021-.05*max(0.,e.x),abs(e.x-.002)-.0195)));
+    vec2 b=e-vec2(.002,.041+look[11]);
     col=mix(col,mix(dye[1]*.8,vec3(.12,.1,.1),.25),on(max(abs(b.y+7.*b.x*b.x-.12*b.x)-.0036+.07*max(0.,b.x),abs(b.x)-.023)));
     vec3 soft=dye[0]*vec3(.7,.5,.45);
-    col=mix(col,soft,on(stroke(q.xy,vec2(.010,.083),vec2(-.004,.0795),.0014)));
-    float smile=.0455+look[3]*(q.x*q.x*14.-.004);
-    col=mix(col,vec3(.42,.17,.16),on(max(abs(q.y-smile)-.0019,fx-.0235)));
-    col=mix(col,soft,on(stroke(q.xy,vec2(-.008,.0345),vec2(.008,.0345),.0012))*.6);
+    col=mix(col,soft,on(stroke(q.xy,vec2(.0085,.0835),vec2(-.003,.0795),.0013)));
+    float smile=.0462+look[3]*(q.x*q.x*13.-.002);
+    col=mix(col,vec3(.42,.17,.16),on(max(abs(q.y-smile)-.0019,fx-.021)));
+    col=mix(col,soft,on(stroke(q.xy,vec2(-.006,.0305),vec2(.006,.0305),.0011))*.6);
    }
   }else if(look[1]>1.5&&y<look[8]+.13)col=mix(col,dye[13],on(y-look[8]-.105));
  }
@@ -231,15 +249,22 @@ void main(){
  // The lining shows through a neckline or a sleeve.
  if(within>.5&&m!=0){col*=.62;n=-n;}
  // Light in two flat tones. A face is lit as a whole, not nose by nose.
- vec3 facing=n;if(m==0&&q.y>-.03||m==1)facing=normalize(n+gaze*.55+u*.25);
+ // The light on a face follows a plain ball, not every bump of a nose or a lip.
+ vec3 facing=n;
+ if(m==0&&q.y>-.03&&ax<.108)facing=normalize(n*.3+poise*normalize(q-vec3(0.,.125,.03))+gaze*.42+u*.2);
+ else if(m==0&&q.y>-.03||m==1)facing=normalize(n+gaze*.55+u*.25);
  float nl=dot(facing,lz);
  vec3 uv=lightP*.5+.5;
- float shade=texture(shadowMap,vec3(uv.xy,uv.z-.0011));
+ // Hair lies too close to the face to throw a shadow on it. A chin, a brim
+ // or an arm stands far enough away.
+ float shade=texture(shadowMap,vec3(uv.xy,uv.z-.0013));
  if(walk>.55&&length(world-player)<5.){
   vec2 k=(lightP.xy/shadowFrame.z+shadowFrame.xy-walkerFrame.xy)*walkerFrame.z;
-  if(max(abs(k.x),abs(k.y))<.998)shade=min(shade,texture(walkerMap,vec3(k*.5+.5,uv.z-mix(.0004,.00062,isHero))));
+  if(max(abs(k.x),abs(k.y))<.998)shade=min(shade,texture(walkerMap,vec3(k*.5+.5,uv.z-(m==0&&q.y>-.004?.00125:.00042))));
  }
- float sun=smoothstep(.0,.06,nl)*smoothstep(.2,.8,shade);
+ // One clean border between light and shade, a pixel or two wide.
+ float w=clamp(fwidth(nl),.004,.05);
+ float sun=smoothstep(.02-w,.02+w,nl)*smoothstep(.36,.64,shade);
  float ambient=clamp(.62+.38*dot(n,u),.1,1.);
  vec3 lit=col*vec3(1.027,1.024,.976)+vec3(.013,.018,.013);
  vec3 dim=col*vec3(.70,.72,.775)+vec3(.03,.035,.043)*ambient;
@@ -297,6 +322,7 @@ function drawFigure(b,p,plain=true){
  const h=b.figure.joints.head;gl.uniform3f(p.head,h[12],h[13],h[14]);gl.uniform1fv(p['look[0]'],b.figure.look);
  if(plain){
   const g=b.joints().head,f=unit([g[8],g[9],g[10]]);gl.uniform3f(p.gaze,-f[0],-f[1],-f[2]);
+  gl.uniformMatrix3fv(p.poise,false,[...unit(g.slice(0,3)),...unit(g.slice(4,7)),...f]);
   gl.uniform3fv(p['dye[0]'],b.figure.dye);gl.uniform1f(p.isHero,+!b.owner)
  }
  gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.n,b.type,0)
@@ -323,8 +349,8 @@ function bent(b){
 }
 function facetTone(figure,m,x,y,z){
  const D=figure.dye,L=figure.look,c=k=>[D[k*3],D[k*3+1],D[k*3+2]],h=figure.joints.head,qx=x-h[12],qy=y-h[13],qz=z-h[14];
- if(m===0&&qz<-.07&&abs(abs(qx)-.05)<.017&&abs(qy-.122)<.018)return [.12,.1,.11];
- if(m===0&&qz<-.07&&abs(abs(qx)-.05)<.025&&abs(qy-.165)<.008)return c(1);
+ if(m===0&&qz<-.07&&abs(abs(qx)-.05)<.016&&abs(qy-.122)<.016)return [.12,.1,.11];
+ if(m===0&&qz<-.07&&abs(abs(qx)-.05)<.025&&abs(qy-.163)<.007)return c(1);
  if(m===2&&L[0]===1&&(y*17)%1<.45)return c(3);
  if(m===2&&L[0]===5&&z<0&&abs(x)<.045&&y>1.08)return (floor(y*60)+floor(x*60))%2?[.76,.16,.17]:c(2);
  if([2,3,4].includes(m)&&qy<.1&&L[6]===0&&abs((x+.092)*.8+(y-1.5)*.6)<.022&&abs(x)<L[7])return c(14);

@@ -42,7 +42,7 @@ function closeCloset(){
  player.forward=player.dir;lookedAt=-9
 }
 function bindCloset(){
- $('#dress').onclick=openCloset;$('#dressFirst').onclick=openCloset;$('#closetDone').onclick=closeCloset;
+ $('#dress').onclick=openCloset;$('#dressFirst').onclick=openCloset;$('#dressNow').onclick=openCloset;$('#closetDone').onclick=closeCloset;
  $('#closetTabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){closet.tab=+b.dataset.tab;paintCloset();$('#closetBody').scrollTop=0}};
  $('#closetBody').onclick=e=>{
   const b=e.target.closest('[data-key]');if(!b)return;

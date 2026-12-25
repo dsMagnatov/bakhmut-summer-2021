@@ -9,7 +9,7 @@ const tailor=(()=>{
  function rest(sw){
   const j={},on=(n,p,...a)=>j[n]=p?combined(p,local(...a)):local(...a);
   on('waist',null,0,size.hip,0);on('chest',null,0,1.015,.004);on('head',j.chest,0,size.head,-.012);
-  on('bag',j.chest,.075,.1,.172,-.08,.12,-.14);on('tail',j.head,0,.2,.12);
+  on('bag',j.chest,.075,.1,.172,-.08,.12,-.14);on('tail',j.head,0,.2,.14);
   for(const s of [-1,1]){
    on('upper'+s,j.chest,s*sw,size.shoulder,.004,0,0,s*size.spread);on('fore'+s,j['upper'+s],0,-size.upper,0,.3);on('hand'+s,j['fore'+s],0,-size.fore,0,-.08);
    on('thigh'+s,null,s*.1,size.hip,0,0,0,s*.15);on('calf'+s,j['thigh'+s],0,-size.thigh,0);const a=transform(j['calf'+s],[0,-size.shin,0]);on('shoe'+s,null,a[0],a[1],a[2],0,-s*.07)
@@ -62,7 +62,7 @@ const tailor=(()=>{
    for(let c=k;c<K;c++)for(let b=j;b<J;b++)for(let a=i;a<I0;a++)G[at(a,b,c)]=far?d:field(x0+a*h,y0+b*h,z0+c*h)
   }
   const cell=new Int32Array(nx*ny*nz).fill(-1),first=out.p.length/3;
-  const grad=(x,y,z,e=.0035)=>{const a=field(x+e,y-e,z-e),b=field(x-e,y-e,z+e),c=field(x-e,y+e,z-e),d=field(x+e,y+e,z+e),g=[a-b-c+d,-a-b+c+d,-a+b-c+d],l=Math.hypot(...g)||1;return [g[0]/l,g[1]/l,g[2]/l]};
+  const grad=(x,y,z,e=.0035)=>{const a=field(x+e,y-e,z-e),b=field(x-e,y-e,z+e),c=field(x-e,y+e,z-e),d=field(x+e,y+e,z+e),g=[a-b-c+d,-a-b+c+d,-a+b-c+d],l=Math.hypot(...g)||1;return [g[0]/l,g[1]/l,g[2]/l,l/(4*e)]};
   const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],V=new Float32Array(8);
   for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
    let inside=0;for(let c=0;c<8;c++){V[c]=G[at(i+(c&1),j+(c>>1&1),k+(c>>2))];if(V[c]<0)inside++}
@@ -70,9 +70,9 @@ const tailor=(()=>{
    let X=0,Y=0,Z=0,n=0;
    for(const [a,b] of E){if(V[a]<0===V[b]<0)continue;const t=V[a]/(V[a]-V[b]);X+=(a&1)+((b&1)-(a&1))*t;Y+=(a>>1&1)+((b>>1&1)-(a>>1&1))*t;Z+=(a>>2)+((b>>2)-(a>>2))*t;n++}
    let p=[x0+(i+X/n)*h,y0+(j+Y/n)*h,z0+(k+Z/n)*h];
-   for(let q=0;q<(h>.024?1:2);q++){const g=grad(...p),d=clamp(field(...p),-h*.6,h*.6);p=[p[0]-g[0]*d,p[1]-g[1]*d,p[2]-g[2]*d]}
+   for(let q=0;q<(h>.024?1:2);q++){const g=grad(...p),d=clamp(field(...p)/max(.35,g[3]),-h*.7,h*.7);p=[p[0]-g[0]*d,p[1]-g[1]*d,p[2]-g[2]*d]}
    cell[at(i,j,k)]=out.p.length/3;const g=grad(...p,h*.5);
-   out.p.push(...p);out.n.push(...g);out.m.push(mat);
+   out.p.push(...p);out.n.push(g[0],g[1],g[2]);out.m.push(mat);
    // Every shape pulls the points close to it. Near a joint two of them share.
    const pull=weigh?new Map(weigh(...p)):new Map(),ds=weigh?[]:parts.map(s=>s.f(...p)),low=min(...ds);
    if(!weigh)parts.forEach((s,q)=>{const w=Math.exp((low-ds[q])/soft)*(s.pull||1);if(w>.004)pull.set(s.bone,(pull.get(s.bone)||0)+w)});
@@ -114,21 +114,28 @@ const wardrobe={
 };
 const plainHero={build:1,style:0,beard:0,face:0,glasses:0,hat:0,top:3,legs:0,boots:0,carry:0,skin:1,hair:1,eyes:0,upper:0,accent:2,lower:0,shoe:0,bag:0,cap:4};
 const shouldersOf=spec=>.158*(.35+.65*[.93,1,1.12][spec.build]);
+// The head is drawn as a profile. For every height above the chin: half the
+// width, the front line (forehead, eyes, lips, chin) and the back of the skull.
+const headLine=[[-.006,.03,-.094,-.004],[.003,.044,-.107,.012],[.018,.06,-.112,.032],[.036,.074,-.108,.05],[.056,.087,-.113,.07],[.078,.097,-.112,.091],[.1,.104,-.111,.109],[.122,.1095,-.109,.123],[.145,.1135,-.115,.133],[.168,.1165,-.1185,.139],[.202,.118,-.117,.142],[.237,.114,-.107,.137],[.266,.1,-.084,.119],[.29,.076,-.048,.088],[.306,.045,-.01,.052]];
+function skull(S,grow=0,top=9,k=.012){return S.loft('head',headLine.filter(q=>q[0]<=top).map(([y,w,f,b])=>[y-(y<0?grow:0)+(y>.3?grow:0),w+grow,(b-f)/2+grow,(f+b)/2]),k)}
 function tailored(spec,grain=1.45){
  const kind=k=>wardrobe[k][spec[k]],wide=[.93,1,1.12][spec.build],sw=shouldersOf(spec),{M,size}=tailor,j=tailor.rest(sw),S=tailor.shapes(j);
  const hx=j.head[12],hy=j.head[13],hz=j.head[14],cy=j.chest[13],list=[],sides=[-1,1];
  const {carve}=tailor,clip=(part,g,k)=>({...part,f:(x,y,z)=>carve(part.f(x,y,z),g(x,y,z),k)}),lead=part=>({...part,lead:true});
  const along=(bone)=>S.place(bone,(x,y,z)=>-y);
  const span=(bones,pad)=>{const p=bones.map(([b,q])=>transform(j[b],q));return [0,1,2].map(k=>min(...p.map(v=>v[k]))-pad).concat([0,1,2].map(k=>max(...p.map(v=>v[k]))+pad))};
- const add=(mat,step,box,parts,cut,soft,weigh)=>list.push({weigh,mat,step:step*(step<.01?min(1,grain):grain),box,parts,cut,soft});
+ const add=(mat,step,box,parts,cut,soft,weigh)=>list.push({weigh,mat,step:step<0?-step:step*(step<.01?min(1,grain):grain),box,parts,cut,soft});
  const headBox=(r,low=-.06,high=.42)=>[-r,hy+low,-.2,r,hy+high,.24];
  const top=kind('top'),legs=kind('legs'),hat=kind('hat'),style=kind('style'),beard=kind('beard'),long=top==='hoodie'||top==='embroidered',open=top==='shirt'||top==='check';
 
  // Head, neck and ears.
- add(M.skin,.0125,[-.16,cy+.33,-.19,.16,hy+.34,.17],[
-  S.ball('head',[0,.177,.012],[.12,.132,.132],.05),S.ball('head',[0,.078,-.024],[.081,.09,.092],.06),S.ball('head',[0,.094,-.123],[.012,.02,.021],.022),
-  ...sides.map(s=>S.ball('head',[s*.122,.112,.014],[.017,.034,.025],.012)),
-  S.cone('head',[0,-.03,.02],[0,.06,.018],.049,.05,1,1,.03),S.cone('chest',[0,.41,.012],[0,.545,.012],.072,.05,1,1,.03),S.ball('chest',[0,.4,.004],[.115,.052,.066],.04)]);
+ add(M.skin,grain>2.6?-.018:grain>1.9?-.0142:grain>1.6?-.0112:-.0092,[-.15,cy+.33,-.18,.15,hy+.33,.17],[
+  skull(S),
+  // A short straight nose, two small lips and ears level with it.
+  S.cone('head',[0,.147,-.1085],[0,.0925,-.1375],.0085,.0072,1,1,.014),S.cone('head',[0,.0925,-.1375],[0,.0795,-.113],.0072,.0085,1.25,1,.01),
+  S.ball('head',[0,.0525,-.1105],[.018,.0052,.0085],.006),S.ball('head',[0,.0395,-.1075],[.0145,.0052,.008],.006),
+  ...sides.map(s=>S.ball('head',[s*(style==='mop'?.128:.114),.102,.042],[.0135,.031,.0205],.007)),
+  S.cone('head',[0,-.05,.034],[0,.075,.036],.0455,.05,1,1,.014),S.cone('chest',[0,.41,.014],[0,.52,.026],.07,.0465,1,1,.03),S.ball('chest',[0,.4,.004],[.115,.052,.066],.04)]);
  // Bare arms with a simple mitten of a hand.
  for(const s of sides){
   const from=long?[['fore'+s,[0,-.16,0]]]:[['upper'+s,[0,-.1,0]]];
@@ -175,38 +182,38 @@ function tailored(spec,grain=1.45){
  // Hair is one volume with a window for the face.
  const Q=f=>(x,y,z,d)=>f(x-hx,y-hy,z-hz,d),bare=hat==='cap'||hat==='straw'||hat==='beanie';
  const hairy=(parts,box=headBox(.21),soft)=>add(M.hair,.0145,box,parts,bare?Q((x,y,z,d)=>carve(d,y-.23)):null,soft);
- const cap=(r=[.137,.146,.147],y=.178,z=.02)=>S.ball('head',[0,y,z],r,.03);
- if(style==='mop')hairy([cap([.148,.158,.157],.182),S.ball('head',[0,.09,.05],[.134,.1,.106],.05)]);
- if(style==='bob')hairy([cap([.15,.158,.156],.182),S.loft('head',[[-.05,.13,.1,.03],[.03,.15,.13,.026],[.15,.147,.14,.022]],.05)]);
- if(style==='long')hairy([cap([.148,.158,.156],.182),S.loft('head',[[-.02,.13,.1,.03],[.06,.146,.126,.026],[.15,.146,.14,.022]],.05),S.loft('head',[[-.33,.09,.035,.12],[-.2,.128,.05,.115],[-.02,.135,.075,.07],[.08,.13,.09,.05]],.05),{...lead(S.ball('chest',[0,.3,.12],[.14,.1,.06])),pull:.9}],[-.2,hy-.4,-.2,.2,hy+.38,.24],.04);
+ const shell=(thick,k=.03)=>skull(S,thick,9,k);
+ if(style==='mop')hairy([shell(.024),S.ball('head',[0,.2,.02],[.146,.142,.156],.04),S.ball('head',[0,.09,.06],[.134,.09,.108],.05)]);
+ if(style==='bob')hairy([shell(.024),S.ball('head',[0,.2,.02],[.147,.142,.156],.04),S.loft('head',[[-.05,.128,.092,.045],[.03,.148,.122,.036],[.15,.147,.143,.022]],.05)]);
+ if(style==='long')hairy([shell(.022),S.ball('head',[0,.2,.02],[.144,.14,.154],.04),S.loft('head',[[-.02,.13,.092,.045],[.06,.145,.12,.034],[.15,.145,.14,.022]],.05),S.loft('head',[[-.33,.09,.035,.12],[-.2,.128,.05,.115],[-.02,.135,.075,.07],[.08,.13,.09,.05]],.05),{...lead(S.ball('chest',[0,.3,.12],[.14,.1,.06])),pull:.9}],[-.2,hy-.4,-.2,.2,hy+.38,.24],.04);
  if(style==='curly'){
-  const save=seed;seed=4021;const b=[cap([.14,.14,.142],.19)];
+  const save=seed;seed=4021;const b=[shell(.018)];
   for(let i=0;i<34;i++){const a=i*2.4,h=1-1.25*i/34,r=sqrt(max(0,1-h*h));b.push(S.ball('head',[.142*r*cos(a),.195+.142*h,.024+.142*r*sin(a)],[1,1,1].map(()=>rand(.036,.05)),.012))}
   seed=save;hairy(b,headBox(.23,-.02,.45))
  }
  // Swept up and to one side, in three overlapping locks.
- if(style==='quiff')hairy([cap([.131,.138,.14],.18),S.ball('head',[0,.245,.02],[.121,.092,.128],.04),
+ if(style==='quiff')hairy([shell(.0125),S.ball('head',[0,.245,.02],[.121,.092,.128],.04),
   S.cone('head',[-.075,.25,-.085],[.07,.312,-.1],.045,.03,1,1,.025),S.cone('head',[-.07,.285,-.035],[.095,.318,-.05],.046,.024,1,1,.02),S.cone('head',[-.05,.29,.035],[.1,.3,.02],.046,.022,1,1,.02),S.cone('head',[.06,.31,-.1],[.126,.268,-.108],.026,.007,1,1,.02),S.cone('head',[.08,.312,-.045],[.146,.285,-.05],.022,.006,1,1,.02)],headBox(.2,-.04,.46));
- if(style==='buzz')hairy([cap([.1255,.1375,.1375],.177,.013)],headBox(.17));
- const tied=[cap([.131,.142,.144],.181)];
- if(style==='bun')hairy([...tied,S.ball('head',[0,.315,.105],[.064,.06,.062],.012)],headBox(.18,-.04,.46));
- if(style==='tail')hairy([...tied,S.cone('tail',[0,.015,.02],[0,-.08,.085],.034,.05,1,1,.02),S.cone('tail',[0,-.08,.085],[0,-.27,.07],.05,.014,1,1,.03)],[-.18,hy-.16,-.17,.18,hy+.38,.33],.02);
- if(style==='braid')hairy([...tied,...[0,1,2,3,4,5].map(i=>S.ball('tail',[.012*(i%2?1:-1),-.045-.058*i,.03+.012*sin(i)],[.041-.0035*i,.04,.038-.003*i],.01))],[-.18,hy-.24,-.17,.18,hy+.38,.24],.02);
- if(beard==='beard')add(M.beard,.0125,[-.13,hy-.05,-.18,.13,hy+.14,.06],[S.ball('head',[0,.073,-.026],[.088,.1,.099],.03),S.ball('head',[0,.02,-.07],[.05,.045,.05],.04)],Q((x,y,z,d)=>max(d,y-.066-.62*max(0,abs(x)-.028),z-.028,-(sqrt((x/.027)**2+((y-.048)/.0105)**2)*.0105-.0105))));
- if(beard==='moustache'||beard==='beard')add(M.beard,.0085,[-.07,hy+.03,-.16,.07,hy+.1,-.07],sides.map(s=>S.cone('head',[s*.004,.071,-.12],[s*.042,.058,-.103],.0125,.006,1,1,.006)));
+ if(style==='buzz')hairy([shell(.0085)],headBox(.17));
+ const tied=[shell(.0145)];
+ if(style==='bun')hairy([...tied,S.ball('head',[0,.312,.118],[.06,.057,.058],.01)],headBox(.18,-.04,.46));
+ if(style==='tail')hairy([...tied,S.cone('tail',[0,.045,-.01],[0,.045,.026],.026,.021,1,1,.006),S.cone('tail',[0,.045,.03],[0,-.065,.058],.026,.045,1,1,.024),S.cone('tail',[0,-.065,.058],[0,-.24,.03],.045,.01,1,1,.03)],[-.18,hy-.16,-.17,.18,hy+.38,.33],.02);
+ if(style==='braid')hairy([...tied,...[0,1,2,3,4,5].map(i=>S.ball('tail',[.012*(i%2?1:-1),-.05-.056*i,.042+.01*sin(i)-.004*i],[.041-.0035*i,.04,.038-.003*i],.01))],[-.18,hy-.24,-.17,.18,hy+.38,.24],.02);
+ if(beard==='beard')add(M.beard,.0105,[-.14,hy-.05,-.18,.14,hy+.17,.12],[skull(S,.0105,.17,.02),S.ball('head',[0,.0,-.082],[.046,.026,.036],.03)]);
+ if(beard==='moustache')add(M.beard,.0075,[-.07,hy+.03,-.16,.07,hy+.1,-.07],sides.map(s=>S.cone('head',[s*.004,.066,-.1165],[s*.042,.053,-.1005],.0105,.005,1,1,.006)));
  // Hats, glasses and headphones.
  if(hat==='cap'){
-  add(M.hat,.0145,[-.2,hy+.09,-.2,.2,hy+.38,.22],[S.ball('head',[0,.186,.016],[.146,.142,.153],.01),S.ball('head',[0,.325,.016],[.014,.01,.014],.004)],Q((x,y,z,d)=>carve(d,.13-y)));
-  add(M.accent,.009,[-.14,hy+.12,-.3,.14,hy+.24,-.03],[S.ball('head',[0,.19,-.115],[.116,.5,.145],.004)],Q((x,y,z,d)=>carve(carve(d,abs(y-.187-.28*(z+.11)+1.1*x*x)-.0095,.006),z+.09,.006)))
+  add(M.hat,.0145,[-.2,hy+.09,-.21,.2,hy+.39,.24],[skull(S,.029,9,.02),S.ball('head',[0,.212,.013],[.15,.131,.159],.05),S.ball('head',[0,.345,.016],[.014,.01,.014],.004)],Q((x,y,z,d)=>carve(d,.13-y)));
+  add(M.accent,.009,[-.14,hy+.1,-.3,.14,hy+.24,-.04],[S.ball('head',[0,.19,-.13],[.118,.5,.14],.004)],Q((x,y,z,d)=>carve(carve(d,abs(y-.187-.28*(z+.13)+1.1*x*x)-.0095,.006),z+.1,.006)))
  }
- if(hat==='beanie')add(M.hat,.0135,[-.2,hy+.1,-.2,.2,hy+.42,.21],[S.ball('head',[0,.2,.018],[.143,.158,.152],.01),S.loft('head',[[.158,.145,.152,.018],[.185,.151,.158,.018],[.215,.146,.153,.018]],.018)],Q((x,y,z,d)=>carve(d,.155-y,.012)));
- if(hat==='straw')add(M.hat,.0125,[-.33,hy+.12,-.33,.33,hy+.4,.35],[S.loft('head',[[.19,.146,.155,.014],[.28,.138,.145,.014],[.33,.12,.126,.014]],.02),clip(S.ball('head',[0,.2,.014],[.29,.09,.3],.02),S.place('head',(x,y,z)=>abs(y-.2+.35*(x*x-z*z))-.0125),.012)]);
- if(hat==='phones')add(M.hat,.0115,[-.21,hy+.02,-.09,.21,hy+.4,.12],[clip(S.ring('head',[0,.165,.014],.168,.0125),S.place('head',(x,y)=>.13-y)),...sides.map(s=>S.ball('head',[s*.143,.118,.014],[.03,.052,.047],.01))]);
+ if(hat==='beanie')add(M.hat,.0135,[-.2,hy+.07,-.21,.2,hy+.42,.24],[skull(S,.029,9,.02),S.ball('head',[0,.218,.013],[.151,.137,.16],.05),S.loft('head',[[.1,.156,.166,.012],[.19,.16,.171,.012],[.214,.156,.167,.012]],.012)],Q((x,y,z,d)=>carve(d,.11-y,.012)));
+ if(hat==='straw')add(M.hat,.0125,[-.33,hy+.12,-.33,.33,hy+.4,.35],[S.loft('head',[[.19,.153,.166,.012],[.28,.143,.154,.012],[.335,.122,.13,.012]],.02),clip(S.ball('head',[0,.2,.014],[.29,.09,.3],.02),S.place('head',(x,y,z)=>abs(y-.2+.35*(x*x-z*z))-.0125),.012)]);
+ if(hat==='phones')add(M.hat,.0095,[-.21,hy+.02,-.05,.21,hy+.4,.13],[clip(S.ring('head',[0,.17,.04],.165,.0115),S.place('head',(x,y)=>.13-y)),...sides.map(s=>S.ball('head',[s*.137,.104,.042],[.028,.049,.044],.01))]);
  const glasses=kind('glasses');
  if(glasses!=='none'){
   const wire=(a,b,w=.0036)=>S.cone('head',a,b,w,w,1,1,.001),frame=[[-.031,.146],[.031,.146],[.027,.104],[-.027,.104]];
-  const eye=s=>glasses==='round'?[S.ring('head',[s*.05,.124,-.137],.033,.0036)]:glasses==='square'?frame.map((q,i)=>{const e=frame[(i+1)%4];return wire([s*(.052+q[0]),q[1],-.137],[s*(.052+e[0]),e[1],-.137])}):[S.box('head',[s*.051,.126,-.137],[.035,.024,.007],.012,.001)];
-  add(M.dark,.0055,[-.15,hy+.075,-.16,.15,hy+.17,.03],[...sides.flatMap(eye),wire([-.02,.131,-.139],[.02,.131,-.139]),...sides.map(s=>wire([s*.083,.137,-.134],[s*.13,.137,.01]))])
+  const eye=s=>glasses==='round'?[S.ring('head',[s*.05,.124,-.1305],.033,.0036)]:glasses==='square'?frame.map((q,i)=>{const e=frame[(i+1)%4];return wire([s*(.052+q[0]),q[1],-.1305],[s*(.052+e[0]),e[1],-.1305])}):[S.box('head',[s*.051,.126,-.1305],[.035,.024,.007],.012,.001)];
+  add(M.dark,.0055,[-.15,hy+.075,-.16,.15,hy+.17,.03],[...sides.flatMap(eye),wire([-.02,.131,-.1325],[.02,.131,-.1325]),...sides.map(s=>wire([s*.083,.137,-.1275],[s*.122,.135,.03]))])
  }
  // Watch, bag and the parts of a backpack. Straps are painted on the clothes.
  if(!long)add(M.dark,.0085,span([['fore-1',[0,-.215,0]],['fore-1',[0,-.24,0]]],.05),[clip(S.cone('fore-1',[0,-.2,0],[0,-.25,0],.0335,.0315),S.place('fore-1',(x,y)=>abs(y+.226)-.0125)),S.ball('fore-1',[.004,-.226,.0],[.036,.021,.021],.004)]);
