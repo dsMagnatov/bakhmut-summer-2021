@@ -222,9 +222,8 @@ function shopping(){
    solid(u,z,5.58,3.91,upperRoof(h)+.31,a);
    finish()
  }
- umbrella(x+3.52,1.29,'bd5046');
- planter(x-3.62,-2.58,1.61,gold);planter(x+3.62,-7.01,-1.53,'ef774e');
- sidewalkBoard(x-2.77,.71,.42,'ХЛІБ','275453');sidewalkBoard(x+2.61,-13.03,-.61,'АПТЕКА',slate);
+ planter(x-3.12,-2.58,1.61,gold);planter(x+2.35,-7.01,-1.53,'ef774e');
+ sidewalkBoard(x-2.77,.71,.42,'ХЛІБ','275453');sidewalkBoard(x+2.61,-13.03,-.61,'ЛІКИ',slate);
  merchantHouse(-24.6,-8.95,PI/2);tradeHouse(-24.65,6.95,PI/2);
  topTalivka();
  tree(-15.49,4.19,4.15,1);
@@ -257,7 +256,7 @@ function shopping(){
    }
  }
  bicycle(x+3.21,-3.78,-1.3);
- bin(x-2.83,2.894,'407d73');bin(x-4.13,9.68,'416679',-.7,true);bin(x-5.54,9.68,'428462',-.7,true);
+ bin(x-2.83,2.894,'407d73');bin(x-7,10.42,'416679',-.1,true);bin(x-8.7,10.42,'428462',.06,true);
  cone(x+2.22,4.196);cone(x+2.28,5.11);
  for(let i of [-1,1]){
    // Utility covers, grates and short repairs to the road surface.
@@ -285,8 +284,8 @@ function townDetails(){
   bin(5.39*s,7.274,'4a8276',-.55*s);
   planter(4.98*s,8.921,-s*.19,s===1?'e96076':'eba735',1.21);
   planter(s*3.773,-.477,-.23*s,s===1?gold:red,1.34);
-  bin(marketX+3.04*s,8.71,'4d796f',s*.27,true);
-  planter(marketX+2.756*s,-2.36,-s*.14,'e9ac41',1.24);
+  bin(marketX+(s<0?3.04:3.6)*s,8.71,'4d796f',s*.27,true);
+  planter(marketX+(s<0?2.42:3.1)*s,-2.36,-s*.14,'e9ac41',1.24);
   bin(wineryX+s*3.54,.66);
   planter(wineryX+s*2.34,5.86,0,'d76865',1.81);
   bin(westBank-1.49,3.97*s,'4c7f70',s);

@@ -69,6 +69,9 @@ function solid(x,z,w,d,h,turn=0){
  let m=at(x,z,0,turn);
  blockers.push({n:normal(x,z),right:m.slice(0,3),back:m.slice(8,11),w:w/2,d:d/2,h:h+hillAt(x,z)})
 }
+// Balconies, awnings and porches stop no one, but nothing may grow into them.
+const keepOut=[];
+function reserve(x,z,w,d,h,turn=0){solid(x,z,w,d,h,turn);keepOut.push(blockers.pop())}
 const cache={};
 function rgb(c){if(typeof c!=='string')return c;if(!cache[c])cache[c]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255);return cache[c]}
 function tint(c,k){return rgb(c).map(x=>x*k)}

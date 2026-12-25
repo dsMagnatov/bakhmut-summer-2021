@@ -3,8 +3,8 @@
 let wheelTurn=0;
 function railDeck(x,z){
  if(abs(z-railBridgeZ)>1.8)return 0;
- const u=abs(x-52)*cos(z/R);
- return u<6?.36:u<7.6?.36*(7.6-u)/1.6:0
+ const u=abs(x-52)*cos(z/R)*1.25;
+ return u<6?.36:u<7.2?.36*(7.2-u)/1.2:0
 }
 function stoneWall(p,L,h,seedX){
  // p(u,y) maps along the wall. Irregular blocks, a coping and hanging greens.

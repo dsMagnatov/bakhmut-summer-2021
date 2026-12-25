@@ -280,12 +280,12 @@ const cityParts=[
  for(let j=0;j<44;j++){
    const a=rand(-44.6,-28.7),b=rand(-14.82,9);
    if(abs(a+29.58)<1.79||abs(b)<2||abs(a-parkX)<3.54||b<-1.2)continue;
-   tree(a,b,rand(3,5.5),j%4===0)
+   tree(a,b,rand(3,5.5))
  }
  bench(parkX-3,1.41,PI);bench(parkX+2.58,1.41,PI);lantern(parkX+1.28,1.47);
  finish()
  },
  ()=>townDetails(),()=>{courtyard();repairs()},()=>country(),()=>station(),()=>coachStop(),()=>districts(),()=>plantedStreets(),
- ()=>{marketGarden();finish()},()=>outerDistricts(),()=>{streetDetails();streetSeats()}
+ ()=>{marketGarden();finish()},()=>outerDistricts(),()=>{streetDetails();plantGrove();streetSeats()}
 ];
 function city(){for(const part of cityParts)part()}

@@ -7,6 +7,8 @@ const coats=['f0b878','9fc8c8','dc8f74','cbd59c','ecdcb4','90b6c0','e8a59a','d8c
 const enamel=['6fa7a6','c9705a','5f8fae','d9a94e','7f9f74','b9b3a2','8b6a55'];
 // Small parts live in their own buffer. They are drawn near the viewer only.
 let fine=new Sink();
+// A slightly smaller copy, so that a landmark keeps a pavement around it.
+function fitted(k,fn){object([k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1],fn)}
 function detail(fn){
  if(buffer===fine){fn();return}
  const keep=buffer;buffer=fine;fn();fine=buffer;buffer=keep
@@ -387,7 +389,7 @@ function podyizd(x,z,c,n,key){
    for(const s of [-1,1])rod([s*1,1.95,.02],[s*1,2.52,1.2],.032,iron,4);
    detail(()=>{for(let i=1;i<9;i++)quad([-1.15+i*.255,2.872,.01],[-1.12+i*.255,2.872,.01],[-1.12+i*.255,2.512,1.4],[-1.15+i*.255,2.512,1.4],tint(c,.82))})
   }
-  addressPlate(-1.08,2.12,.008,'',n,false,key);
+  if(n)addressPlate(-1.08,2.12,.008,'',n,false,key);
   orb(.9,2.34,.12,.09,.12,.09,'fff0be',6,4);
   if(chance(.6))for(const s of [-1,1])rod([s*.99,.2,.3],[s*.99,.95,1.5],.026,'5d7a7c',4)
  })
@@ -425,11 +427,15 @@ function levelsFor(h){return Math.round(h/1.74)}
 function flatHeight(h){return levelsFor(h)*pitch}
 const floorPitch=pitch;
 // Real numbers of the houses with known walls. The rest are made up.
+const addressBook=new Set();
 const knownHouses={'-86.41,-36.22':117};
 function apartment(x,z,w,h,turn=0,paint=null,artSide=0,number=knownHouses[x+','+z]||1+abs(Math.round(x*3+z))%89){
- const d=4.6,F=levelsFor(h),H=flatHeight(h);
- keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number,street:streetNear(...offsetPoint(x,z,turn,0,d/2))}),turn));
- solid(x,z,w,d+.1,H+.4,turn)
+ const d=4.6,F=levelsFor(h),H=flatHeight(h),street=streetNear(...offsetPoint(x,z,turn,0,d/2));
+ // No two houses of a street share a number.
+ while(street&&addressBook.has(street+number))number+=2;
+ addressBook.add(street+number);
+ keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number,street}),turn));
+ solid(x,z,w,d+.1,H+.4,turn);reserve(x,z,w,d+2.5,H,turn)
 }
 function flats(w,d,F,{paint,artSide=0,number=7,street=''}){
  const H=F*pitch,panelled=F>=6||chance(.45),pitched=F<=5&&!artSide&&chance(.5);
@@ -484,11 +490,12 @@ function flats(w,d,F,{paint,artSide=0,number=7,street=''}){
   const house='house '+Math.round(L*100)+street+number;
   if(i===0&&street){
    // The address hangs between the ground and first floors, clear of balconies.
-   const free=[...Array(m).keys()].filter(j=>j!==e&&!slabs.some(s=>s[1]<4&&abs(s[0]-(j+.5)*b+L/2)<b*.6)),spots=free.length>1?[free[0],free[free.length-1]]:free.length?free:[0,m-1];
-   for(const j of spots)addressPlate((j+.5)*b-L/2,free.length?2.72:2.55,free.length?.03:.05,street,number,number%3>0,house)
+   // One plate a house, on the blank wall closest to the entrance.
+   const free=[...Array(m).keys()].filter(j=>j!==e&&!slabs.some(s=>s[1]<4&&abs(s[0]-(j+.5)*b+L/2)<b*.6)),j=free.length?free.sort((a,b)=>abs(a-e)-abs(b-e))[0]:e?0:m-1;
+   addressPlate((j+.5)*b-L/2,free.length?2.72:2.55,free.length?.03:.05,street,number,number%3>0,house)
   }
   if(i===2)yellowPipe(L,2.68);
-  if(i===0){podyizd((e+.5)*b-L/2,0,alt,number,house);frontGarden(L,.02,(e+.5)*b-L/2)}
+  if(i===0){podyizd((e+.5)*b-L/2,0,alt,street?0:number,house);frontGarden(L,.02,(e+.5)*b-L/2)}
   if(pitched&&!end)for(const s of [-1,1])downpipe(s*(L/2-.14),H-.2);
   detail(()=>{
    // Rising damp, streaks below the sills and an occasional tangle of cable.
@@ -595,7 +602,7 @@ function house(x,z,turn=0){
   cyl(w/2+.24,.38,d/2-.35,.27,.8,'5d8798',9,.3);cyl(w/2+.24,.79,d/2-.35,.25,.03,'8fc6c4',9);
   detail(()=>{for(let i=0;i<14;i++){const q=floor(i/5);rod([-w/2-.42,.12+q*.17,-1.2+(i%5)*.19+(q%2)*.09],[-w/2-.06,.12+q*.17,-1.2+(i%5)*.19+(q%2)*.09],.085,i%3?'a87a50':'c59a68',6)}})
  },turn));
- solid(x,z,w,3.68,4.16,turn)
+ solid(x,z,w,3.68,4.16,turn);reserve(...offsetPoint(x,z,turn,0,.6),w+.4,5.2,4.16,turn)
 }
 // Leaves store how lit they are in the green channel, above two. The painter
 // restores green from the other two and cuts the crown into a light and a dark
@@ -630,10 +637,52 @@ function clump(x,y,z,r,ry,c,n=10,m=6,rz=r){
  detail(()=>{for(let i=7;i<22;i++)sprig(i)})
 }
 function shrub(x,y,z,rx,ry,rz,c){clump(x,y,z,rx,ry,c,8,4,rz)}
+// Trees are only noted while the town is being built. They are planted last,
+// when every wall, kerb and shelter is known.
+const grove=[],crownReach=[.36,.17,.27,.27],crownFoot=[.42,.2,.44,.12];
 function tree(x,z,h,type=0){
  if(waterAt(x,z,.62))return;
+ if(h>2.2)solid(x,z,.3,.3,h);
+ if(!(type in crownReach))type=0;
+ grove.push({x,z,n:normal(x,z),h,type,trunk:h>2.2?blockers[blockers.length-1]:null})
+}
+function plantGrove(){
+ for(const t of grove){if(t.trunk)t.n=t.trunk.n;t.r=t.h*crownReach[t.type];t.low=t.h*crownFoot[t.type]}
+ const kept=[];
+ for(const t of grove){
+  const n=t.n,m=at(R*atan2(n[0],n[1]),R*Math.asin(n[2])),near=blockers.filter(b=>b!==t.trunk&&dot(b.n,n)>.95),others=grove.filter(o=>o!==t&&!o.gone&&dot(o.n,n)>.99);
+  const roadsHere=roadsNear(mul(n,R),-1,6.2),tall=[...near,...keepOut.filter(b=>dot(b.n,n)>.95)].filter(b=>b.h>t.low+.3),walls=tall.filter(b=>b.w>.6||b.d>.6),posts=tall.filter(b=>b.w<=.6&&b.d<=.6&&!grove.some(o=>o.trunk===b));
+  const gap=(p,b)=>{const u=abs(dot(p,b.right))*R-b.w,v=abs(dot(p,b.back))*R-b.d;return u<0&&v<0?max(u,v):Math.hypot(max(u,0),max(v,0))};
+  // A tree that has to step aside must not step into a named view.
+  const views=stops.map(([,u,v,a,,far])=>({n:normal(u,v),m:at(u,v,0,a),far})).filter(q=>dot(q.n,n)>.93);
+  // Nor may its crown hang in front of a sign.
+  const words=lettering.filter(o=>o.h>.1&&dot(o.at,n)>R*.98&&len(o.at)-R<t.h&&len(o.at)-R>t.low-.2);
+  const fits=(p,k,moved)=>{
+   if(words.some(o=>{const v=sub(mul(p,R),o.at),c=clamp(dot(v,o.n),0,3.6),e=sub(v,mul(o.n,c));return len(sub(e,mul(p,dot(e,p))))<t.r*k+.25}))return false;
+   if(views.some(q=>{const g=dot(p,q.m.slice(8,11))*R,e=abs(dot(p,q.m)*R);return g>(moved?-9:1)&&g<q.far+t.r*k&&e<t.r*k+min(3.2,.8*max(0,q.far-g)+.5)}))return false;
+   if(waterAt(R*atan2(p[0],p[1]),R*Math.asin(p[2]),.62)||ribbonGap(mul(p,R),roadsHere).g<max(.34,t.low*k<2.15?t.r*k*1.12:0))return false;
+   if(walls.some(b=>gap(p,b)<t.r*k+.36)||posts.some(b=>gap(p,b)<t.r*k*.8)||near.some(b=>gap(p,b)<.28))return false;
+   return !others.some(o=>len(sub(o.n,p))*R<.46*(o.r+t.r*k))
+  };
+  let best=null;
+  for(const k of [1,.88,.77,.67,.58])for(let d=0;d<=2.6;d+=.32){
+   const cost=d+(1-k)*3.2;if(best&&cost>=best.cost)break;
+   for(let a=0;a<(d?14:1);a++){
+    const p=unit(add(add(n,m,d*cos(a*TAU/14)/R),m.slice(8,11),d*sin(a*TAU/14)/R));
+    if(fits(p,k,d>0)){best={p,k,cost};break}
+   }
+  }
+  if(!best){t.gone=true;if(t.trunk)blockers.splice(blockers.indexOf(t.trunk),1);continue}
+  t.n=best.p;t.h*=best.k;t.r*=best.k;t.shift=len(sub(n,best.p))*R;kept.push(t);
+  if(t.trunk){t.trunk.n=best.p;t.trunk.h=t.h+hillAt(R*atan2(best.p[0],best.p[1]),R*Math.asin(best.p[2]))}
+ }
+ for(const t of kept)drawTree(R*atan2(t.n[0],t.n[1]),R*Math.asin(t.n[2]),t.h,t.type,t.x,t.z);
+ finish()
+}
+function drawTree(x,z,h,type,kx,kz){
+ if(type===3)return drawSpruce(x,z,h);
  const k=h/4;
- keyed(x,z,()=>place(x,z,()=>{
+ keyed(kx,kz,()=>place(x,z,()=>{
   cyl(0,.26*h,0,.13*k+.03,h*.62,'7a5a45',7,.075*k+.02);cyl(0,.5,0,.145*k+.035,1.1,'f2ecdc',7,.13*k+.03);
   if(type===1){
    const c=pick(['4b9468','559f6c','448a62']);
@@ -647,6 +696,5 @@ function tree(x,z,h,type=0){
    clump(0,h*.82,0,.98*k,h*.22,tint(c,1.05));
    for(let j=0;j<4;j++){const a=j*PI/2+rand(0,.7);clump(.78*k*cos(a),h*rand(.58,.68),.78*k*sin(a),rand(.62,.8)*k,h*rand(.15,.19),tint(c,rand(.92,1.05)))}
   }
- }));
- if(h>2.2)solid(x,z,.3,.3,h)
+ }))
 }

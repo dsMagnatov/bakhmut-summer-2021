@@ -329,7 +329,54 @@ for(const [i,q] of [...streetBoards,...posters].entries()){
  }
 }
 assert.equal(streetBoards.length,17);
-assert.ok(wearCount.every(n=>n>=15));
+for(const [kind,n] of Object.entries({crack:40,net:25,sealed:15,patch:30,trench:10,pothole:12,potholes:8,puddle:25,big:6,oil:10,skid:4,cover:20,grate:4,bump:12,sand:15,hump:3,chalk:3}))
+ assert.ok(roadArt[kind]>=n,'Road marks: '+kind+' '+roadArt[kind]);
+// Nothing but wheels, feet and paint on the tarmac: no kerb of a crossing
+// street, no steps, no porch, no trunk.
+{
+ const wide=new Map(),key=p=>gridKey(...p.map(v=>floor(v/gridCell)));let checked=0;const found=new Set();
+ for(const b of staticBatches){const a=b.data;for(let i=0;i<a.length;i+=24){
+  const l=Math.hypot(a[i],a[i+1],a[i+2])-R;if(l<.42||l>1.6)continue; // weeds are lower, leaves higher
+  const p=[a[i]*R/(l+R),a[i+1]*R/(l+R),a[i+2]*R/(l+R)],c=p.map(v=>floor(v/.5)).join();
+  if(!wide.has(c))wide.set(c,ribbonGap(p,roadsNear(p)).g);checked++;
+  if(wide.get(c)<.2&&ribbonGap(p,roadsNear(p)).g<-.04)found.add([R*atan2(p[0],p[1]),R*Math.asin(p[2]/R),l].map(v=>v.toFixed(1)).join('/'))
+ }}
+ assert.deepEqual([...found].slice(0,12),[],'On the tarmac: '+[...found].filter((_,i)=>i%Math.ceil(found.size/12)===0).join(' '));
+ // The kerbs themselves: every piece lies outside all the other streets.
+ let pieces=0;
+ for(const r of roadNet)for(const s of [-1,1])for(const q of kerbRows(r,s))if(q.ok){
+  const p=mul(unit(lerp(q.A.point(s*(q.u+.06),0),q.B.point(s*(q.u+.06),0),q.t)),R);pieces++;
+  assert.ok(ribbonGap(p,roadsNear(p,r.id),unit(sub(q.B.point(0,0),q.A.point(0,0)))).g>-.02,'Kerb across '+r.name+' '+r.id+' at '+q.A.dist)
+ }
+ console.log('PASS:',pieces,'kerb points stop at the corners,',checked,'points above the ground keep off the tarmac,',Object.values(roadArt).reduce((a,b)=>a+b,0),'road marks')
+}
+// Crowns stay out of walls and trunks off the kerbs.
+for(const t of grove)if(!t.gone){
+ const p=mul(t.n,R);assert.ok(ribbonGap(p,roadsNear(p)).g>.3,'Trunk at a kerb '+[t.x,t.z]);
+ for(const b of [...blockers,...keepOut]){
+  if(b===t.trunk||b.h<t.low+.3||b.w<.61&&b.d<.61||dot(b.n,t.n)<.95)continue;
+  const u=abs(dot(t.n,b.right))*R-b.w,v=abs(dot(t.n,b.back))*R-b.d;
+  assert.ok(max(u,v)>0&&Math.hypot(max(u,0),max(v,0))>t.r+.3,'Tree in a wall '+[t.x,t.z])
+ }
+}
+assert.ok(grove.filter(t=>!t.gone).length>220);
+// A name or a number hangs once on each side of a house, an address once in town.
+{
+ const seen=new Map(),twice=[];
+ for(const o of lettering){
+  if(o.h<.09||o.str.length<2)continue;
+  for(const q of seen.get(o.str)||[])if(len(sub(o.at,q.at))<11&&dot(o.n,q.n)>.35)twice.push(o.str+' '+[R*atan2(o.at[0],o.at[1]),R*Math.asin(o.at[2]/len(o.at))].map(v=>v.toFixed(1)));
+  seen.set(o.str,[...seen.get(o.str)||[],o])
+ }
+ assert.deepEqual(twice,[],'Twice on one side: '+twice);
+ for(const [str,list] of seen)if(/, [0-9]+$/.test(str))assert.ok(list.every(q=>len(sub(q.at,list[0].at))<.3),'Address twice: '+str)
+}
+// The inscription on the square stands clear of the fountain and the benches.
+{
+ const word=blockers.find(b=>len(sub(b.n,normal(1.5,6.05)))*R<.05);assert.ok(word);
+ for(const b of blockers)if(b!==word&&dot(b.n,word.n)>.9)assert.ok(max(separation(word,b),separation(b,word))>.4,'Too close to the letters')
+}
+console.log('PASS:',grove.filter(t=>!t.gone).length,'trees clear of walls and kerbs, single plates and signs, open square');
 console.log('PASS: stop signs, road markings, open entrances and correctly oriented shelters');
 const dots=Array.from(walkMap().matchAll(/left:([0-9.]+)%;top:([0-9.]+)%/g),m=>[3.6*m[1],2.36*m[2]]);
 assert.equal(dots.length,stops.length);
@@ -489,7 +536,7 @@ player.n=spawn;player.forward=onPlane(mul(Z,-1),spawn);tick(100);assert.ok(arm>l
     const k=index[(i-start)*3+v],from=t.a.subarray(t.j+v*6,t.j+v*6+6),mark=B[k*12+11];assert.ok(k<vertices.length/12);
     for(let c=0;c<3;c++)worst=max(worst,abs(lo[c]+S[k*6+c]/65535*span[c]-from[c]));
     const tone=[0,1,2].map(c=>B[k*12+8+c]/200);
-    const [r,g,b]=[mark===3?tone[0]+2:mark===4?tone[0]+4:mark===5?-tone[0]:tone[0],mark===2?tone[1]+2:tone[1],mark===1?tone[2]+2:tone[2]];
+    const [r,g,b]=[mark===3?tone[0]+2:mark===4?tone[0]+4:mark===5?-tone[0]:tone[0],mark===2?tone[1]+2:mark===6?tone[1]+4:tone[1],mark===1?tone[2]+2:tone[2]];
     assert.ok(max(abs(r-from[3]),abs(g-from[4]),abs(b-from[5]))<.0035,'Colour '+[r,g,b]+' '+[...from.slice(3)]);checked++
    }
   }

@@ -65,7 +65,7 @@ function dalivia(){
    }
  });
  for(let s of [-1,1]){
-   tree(x+(s<0?4.55:7.68)*s,z+1.14,5.81);roses(x+(s<0?2.87:6)*s,z+6.1);
+   tree(x+(s<0?4.55:7.68)*s,z+1.14,5.81);roses(x+(s<0?2.6:6.2)*s,z+7.1);
    planter(x+3.49*s,z+5.44,-s*.23,s===1?red:'ed96af',1.29)
  }
  sidewalkBoard(x-2.04,z+4.454,.36,'КВІТИ',jade);
@@ -147,11 +147,11 @@ function courtyard(){
    apartment(x+j*11,-1.59,10.74,8.89,-j*PI/2,j===1?'dd9871':'e6c3a7',j);
    for(let k=0;k<5;k++){
      let u=x+j*7.61,v=-7.37+k*2.86;
-     tree(u,v,rand(4.42,6.34));place(u,v,()=>cyl(0,.568,0,.291,1.18,milk,7,.215));
-     if(k===0)place(u,4.91,()=>pickets(0,.01,0,2.06,'439887'))
+     tree(u,v,rand(4.42,6.34));
+     if(k===0)place(u,4.36,()=>pickets(0,.01,0,2.06,'439887'))
    }
-   bench(x+j*5.58,8.58,PI);bin(x+j*6.99,7.79);lantern(x+j*9.54,4.38);
-   planter(x+3.47*j,8.39,0,red);
+   bench(x+j*5.1,8.58,PI);bin(x+j*6.99,7.79);lantern(x+j*9.54,4.38);
+   planter(x+2.95*j,8.39,0,red);
    patch(x+j*6.2-1.01,x+j*6.2+1.01,4.81,5.05,.093,'378a7f')
  }
  for(let j=0;j<7;j++){
@@ -236,7 +236,7 @@ function repairs(){
    solid(s*5.68,z,.68,2.32,1.13);
    apartment(7.08*s,z-8.11,8.37,8.96,0,s>0?'e1b9a1':'dec5a1',s);
    for(let j of [-1,1])tree(s*(11.93+j*1.04),z-6.28+j,4.94);
-   house(s*8.7,z+7.87,PI)
+   house(s>0?9.69:-8.2,z+(s>0?8.94:8.42),PI)
  }
  patch(-5,5,z-1.45,z+1.45,-1.315,'543934',.86);
  solid(0,z,7.99,3.01,.38);
@@ -257,7 +257,7 @@ function repairs(){
    }
  },.42);
  solid(-8.58,z+.88,3.23,1.45,1.23,.42);
- finish();trackedDigger(-5.97,z-3.33);
+ finish();trackedDigger(-5.97,z-2.8);
 
 }
 function combineHarvester(x,z){
@@ -378,7 +378,7 @@ function country(){
  finish();combineHarvester(x+3.9,27.2);finish();
  for(let k=0;k<21;k++)wheat(x+rand(3.56,4.72),rand(25.86,32.12));
  for(let j of [-1,1])for(let k=0;k<26;k++){
-   place(j*rand(4.5,12.1),worksZ+rand(4.9,5.98),()=>{
+   place(j*rand(4.5,12.1),worksZ+rand(7.15,7.5),()=>{
      tuft(0,0,0,.447);poppy(0,.05,.07,.542,k%3?red:white)
    },rand(-1,1))
  }
@@ -391,7 +391,7 @@ function coachStop(){
  // A single paved station forecourt, without a second road along the kerb.
  patch(-55.6,-49.63,-2.38,9.5,.083,'cbbfae',.78);
  for(let i=0;i<7;i++)patch(-55.6,-49.63,-1.73+1.6*i,-1.66+1.6*i,.092,walkway,.78);
- place(-43,-10,()=>{
+ place(-42.38,-10,()=>{
    box(0,1.85,0,9.73,4.53,4.44,'dbbb9a');
    box(0,4.25,0,10.1,.44,4.64,'ece2ca');
    for(let j=-4;j<=4;j++){
@@ -403,7 +403,7 @@ function coachStop(){
    box(0,3.29,2.93,10.34,.176,2.16,jade);
    box(0,3.86,3.92,8.37,.981,.192,'336875');sign('АВТОВОКЗАЛ',0,3.86,4.031,.677,white)
  },-PI/2);
- solid(-43,-10,9.73,4.45,4.51,-PI/2);
+ solid(-42.38,-10,9.73,4.45,4.51,-PI/2);
  place(-53.22,7.65,()=>{
    box(0,1.29,0,4.74,1.965,2.07,'ffbf38');
    box(0,2.326,0,4.72,.18,2.12,milk);

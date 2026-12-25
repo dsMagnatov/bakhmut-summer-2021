@@ -46,10 +46,10 @@ function trolleyZ(x){
 const trolleyLine=Array.from({length:81},(_,i)=>{let x=half*(i/40-1);return [x,trolleyZ(x)]});
 const roads=[
  ['Василя Першина',1.7,[...trolleyLine.filter(p=>p[0]<16.4),[16.4,13]]],
- ['Велика Покровська',1.58,[[-78,-19],[-75,-19.37],[-58,-19.5],[-48,-19.8],[-31,-21],[-18,-22],[15,-22],[31,-21],[60,-21],[74,-20],[87,-20],[101,-25],[117,-27]]],
+ ['Велика Покровська',1.58,[[-78,-19],[-75,-19.37],[-58,-19.5],[-48,-19.8],[-40,-19.85],[-31,-21],[-18,-22],[15,-22],[31,-21],[60,-21],[74,-20],[87,-20],[95,-21.2],[101,-25],[117,-27]]],
  ['Чайковського',1.42,[[-124,-7],[-111,-10],[-106,-16.51],[-88,-16.54],[-81,-16.76],[-78,-19]]],
  ['Миру',1.31,[[-20.57,-41],[-19,-29],[-18.2,-22],[-18.2,13],[-18.9,28],[-20,40]]],
- ['Незалежності',1.35,[[12,-42],[14,-31],[15,-22],[16,-9],[16.4,13],[16.4,28],[17.4,40.3]]],
+ ['Незалежності',1.35,[[12,-42],[14,-31],[15,-22],[16.3,-17.4],[17.1,-13],[17.1,-1.5],[16.6,6],[16.4,13],[16.4,28],[17.4,40.3]]],
  // The market frontage on Torhova is a pedestrian walk. The delivery
  // approach joins Nyzhnia on the river side of the arcade.
  ['',.91,[[44.74,-21],[44.8,-16.3]]],
@@ -73,14 +73,14 @@ const roads=[
  ['',1.03,[[-19.9,40],[-9,40.5],[17.4,40.3],[29,37],[42.7,37]]],
  ['Партизанська',1.34,[[62,-41],[60,-21],[61,-9],[61,13],[63,23],[61,38]]],
  ['',1.15,[[85,-40],[87,-30],[87,-20]]],
- ['',1.19,[[109,-38],[101,-25],[100,-12],[101,3],[100,16.2],[98,25],[99,37]]],
+ ['',1.19,[[109,-38],[101,-25],[101,-12],[101,3],[100,16.2],[98,25],[99,37]]],
  ['',1.08,[[60.9,-30],[76,-32],[87,-31],[105.67,-32.59]]],
  ['',1.03,[[101,3],[113,4],[half,2]]],
- ['',1.12,[[63,23],[74,25],[87,23],[98,25],[113,28],[half,27]]],
- ['',1.05,[[79,13],[74,25],[76,37]]],
+ ['',1.12,[[63,23],[74,25],[87,23],[98,25],[113,28],[half,28.2]]],
+ ['',1.05,[[79,13],[77.3,19.4],[75.4,22.9],[74,25],[76,37]]],
  ['',1.05,[[61,38],[76,37],[89,35],[99,37],[117,36]]],
  ['',1.05,[[117,-27],[113,-16],[113,4],[116,19],[113,28],[117,36]]],
- ['',1.03,[[-half,27],[-109,27]]],['',1.03,[[-half,2],[-121,2]]],
+ ['',1.03,[[-half,28.2],[-115.5,28.2],[-109,27]]],['',1.03,[[-half,2],[-121,2]]],
  ['',1.09,[[-half,-7],[-124,-7]]],['',1.09,[[113,-9],[half,-7]]],
  ['',1.59,[[61,13],...trolleyLine.filter(p=>p[0]>61)]],
  ['',1.03,[[-80,-28],[-66,-30],[-60,-38]]],
@@ -94,7 +94,7 @@ const roads=[
  ['',1.03,[[-53,37],[-51.45,40.19],[-47.25,42.39],[-37,42.84],[-26,42.15],[-20,40]]],
  ['',1.03,[[117,36],[122,36.94],[half,37.11]]],
  ['',1.03,[[-half,37.11],[-117,36.6],[-110.85,35.57],[-106,33]]],
- ['',1.18,avenue([southEnd.localPoint(normal(-84,37)),[8.71,-15.88],[8.71,14],[9.57,18.38],southEnd.localPoint(normal(9.42,40.36))])],
+ ['',1.06,avenue([southEnd.localPoint(normal(-84,37)),[8.71,-15.88],[8.71,14],[9.57,18.38],southEnd.localPoint(normal(9.42,40.36))])],
  ['',1.01,avenue([[8.71,-12.107],[17.546,-13.911],southEnd.localPoint(normal(-53,37))])]
 ];
 // Round bends in physical metres, not degrees. Keep endpoints pinned,
@@ -142,46 +142,153 @@ function roadSections(points){
 // Index the roads before planting the outlying gardens and fields.
 const roadside=roads.flatMap(([,w,path])=>roadSections(path).map(q=>({p:normal(q.x,q.z),w})));
 function roadLevel(id){return id===0?.151:id<3?.143:id<13?.135:.126}
-// Rounded aprons keep the outside corners and verges continuous where two
-// streets meet at oblique angles. The centre is below the running surface.
-function junction(x,z,w,rim){
- const m=at(x,z),c=surface(x,z,.12);
- const edge=(j,r,h)=>mul(unit(transform(m,[r*cos(j*PI/6),0,r*sin(j*PI/6)])),R+h);
- for(let i=0;i<12;i++){
-  const a=edge(i,w,.12),b=edge(i+1,w,.12);
-  tri(c,a,b,asphalt);
-  quad(a,b,edge(i+1,rim,.084),edge(i,rim,.084),walkway)
- }
+// Every street is a ribbon. The kerbs do not follow the single ribbons but the
+// outline of all of them together: where two streets meet, their edges stop
+// each other and turn the corner in a curve, so nothing crosses the tarmac.
+const roadNet=roads.map(([name,w,path],id)=>{
+ const list=roadSections(path);
+ return {id,name,w,list,h:roadLevel(id),rim:name ? .84 : .56,axis:list.map(q=>surface(q.x,q.z)),total:list[list.length-1].dist}
+});
+const roadGrid=new Map(),gridCell=7;
+const gridKey=(a,b,c)=>((a+9)*20+b+9)*20+c+9;
+for(const r of roadNet)for(let i=1;i<r.axis.length;i++){
+ const a=r.axis[i-1],b=r.axis[i],v=sub(b,a),l=len(v),k=gridKey(...a.map((x,n)=>floor((x+b[n])/2/gridCell)));
+ if(!roadGrid.has(k))roadGrid.set(k,[]);
+ roadGrid.get(k).push({id:r.id,w:r.w,h:r.h,a,v:mul(v,1/l),l,from:r.list[i-1].dist,rest:r.total-r.list[i-1].dist})
 }
-function streetNetwork(){
- for(const [id,[name,w,path]] of roads.entries()){
-   const list=roadSections(path),rim=w+(name ? .84 : .56),h=roadLevel(id);
-   for(const p of [path[0],path[path.length-1]])junction(...p,w,rim);
-   for(let i=1;i<list.length;i++){
-    const a=list[i-1],b=list[i],strip=(l,r,y,c)=>quad(a.point(l,y),b.point(l,y),b.point(r,y),a.point(r,y),c);
-    for(let s of [-1,1]){
-      strip(0,s*w,h,asphalt);
-      strip(s*(w-.08),s*rim,.089,walkway);
-      // Connect the asphalt, kerb top and paving with a continuous riser.
-      // Matching end vertices keep the edge closed even at a grazing angle.
-      const l=s*w,r=s*(w+.131),top=h+.039;
-      quad(a.point(l,h),b.point(l,h),b.point(l,top),a.point(l,top),'bcb8ab');
-      strip(l,r,top,'e5e1ce');
-      quad(a.point(r,top),b.point(r,top),b.point(r,.089),a.point(r,.089),'bcb8ab');
-      if(name&&i%4===0)strip(s*(w-.22),s*(w-.115),h+.009,'97a19a');
-    }
-    if(i%7===0){
-     let v=.7*w*sin(21*i);
-     tri(a.point(v,h+.008),b.point(v+.13,h+.008),b.point(v+.21,h+.008),i%2?'708989':'7c9390')
-    }
-    if(id<=2&&floor(a.dist/1.52)%2===0&&![16,-18,-48,61,30,-78,44].some(x=>abs(a.x-x)<2.35))strip(-.045,.045,h+.014,milk)
-   }
-   finish()
+// Pieces of the other streets around a point on the ground.
+function roadsNear(p,skip=-1,reach=7){
+ const c=p.map(x=>floor(x/gridCell)),out=[];
+ for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){
+  const list=roadGrid.get(gridKey(c[0]+i,c[1]+j,c[2]+k));
+  if(list)for(const s of list)if(s.id!==skip&&(s.a[0]-p[0])**2+(s.a[1]-p[1])**2+(s.a[2]-p[2])**2<reach*reach)out.push(s)
  }
- for(let [x,z] of [[-48,13],[16.4,13],[-18.2,13],[61,13],[15,-22],[-18.2,-22],[-48,-19.8],[40,-21]]){
-   for(let s of [-1,1])for(let j=-3;j<=3;j++)patch(x-.105+j*.36,x+.105+j*.36,z+s*2.92-.47,z+s*2.92+.47,.172,milk,.56)
+ return out
+}
+// Distance to the edge of the closest of them, negative on its tarmac.
+function ribbonGap(p,near,along=null){
+ let best=9,k=0,h=0,id=-1;
+ for(const s of near){
+  const x=p[0]-s.a[0],y=p[1]-s.a[1],z=p[2]-s.a[2],t=clamp(x*s.v[0]+y*s.v[1]+z*s.v[2],0,s.l);
+  let g=Math.hypot(x-s.v[0]*t,y-s.v[1]*t,z-s.v[2]*t)-s.w;
+  // A street that ends on our axis must not dent the opposite kerb.
+  const e=min(s.from+t,s.rest-t);if(along&&e<.15)g+=1-e/.15;
+  if(g<best){best=g;h=s.h;id=s.id;k=along?.95*clamp((sqrt(max(0,1-(along[0]*s.v[0]+along[1]*s.v[1]+along[2]*s.v[2])**2))-.2)*2):0}
+ }
+ return {g:best,k,h,id}
+}
+function kerbLine(r,near,A,B,t,s){
+ // The middle and the side of the street here, both in metres.
+ const o=lerp(A.point(0,0),B.point(0,0),t),e=mul(sub(lerp(A.point(1,0),B.point(1,0),t),o),s),along=unit(sub(B.point(0,0),A.point(0,0)));
+ const at=u=>{const a=o[0]+e[0]*u,b=o[1]+e[1]*u,c=o[2]+e[2]*u,k=R/sqrt(a*a+b*b+c*c);return [a*k,b*k,c*k]};
+ let u=r.w,q;
+ for(let n=0;n<26;n++){
+  q=ribbonGap(at(u),near,along);
+  const a=u-r.w,f=min(a,q.g)-(q.k>0?max(q.k-abs(a-q.g),0)**2/(4*q.k):0);
+  if(f>-.003||u>r.w+2.2)break;
+  u-=f
+ }
+ const a=u-r.w,ok=u<=r.w+2.2&&a<=q.g+.002,m=ok&&q.k>0?clamp((q.k-(q.g-a))/(2*q.k),0,.5):0;
+ return {A,B,t,u,ok,y:r.h+(q.h-r.h)*m,edge:ribbonGap(at(r.w),near).g}
+}
+// The outline on one side of a street, with exact points where it is cut.
+function kerbRows(r,s){
+ const rows=[],w0=r.w+1.2;
+ for(let i=1;i<r.list.length;i++){
+  const A=r.list[i-1],B=r.list[i],mid=mul(add(r.axis[i-1],r.axis[i]),.5);
+  const near=roadsNear(mid,r.id,r.w+4.9),busy=near.length&&ribbonGap(mid,near).g<r.w+1.7,n=busy?4:1;
+  for(let j=rows.length?1:0;j<=n;j++){
+   const row=busy?kerbLine(r,near,A,B,j/n,s):{A,B,t:j/n,u:r.w,ok:true,y:r.h,edge:9},last=rows[rows.length-1];
+   if(last&&busy&&last.ok!==row.ok){
+    let a=j?(j-1)/n:0,b=j/n,x=null;
+    for(let k=0;k<11;k++){const m=(a+b)/2,q=kerbLine(r,near,A,B,m,s);if(q.ok===last.ok)a=m;else b=m;if(q.ok)x=q}
+    x=x||(last.ok?last:row);
+    rows.push(last.ok?x:{...x,ok:false},last.ok?{...x,ok:false}:x)
+   }
+   row.busy=busy;
+   // Straight stretches need no points between the sections.
+   const m=rows[rows.length-1],l=rows[rows.length-2],like=q=>q&&q.A===A&&q.ok===row.ok&&(row.ok?abs(q.u-row.u)<.004&&abs(q.y-row.y)<.001:q.edge<-.3&&row.edge<-.3);
+   if(like(m)&&like(l)&&!zebraSpots.some(z=>len(sub(z,mid))<w0))rows[rows.length-1]=row;else rows.push(row)
+  }
+ }
+ // Fill the pocket between a rounded corner and the crossing street.
+ for(const list of [rows,rows.slice().reverse()]){
+  let u=0;
+  for(const q of list){if(q.ok)u=q.u;else if(q.edge>-.03&&u)q.fill=max(q.fill||0,u);else u=0}
+ }
+ return rows
+}
+const zebras=[[-48,13],[16.4,13],[-18.2,13],[61,13],[15,-22],[-18.2,-22],[-48,-19.8],[40,-21]];
+const zebraSpots=zebras.flatMap(([x,z])=>[-1,1].map(s=>surface(x,z+s*2.92)));
+const kerbStone=['e5e1ce','dedac8','e9e5d4','d8d3c1'],limewash=['f3f0e3','f7f4e9','ece8da','f1ede0'];
+function kerbPiece(a,b,s,rim,c,k){
+ // a and b hold the inner line of the kerb. Its top drops at the crossings.
+ const top=q=>q.y+(q.low?.011:.039);
+ const strip=(p,l,h,P,L,H,col)=>quad(p(a,l,h(a)),p(b,l,h(b)),P(b,L,H(b)),P(a,L,H(a)),col);
+ const p=(q,l,y)=>q.p(q.u+l,y);
+ strip(p,0,q=>q.y-.03,p,0,top,tint(c,.84));
+ strip(p,0,top,p,.131,top,c);
+ detail(()=>strip(p,.131,top,p,.131,()=>.084,tint(c,.8)));
+ strip(p,.12,()=>.089,p,rim,()=>.089,walkway);
+ if(k)detail(()=>{const m=.012,q=b;for(const [y,d] of [[.002,.131]]){const e=l=>q.p(q.u+l,top(q)+y),f=l=>q.back(q.u+l,top(q)+y,m);quad(e(0),e(d),f(d),f(0),'a7a292')}})
+}
+// Bends and forks where streets end on each other: close the outer side.
+function streetEnds(){
+ const nodes=[];
+ for(const r of roadNet)for(const end of [0,r.axis.length-1]){
+  const p=r.axis[end];let n=nodes.find(n=>len(sub(n.p,p))<.3);
+  if(!n)nodes.push(n={p,arms:[],q:r.list[end]});
+  n.arms.push({r,to:r.axis[end?end-1:1]})
+ }
+ for(const {p,arms,q} of nodes){
+  const m=at(q.x,q.z),angle=v=>atan2(dot(v,m.slice(8,11)),dot(v,m)),list=arms.map(({r,to})=>({r,a:angle(sub(to,p))}));
+  for(const s of roadsNear(p)){
+   if(arms.some(a=>a.r.id===s.id))continue;
+   const t=clamp(dot(sub(p,s.a),s.v),0,s.l),d=len(sub(p,add(s.a,s.v,t)));
+   if(d<.5&&min(s.from+t,s.rest-t)>.5)for(const k of [0,PI])list.push({r:roadNet[s.id],a:angle(s.v)+k})
+  }
+  for(const o of list)o.a=(o.a%TAU+TAU)%TAU;
+  list.sort((a,b)=>a.a-b.a);
+  list.forEach((A,i)=>{
+   const B=list[(i+1)%list.length],gap=i===list.length-1?B.a+TAU-A.a:B.a-A.a;
+   if(gap<PI+.01)return;
+   const n=max(1,Math.ceil((gap-PI)/.2)),y=max(A.r.h,B.r.h),rows=[];
+   for(let j=0;j<=n;j++){
+    const f=A.a+PI/2+(gap-PI)*j/n,w=A.r.w+(B.r.w-A.r.w)*j/n;
+    rows.push({u:w,y,p:(u,h)=>mul(unit(transform(m,[u*cos(f),0,u*sin(f)])),R+h)})
+   }
+   for(let j=0;j<n;j++){
+    tri(surface(q.x,q.z,y),rows[j].p(rows[j].u,y),rows[j+1].p(rows[j+1].u,y),asphalt);
+    kerbPiece(rows[j],rows[j+1],1,max(A.r.rim,B.r.rim),kerbStone[j%4],0)
+   }
+  })
  }
  finish()
+}
+function streetNetwork(){
+ for(const r of roadNet){
+  const {id,name,w,h,rim}=r,wash=[0,3,4,6,38].includes(id)?limewash:kerbStone;
+  for(const s of [-1,1]){
+   const rows=kerbRows(r,s);
+   for(const q of rows){
+    const o=lerp(q.A.point(0,0),q.B.point(0,0),q.t),e=mul(sub(lerp(q.A.point(1,0),q.B.point(1,0),q.t),o),s);
+    q.p=(u,y)=>{const a=o[0]+e[0]*u,b=o[1]+e[1]*u,c=o[2]+e[2]*u,k=(R+y)/sqrt(a*a+b*b+c*c);return [a*k,b*k,c*k]};
+    q.back=(u,y,m)=>add(q.p(u,y),unit(sub(q.A.point(0,0),q.B.point(0,0))),m);
+    if(q.busy){const c=q.p(w,0);q.low=zebraSpots.some(z=>len(sub(z,c))<w+.42&&len(sub(z,q.p(0,0)))<.62)}
+   }
+   for(let i=1;i<rows.length;i++){
+    const a=rows[i-1],b=rows[i];
+    if(a.A===b.A&&a.t===b.t)continue;
+    quad(a.p(0,h),b.p(0,h),b.p(w,h),a.p(w,h),asphalt);
+    if(a.ok&&b.ok){
+     if(max(a.u,b.u)>w+.004)quad(a.p(w,h),b.p(w,h),b.p(b.u,b.y),a.p(a.u,a.y),asphalt);
+     kerbPiece(a,b,s,rim,wash[(i*7+id+(i>>3))%4],b.t===1)
+    }else if(a.fill&&b.fill)quad(a.p(w,h),b.p(w,h),b.p(b.fill,h),a.p(a.fill,h),asphalt)
+   }
+  }
+  finish()
+ }
+ streetEnds()
 }
 // The cross-town line leaves Pershyna at Nezalezhnosti, crosses the water
 // on Velyka Pokrovska and turns into Partyzanska. Round the four corners
@@ -195,7 +302,7 @@ function contactLine(){
    }
  }
  curve(16.4,13,16.31,9.51);
- path.push([16,-9],[15.29,-18.39]);curve(15,-22,19.21,-21.74);
+ path.push([16.95,3],[17.1,-1.5],[17.1,-13],[16.05,-18.2]);curve(15,-22,19.21,-21.74);
  path.push([31,-21],[55.91,-21]);curve(60,-21,60.31,-17.48);
  path.push([61,-9],[61,9.4]);curve(61,13,65.22,13);
  path.push(...trolleyLine.filter(p=>p[0]>65.22));

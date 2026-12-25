@@ -424,8 +424,8 @@ const residents=(()=>{
      {path:[-4.62,1.188,3.77,2.61],stride:1.54,trim:'ded3af',stripes:true});
    addPerson('traveller',...railPoint(stationX-2.25,1.54),1.985,.944,'b9593c','38495b','583525','crop');
    addPerson('coffee',flowerX+1.48,-26.84,2.54,.897,'f3dfb1','9f5045','77442d','bob',{trim:'c76a50'});
-   addPerson('friend',yardX+5.08,8.58,0,.875,'8e6681','384960','b3a49a','bun',{seat:true,partner:1});
-   addPerson('friend',yardX+6.08,8.58,0,.916,'579488','705149','87462d','bob',{seat:true,partner:-1,trim:'f2d9b9'});
+   addPerson('friend',yardX+4.6,8.58,0,.875,'8e6681','384960','b3a49a','bun',{seat:true,partner:1});
+   addPerson('friend',yardX+5.6,8.58,0,.916,'579488','705149','87462d','bob',{seat:true,partner:-1,trim:'f2d9b9'});
    addPerson('angler',westBank-1.04,-5.083,-PI/2,.936,'929e69','505846','837164','cap',{trim:'cf9b59'})
  }
  function prepare(camera){

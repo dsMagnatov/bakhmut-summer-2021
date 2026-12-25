@@ -186,7 +186,7 @@ function azovBank(x,z,turn){
 // District council of 1898, later the college of transport, Myru.
 function collegeHouse(x,z,turn){
  const w=7,d=4.4,c='ad4839',t='efe7d6';
- place(x,z,()=>{
+ place(x,z,()=>fitted(.94,()=>{
   const H=historic({w,d,c,t,brick:1,fl:[2.6,2.75,1.7],rust:.25,base:.7,stone:'3d5a55',roof:'7d8a88',rise:.8,
    ops:(i,L,y)=>{
     const n=i%2?3:6,z0=i===0?[-2.95,-2.3,2.3,2.95]:null,row=(o)=>z0?z0.map(x=>({...o,x})):line(L,n,o);
@@ -220,14 +220,14 @@ function collegeHouse(x,z,turn){
     for(const s of [-1,1]){const u=s*3.35;for(const q of [-.2,.2]){box(u+q*.8,H+.35,.02,.12,.7,.12,t);tri([u+q*.8-.08,H+.7,.1],[u+q*.8+.08,H+.7,.1],[u+q*.8,H+1.05,.02],t)}}
    }});
   box(0,H+.55,-.3,3.6,1.1,3.4,c);gableRoof(3.6,3.4,H+1.08,.6,'7d8a88',c,.1,.36,1.2)
- },turn);
+ }),turn);
  solid(x,z,w-.5,d,9.1,turn)
 }
 
 // Girls' gymnasium, 1883. Pink plaster and a row of red dormers.
 function gymnasium(x,z,turn){
  const w=7,d=4.1,c='dd93a4',t='f4ecdf',r='b83a40';
- place(x,z,()=>{
+ place(x,z,()=>fitted(.92,()=>{
   const H=historic({w,d,c,t,fl:[2.55,2.6],stone:'8c5a5c',roof:'aab1ab',rise:1.15,
    ops:(i,L,y)=>{
     const n=i%2?3:7,u=i===0?{dx:-.02}:{};
@@ -241,11 +241,11 @@ function gymnasium(x,z,turn){
     if(i)return;
     // Columned porch at the end of the facade.
     object(local(3,0,0),()=>{
-     box(0,.3,.7,1.35,.7,1.4,'c9bba8');steps(0,1.4,1.2,4,'c9bba8',.15,.24);
+     box(0,.3,.55,1.35,.7,1.1,'c9bba8');steps(0,1.1,1.2,4,'c9bba8',.15,.2);
      leafDoor({x:0,y:.65,w:.8,h:1.95},.04,'e8e0d0');
-     for(const s of [-1,1]){cyl(s*.52,1.72,1.24,.1,2.1,t,9,.085);box(s*.52,.72,1.24,.28,.14,.28,t);box(s*.52,2.76,1.24,.27,.12,.27,t);rod([s*.62,.95,1.3],[s*.62,.45,2.3],.035,t,4)}
-     box(0,2.9,.68,1.42,.18,1.42,t);tri([-.71,2.99,1.41],[.71,2.99,1.41],[0,3.45,1.41],c);
-     for(const s of [-1,1])quad([s*.85,2.93,1.5],[0,3.52,1.5],[0,3.52,-.05],[s*.85,2.93,-.05],r)
+     for(const s of [-1,1]){cyl(s*.52,1.72,.94,.1,2.1,t,9,.085);box(s*.52,.72,.94,.28,.14,.28,t);box(s*.52,2.76,.94,.27,.12,.27,t);rod([s*.62,.95,1],[s*.62,.45,1.84],.035,t,4)}
+     box(0,2.9,.55,1.42,.18,1.12,t);tri([-.71,2.99,1.12],[.71,2.99,1.12],[0,3.45,1.12],c);
+     for(const s of [-1,1])quad([s*.85,2.93,1.2],[0,3.52,1.2],[0,3.52,-.05],[s*.85,2.93,-.05],r)
     })
    }});
   for(const u of [-2.4,-.8,.8,2.4])object(local(u,H+.05,d/2-.15),()=>{
@@ -253,14 +253,14 @@ function gymnasium(x,z,turn){
    for(const s of [-1,1])quad([s*.54,-.08,.22],[0,1.12,.22],[0,1.12,-1.3],[s*.54,-.08,-.5],r)
   });
   chimney(-1.6,H+.6,-.7,.9);chimney(1.6,H+.6,-.7,.9)
- },turn);
+ }),turn);
  solid(x,z,w-.45,d,6.9,turn)
 }
 
 // Smolensky's town house, now the art school: brick lace and a long balcony.
 function smolenskyHouse(x,z,turn){
  const w=5.6,d=3.8,c='a8573f',t='c47c59';
- place(x,z,()=>{
+ place(x,z,()=>fitted(.95,()=>{
   const H=historic({w,d,c,t,brick:1,fl:[2.65,2.75],rust:.3,stone:'3c3f3e',roof:'8f8c80',rise:.8,corn:.4,
    ops:(i,L,y)=>{
     if(i%2)return [...line(L,2,{y:y[0]+.55,w:.62,h:1.4,arch:.3,kind:'plastic'}),...line(L,2,{y:y[1]+.5,w:.62,h:1.6,arch:.3,kind:'plastic'})];
@@ -284,7 +284,7 @@ function smolenskyHouse(x,z,turn){
     plaque(-.75,2.85,.02,'ШКОЛА МИСТЕЦТВ','2f5c86',.11)
    }});
   chimney(-1.5,H+.4,-.5,1);chimney(1.4,H+.4,-.5,1)
- },turn);
+ }),turn);
  solid(x,z,w,d,6.8,turn)
 }
 
@@ -370,7 +370,7 @@ function merchantHouse(x,z,turn){
 function synagogue(x,z,turn){
  const w=6.8,d=4.6,c='dfa4ac',red='b5463c',t='efe4d0',b=1.15;
  const pair=(L,us,y,h)=>us.map(x=>({x,y,w:.56,h,arch:true,kind:'tall',plain:1,frame:'5b4a46'}));
- place(x,z,()=>{
+ place(x,z,()=>fitted(.95,()=>{
   box(0,b/2-.4,0,w+.24,b+.8,d+.24,'9a8a6c');
   faces(w+.24,d+.24,L=>{
    quad([-L/2,b,0],[L/2,b,0],[L/2,b+.06,-.12],[-L/2,b+.06,-.12],'b7a784');
@@ -419,7 +419,7 @@ function synagogue(x,z,turn){
    })
   });
   gableRoof(w,d,H+.05,.95,'8d8f88',c,.32,.36,d/2+.2)
- },turn);
+ }),turn);
  solid(x,z,w-.15,d+.02,6.2,turn)
 }
 
@@ -620,7 +620,7 @@ function geologyHouse(x,z){
 // Church of All Saints near the upper park: white walls, one broad gold dome.
 function allSaints(x,z,turn){
  const c='dfe8ec',t='fbfaf2',roof='5b6d70',base=.75,H=4.1;
- place(x,z,()=>{
+ place(x,z,()=>fitted(.94,()=>{
   const body=(u,v,w,d,h,skip,ops)=>object(local(u,0,v),()=>{
    box(0,(base-.8)/2,0,w+.16,base+.8,d+.16,'9c8d70');
    faces(w,d,(L,i)=>{
@@ -652,7 +652,7 @@ function allSaints(x,z,turn){
    for(let k=0;k<3;k++)object(local(0,0,.05*k),()=>surround({...o,w:o.w+(2-k)*.24,h:o.h+(2-k)*.12},k%2?c:t,.1,.09));
    leafDoor({...o,h:1.95},.03,'5f7f86');circle(0,base+1.98,.09,.42,'3c6f9c',16);circle(0,base+2.02,.1,.2,'d8a552',10);circle(0,base+2.1,.11,.09,'f0cfae',8);
    panel(0,base+3.05,.012,.66,.8,'7fb0cc');circle(0,base+3.12,.02,.24,'f0c64a',12);circle(0,base+3.1,.03,.12,'f0cfae',8);
-   steps(0,.05,2.6,5,'a79b86',.15,.28);
+   steps(0,.05,2.6,5,'a79b86',.15,.21);
    for(const s of [-1,1]){rod([s*1.25,.85,.1],[s*1.25,.85,.1],.01,iron,3);for(let k=0;k<4;k++)rod([s*1.38,-.05+(3-k)*.14,.3+k*.4],[s*1.38,.95+(3-k)*.14,.3+k*.4],.025,iron,4);rod([s*1.38,1.38,.3],[s*1.38,.95,1.5],.03,iron,4)}
   });
   lathe(0,H+.1,-.3,[[3,0],[2.9,.16],[1.95,1],[1.95,1.2]],i=>i===1?t:roof,8,PI/8);
@@ -664,8 +664,8 @@ function allSaints(x,z,turn){
   drum(0,H+1.5,2.55,.72,1.45,8,c,t,.5);cupola(0,H+3.02,2.55,.74,14,0);
   // Rounded apse.
   lathe(0,base-.1,-3.6,[[1.75,0],[1.75,H-1.1],[1.9,H-1],[1.86,H-.85],[.2,H+.1]],i=>i<2?c:i<4?t:roof,12);
- },turn);
- const w=(u,v,W,D,h)=>{const [a,b]=offsetPoint(x,z,turn,u,v);solid(a,b,W,D,h,turn)};
+ }),turn);
+ const w=(u,v,W,D,h)=>{const [a,b]=offsetPoint(x,z,turn,u*.94,v*.94);solid(a,b,W*.94,D*.94,h,turn)};
  w(0,-.55,4.5,8.8,9.6);w(0,-.3,7.1,3.3,5.8)
 }
 
@@ -819,7 +819,8 @@ function metalWorks(x,z,turn){
  }
  finish()
 }
-function spruce(x,z,h){
+function spruce(x,z,h){tree(x,z,h,3)}
+function drawSpruce(x,z,h){
  keyed(x,z,()=>place(x,z,()=>{
   cyl(0,h*.12,0,.12,h*.24,'6d5141',6);
   const n=6,c=pick(['4d8278','3f766a','5a8f86']);
@@ -831,16 +832,16 @@ function spruce(x,z,h){
     tri(A,B,T,tint(c,j%2?.94:1.08));tri(A,B,E,tint(c,.8));tri(A,E,T,tint(c,1.02));tri(E,B,T,tint(c,.9))
    }
   }
- }));solid(x,z,.36,.36,h)
+ }))
 }
 
 // Riveted railway truss over the Bakhmutka, open to walkers.
 const railBridgeZ=30.6;
 function railBridge(){
- const z=railBridgeZ,x=52,c='6d4f42',e='7d5c4c',L=5.2,h=3.6,s=1.25,k=cos(z/R),rail=(u,v,y)=>surface(x+u/k,z+v,y);
+ const z=railBridgeZ,x=52,c='6d4f42',e='7d5c4c',L=5.2,h=3.6,s=1.25,k=cos(z/R)*1.25,rail=(u,v,y)=>surface(x+u/k,z+v,y);
  const seg=(a,b,r,col=c)=>rod(rail(...a),rail(...b),r,col,4);
  for(let i=-12;i<12;i++){const u=i*.5;quad(rail(u,-s-.45,.36),rail(u+.46,-s-.45,.36),rail(u+.46,s+.45,.36),rail(u,s+.45,.36),i%2?'8a6b52':'7b5f4a');quad(rail(u,-s-.45,.22),rail(u,s+.45,.22),rail(u,s+.45,.36),rail(u,-s-.45,.36),'5f4a3c')}
- for(const v of [-.42,.42])for(let i=-15;i<15;i++)seg([i*.5,v,.42],[i*.5+.5,v,.42],.045,'4b5153');
+ for(const v of [-.42,.42])for(let i=-12;i<12;i++)seg([i*.5,v,.42],[i*.5+.5,v,.42],.045,'4b5153');
  for(const v of [-s-.55,s+.55]){
   for(let i=-5;i<5;i++)seg([i*1.04,v,.3],[i*1.04+1.04,v,.3],.13);
   for(let i=-3;i<3;i++)seg([i*1.04,v,h],[i*1.04+1.04,v,h],.12);
@@ -853,7 +854,7 @@ function railBridge(){
  for(let i=-3;i<=3;i++){seg([i*1.04,-s-.55,h],[i*1.04,s+.55,h],.08,e);if(i<3){seg([i*1.04,-s-.55,h],[i*1.04+1.04,s+.55,h],.035,e);seg([i*1.04,s+.55,h],[i*1.04+1.04,-s-.55,h],.035,e)}}
  for(const q of [-1,1]){
   for(const v of [-s-.55,s+.55])place(x+q*(L+.05)/k,z+v,()=>box(0,-.1,0,.7,.9,.7,'a99c87'));
-  for(let i=0;i<4;i++)quad(rail(q*(6+i*.42),-1.2,.36-i*.08),rail(q*(6.42+i*.42),-1.2,.28-i*.08),rail(q*(6.42+i*.42),1.2,.28-i*.08),rail(q*(6+i*.42),1.2,.36-i*.08),i%2?'b3a792':'a89b86');
+  for(let i=0;i<4;i++)quad(rail(q*(6+i*.3),-1.2,.36-i*.08),rail(q*(6.3+i*.3),-1.2,.28-i*.08),rail(q*(6.3+i*.3),1.2,.28-i*.08),rail(q*(6+i*.3),1.2,.36-i*.08),i%2?'b3a792':'a89b86');
   solid(x+q*(L-.6)/k,z-s-.6,1.5,.3,h);solid(x+q*(L-.6)/k,z+s+.6,1.5,.3,h)
  }
  finish(null,normal(x,z),12)
@@ -871,14 +872,14 @@ function churchSquare(){
 function landmarks(){
  const E=PI/2,N=PI,W=-E;
  azovBank(5.2,-27.35,0);
- collegeHouse(-11.5,-27.12,W);gymnasium(-24.85,-26.97,E);
+ collegeHouse(-11.5,-27.12,W);gymnasium(-26.1,-26.85,E);
  smolenskyHouse(-27.4,-37.72,E);realSchool(-11.1,-37.35,0);finish();
  synagogue(23.23,32.8,W);finish();
- gateHouse(-41.9,18.15,N);courtHouse(-33.2,18.2,N);finish();
+ gateHouse(-41.9,18.15,N);courtHouse(-33.29,18.38,N);finish();
  geologyHouse(-23.95,18.5);geologist(-23.05,25.2,E);saltCossack(31.9,12.6,-.42);
- allSaints(-40.2,-26.25,0);finish();
+ allSaints(-40.2,-26.5,0);finish();
  annunciation(-103.8,-37.02,E);yellowBelfry(-94.6,-39.05,E);churchSquare();finish();
- saintNicholas(70.95,17.93,N);whiteBelfry(65.72,17.45,N);finish();
+ saintNicholas(71,18.3,N);whiteBelfry(65.9,17.55,N);finish();
  metalWorks(123.4,-17.6,W);
  railBridge();finish();postalService()
 }

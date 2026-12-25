@@ -21,7 +21,7 @@ void main(){
  // The fourth byte marks plaster, leaves, milk glass, wall paint and roofs.
  paint=tone.rgb*1.275;
  int mark=int(tone.a*255.+.5);
- if(mark==1)paint.b+=2.;else if(mark==2)paint.g+=2.;else if(mark==3)paint.r+=2.;else if(mark==4)paint.r+=4.;else if(mark==5)paint.r=-paint.r;
+ if(mark==1)paint.b+=2.;else if(mark==2)paint.g+=2.;else if(mark==3)paint.r+=2.;else if(mark==4)paint.r+=4.;else if(mark==5)paint.r=-paint.r;else if(mark==6)paint.g+=4.;
  lightP=vec3(dot(world,lx),dot(world,ly),-dot(world,lz))/60.;
  lightP.xy=(lightP.xy-shadowFrame.xy)*shadowFrame.z;
  // Static vertices are in town coordinates. The moving parts of people
@@ -83,7 +83,7 @@ void main(){
  if(walk>.7 && length(world-player)>1.1 && f>.19 && length(world)>40.32 && (nearAxis<1.04*max(.01,1.-f)+.17 || d<1.14))discard;
 #endif
  // Painted crowns stay flat. Only a shadow from well above them counts.
- bool crown=paint.g>1.9,mural=paint.r>3.9,glass=paint.r>1.9&&!mural;
+ bool pool=paint.g>3.9,crown=paint.g>1.9&&!pool,mural=paint.r>3.9,glass=paint.r>1.9&&!mural;
  vec3 uv=lightP*.5+.5;if(crown)uv.z-=.013;
  // Layers of a wall painting lie closer together than a shadow texel.
  if(mural)uv.z-=.0022;
@@ -106,6 +106,7 @@ void main(){
  vec3 albedo=abs(paint);
  if(glass){albedo.r-=2.;sun=1.;}
  if(mural)albedo.r-=4.;
+ if(pool)albedo.g-=4.;
  if(crown){
    // Two octaves of leaf-sized noise cut the edge between light and shade.
    // Small flecks repeat it inside each patch and dissolve with distance.
@@ -144,6 +145,21 @@ void main(){
  if(!plaster && paint.b>paint.r*1.55 && paint.g>.67 && length(world)<40.085){
    float q=sin(world.x*4.+sin(world.z*9.+t)*.8+t*1.6)+cos(world.z*13.-world.y*7.-t*2.);
    v+=.12*smoothstep(1.56,1.83,q)*(1.-smoothstep(12.,30.,d));
+ }
+ if(pool){
+   // Still water shows flat pieces of the sky. They slide past as the walker
+   // moves, and rings run out from the feet.
+   vec3 e=(world-eye)/d,up=reflect(e,u);
+   float slope=max(dot(up,u),.09);
+   vec3 far=(world+up*(8.5/slope))*.13;
+   float cloud=.68*renderPatch(far)+.32*renderPatch(far*2.7+9.);
+   vec3 sky=mix(vec3(.38,.75,.74),vec3(.56,.86,.80),smoothstep(.75,.2,slope));
+   sky=mix(sky,vec3(.74,.93,.87),smoothstep(.485,.5,cloud));
+   sky=mix(sky,vec3(.90,.98,.93),smoothstep(.575,.59,cloud));
+   v=mix(v,sky*mix(.8,1.,sun),mix(.42,.88,smoothstep(.95,.35,slope)));
+   vec3 foot=world-player;foot-=u*dot(foot,u);
+   float q=length(foot),ring=sin(q*21.-t*7.);
+   v+=.13*smoothstep(.72,.86,ring)*smoothstep(1.05,.25,q)*walk;
  }
  float saturation=smoothstep(.26,.64,max(albedo.r,max(albedo.b,albedo.g))-min(albedo.r,min(albedo.b,albedo.g)));
  v=mix(v,vec3(dot(v,vec3(.2126,.7152,.0722))),.17-.11*saturation);

@@ -146,10 +146,12 @@ function shoppingCentre(x,z,turn){
    for(const s of [-1,1])for(let k=0;k<17;k++)stub(s*(L/2-.14),.6+k*.47,0,.3,.2,.05,k%2?'b05a45':'f1dfbd');
    cornice(L,H,'f1e6cf',.3);
    if(i%2){
-    // The bank turns the corner with its blue band.
+    // The exchange office of the bank has its window round the corner.
     if(i===3)return;
-    const v=signBoard(0,F+.36,.1,L-.3,.62,.2,'1f4fa0');icon(-1.45,F+.36,v,.0062,marks.raif);write('Райффайзен',.32,F+.46,v+.004,.17,'ffffff',{gap:6});write('БАНК АВАЛЬ',.32,F+.22,v+.004,.17,'ffffff',{sx:.96,gap:6});return
+    const v=signBoard(0,F+.36,.1,L-.3,.62,.2,'1f4fa0');write('ОБМІН ВАЛЮТ',0,F+.36,v+.004,.27,'ffe04a',{sx:.96,gap:8});return
    }
+   // The shops hang their names over the square only.
+   if(i)return;
    const c=j=>(j+.5)*b-L/2,y1=F+.36,y2=2*F+.38;
    let v=signBoard(c(0),y1,.09,b-.1,.6,.18,'1f4fa0');icon(c(0)-.54,y1,v,.0056,marks.raif);write('Райффайзен',c(0)+.2,y1+.09,v+.004,.115,'ffffff',{gap:5});write('БАНК АВАЛЬ',c(0)+.2,y1-.11,v+.004,.115,'ffffff',{sx:.95,gap:5});
    v=signBoard(c(1),y1,.09,b-.1,.6,.18,'f7f5ee','cfccc0');write('АПТЕКА',c(1)+.18,y1,v,.23,'d0312d',{gap:10,depth:.04,side:'98201f'});icon(c(1)-.6,y1,v,.0046,a=>marks.cross(a));
@@ -167,18 +169,32 @@ function shoppingCentre(x,z,turn){
  solid(x,z,w,d,H,turn);solid(...offsetPoint(x,z,turn,-w/2-.05,d/2+.75),.9,.24,2.8,turn)
 }
 // «Я ♥ Бахмут»: letters of artificial grass and a red heart with a trident.
-function loveBakhmut(x,z,turn){
- const grass='4e9a3c',shade='2f6a2c';
+// They stand on a low white plinth, which is as long as the inscription.
+function loveBakhmut(x,z,turn,span=6){
+ const grass='4e9a3c',shade='2f6a2c',I1=1.16,H1=.9,gap=.05;
+ const word=[...'БАХМУТ'].map(l=>textWidth('grot',l)*H1/200),first=textWidth('grot','Я')*I1/200,heart=1.02;
+ const natural=first+heart+.36+word.reduce((a,b)=>a+b+gap,0),k=(span-.5)/natural;
  keyed(x,z,()=>place(x,z,()=>{
-  const slab=[];for(let i=0;i<18;i++){const a=i*TAU/18;slab.push([2.62*cos(a),.62*sin(a)+.05*sin(a*3)])}
-  for(let i=0;i<18;i++){const a=slab[i],b=slab[(i+1)%18];tri([0,.115,0],[b[0],.1,b[1]],[a[0],.1,a[1]],'eee9dc');quad([a[0],-.1,a[1]],[b[0],-.1,b[1]],[b[0],.1,b[1]],[a[0],.1,a[1]],'cfc7b4')}
-  const o={depth:.3,side:shade,back:true,gap:0,turf:['68b54e','3b7d31']};
-  write('Я',-2.02,.7,-.15,1.16,grass,o);
-  let q=-.12;for(const [i,l] of [...'БАХМУТ'].entries()){const h=.86-i*.022,w=textWidth('grot',l)*h/200;write(l,q+w/2,.1+h/2,-.14,h,grass,{...o,depth:.27});q+=w+.035}
-  const heart='M0 54C-16 34 -58 14 -58 -20C-58 -44 -40 -56 -24 -56C-12 -56 -4 -50 0 -40C4 -50 12 -56 24 -56C40 -56 58 -44 58 -20C58 14 16 34 0 54Z',k=.0082,ring=traceRings(heart)[0];
-  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],p=(r,d)=>[-.92+r[0]*k,.72-r[1]*k,d];quad(p(a,-.13),p(b,-.13),p(b,.13),p(a,.13),'a3202a')}
-  for(const s of [0,PI])object(local(-.92,.72,0,0,s),()=>icon(0,0,.13,k,a=>{a.fill('dd2f34',heart);a.put(0,-8,0,.92,()=>marks.trident(a,'3f8a35'))}));
-  for(const s of [-1,1])rod([-.92+s*.16,.06,0],[-.92+s*.16,.42,0],.028,'c22b30',5);
+  const L=span/2,D=.5,ring=[];
+  for(const s of [1,-1])for(let i=0;i<=8;i++){const a=(i/8-.5)*PI;ring.push([s*(L-D)+s*D*cos(a),s*D*sin(a)])}
+  ring.forEach((a,i)=>{
+   const b=ring[(i+1)%ring.length],p=(q,e,y)=>[q[0]*(1-e/L),y-(q[0]*q[0]+q[1]*q[1])/(2*R),q[1]*(1-e/D)];
+   quad(p(a,0,.02),p(b,0,.02),p(b,0,.33),p(a,0,.33),'e2dccb');quad(p(a,-.03,.33),p(b,-.03,.33),p(b,-.03,.39),p(a,-.03,.39),'f5f1e4');
+   quad(p(a,-.03,.39),p(b,-.03,.39),p(b,.09,.39),p(a,.09,.39),'f5f1e4');tri([0,.375-0,0],p(a,.09,.375),p(b,.09,.375),'79ae6c')
+  });
+  detail(()=>{for(let i=0;i<46;i++){const u=rand(-L+.3,L-.3),v=pick([-1,1])*rand(.27,.36);tuft(u,.37-u*u/(2*R),v,rand(.05,.12))}
+   for(let i=0;i<22;i++)poppy(-L+.4+i*(2*L-.8)/21,.36,.34,.09,i%3?'f3c84b':'fffdf2')});
+  object([k,0,0,0,0,k,0,0,0,0,k,0,0,.37,0,1],()=>{
+   const o={depth:.3,side:shade,back:true,gap:0,turf:['68b54e','3b7d31']};let q=-natural/2;
+   const lift=u=>-(u*u*k)/(2*R);
+   write('Я',q+first/2,I1/2+lift(q),-.15,I1,grass,o);q+=first+.14;
+   const hx=q+heart/2;q+=heart+.22;
+   word.forEach((w,i)=>{write('БАХМУТ'[i],q+w/2,H1/2+lift(q+w/2),-.14,H1,grass,{...o,depth:.27});q+=w+gap});
+   const shape='M0 54C-16 34 -58 14 -58 -20C-58 -44 -40 -56 -24 -56C-12 -56 -4 -50 0 -40C4 -50 12 -56 24 -56C40 -56 58 -44 58 -20C58 14 16 34 0 54Z',e=.0082,line=traceRings(shape)[0];
+   for(let i=0;i<line.length;i++){const a=line[i],b=line[(i+1)%line.length],p=(r,d)=>[hx+r[0]*e,.72-r[1]*e,d];quad(p(a,-.13),p(b,-.13),p(b,.13),p(a,.13),'a3202a')}
+   for(const s of [0,PI])object(local(hx,.72,0,0,s),()=>icon(0,0,.13,e,a=>{a.fill('dd2f34',shape);a.put(0,-8,0,.92,()=>marks.trident(a,'3f8a35'))}));
+   for(const s of [-1,1])rod([hx+s*.16,0,0],[hx+s*.16,.42,0],.028,'c22b30',5)
+  })
  },turn));
- solid(x,z,5.1,.7,1.9,turn)
+ solid(x,z,span,1.04,1.5,turn)
 }

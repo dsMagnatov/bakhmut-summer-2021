@@ -41,7 +41,7 @@ function railPoint(x,z){
 }
 function station(){
  finish();
- const start=staticBatches.length,from=blockers.length,names=lettering.length;
+ const start=staticBatches.length,from=blockers.length,names=lettering.length,trees=grove.length;
  stationModel();
  for(let s of [-1,1]){
    planter(stationX+4.69*s,5.224,-.3*s,'d9585a',1.79);
@@ -56,6 +56,7 @@ function station(){
  for(const b of blockers.slice(from)){
    b.n=railTurn(b.n);b.right=railTurn(b.right);b.back=railTurn(b.back)
  }
+ for(const t of grove.slice(trees))t.n=railTurn(t.n);
  for(const o of lettering.slice(names))for(const k of ['at','x','y','n'])o[k]=railTurn(o[k])
 }
 function stationModel(){
@@ -152,7 +153,7 @@ function stationModel(){
  finish(null,normal(x,z),19)
 }
 function storefront(x,z,label,c,turn=0,name=label,number=''){
- solid(x,z,5.54,3.9,3.86,turn);
+ solid(x,z,5.54,3.9,3.86,turn);reserve(...offsetPoint(x,z,turn,0,1),5.6,4.9,4.3,turn);
  place(x,z,()=>{
   box(0,1.5,0,5.54,3.74,3.9,stucco('e6d8c1'));
   weatherHouse(x,z,5.54,3.37,3.9,'e6d8c1',0,0,2);
@@ -241,7 +242,7 @@ function bazaar(){
      object(frame(X,[0,.61,0],Z),()=>blueEnamel("ТОРГОВА",2.11))
     });
     let col=k===1?'b6463e':k===-3?'476d8a':'3e726a';
-    const name=k===1?'АПТЕКА':k===-2?'ТКАНИНИ':k===-3?'АСТРОН':'';
+    const name=k===1?'АПТЕКА':k===-2?'ТКАНИНИ':'';
     if(k===-3)object(local(-1.703,0,0,0,-PI/2),()=>{
       box(0,2.81,.038,5.81,.78,.146,'476d8a');
       sign('АСТРОН',0,2.82,.132,.499,milk);
@@ -257,7 +258,7 @@ function bazaar(){
  // the western/eastern passages clear right through to the river.
  for(let row of [
    [22.15,-4.8,'e5a842',1.24],[26.44,-4.71,red,-.16],[26.91,-1.62,'3a8380',.08],
-   [36.32,-4.83,jade,.06],[40.79,-5.29,'c76249',.24],[38.46,-2.6,red,2.97],
+   [36.32,-4.83,jade,.06],[40.79,-5.29,'c76249',.24],[38.3,-1.75,red,2.97],
    [21.08,1.86,jade,1.46],[25.31,3.42,'467daa',3.37],[28.23,6.15,'d57e47',1.35],
    [36.06,3.1,'d98241',3.18],[40.47,3.42,'4a9b81',2.81],[37.69,6.59,'396b89',-.16]
  ])stall(...row);
@@ -376,7 +377,7 @@ function street(){
  solid(11.73,-10.82,5.54,3.91,upperRoof(4.41)+.31,PI/2);
  darkBlock(11.85,-3.9,PI/2);
  shoppingCentre(11.75,5.55,-PI/2);
- loveBakhmut(2.6,3.75,-.1);
+ loveBakhmut(1.5,6.05,0);
  finish()
 }
 function tower(){
