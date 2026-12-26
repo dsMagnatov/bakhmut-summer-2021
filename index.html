@@ -2206,22 +2206,24 @@ function plinth(w,d,y,c){
  })
 }
 // Municipal housing: brick or panel flats with cut openings on every side.
+// Five storeys are 8.7 here, nine are 15.66: the plan is drawn in small units.
 function levelsFor(h){return Math.round(h/1.74)}
 function flatHeight(h){return levelsFor(h)*pitch}
 const floorPitch=pitch;
 // Real numbers of the houses with known walls. The rest are made up.
 const addressBook=new Set();
 const knownHouses={'-86.41,-36.22':117};
-function apartment(x,z,w,h,turn=0,paint=null,artSide=0,number=knownHouses[x+','+z]||1+abs(Math.round(x*3+z))%89){
+function apartment(x,z,w,h,turn=0,paint=null,artSide=0,number=knownHouses[x+','+z]||1+abs(Math.round(x*3+z))%89,slab=false){
  const d=4.6,F=levelsFor(h),H=flatHeight(h),street=streetNear(...offsetPoint(x,z,turn,0,d/2));
  // No two houses of a street share a number.
  while(street&&addressBook.has(street+number))number+=2;
  addressBook.add(street+number);
- keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number,street}),turn));
+ keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number,street,slab}),turn));
  solid(x,z,w,d+.1,H+.4,turn);reserve(x,z,w,d+2.5,H,turn)
 }
-function flats(w,d,F,{paint,artSide=0,number=7,street=''}){
- const H=F*pitch,panelled=F>=6||chance(.45),pitched=F<=5&&!artSide&&chance(.5);
+// A slab is a panel house with a flat roof, whatever its height.
+function flats(w,d,F,{paint,artSide=0,number=7,street='',slab=false}){
+ const H=F*pitch,panelled=slab||F>=6||chance(.45),pitched=!slab&&F<=5&&!artSide&&chance(.5);
  const c=paint||pick(plasters),alt=pick(enamel),trim=chance(.5)?'f0e9d6':tint(c,1.12);
  const n=max(2,Math.round(w/2.25)),bw=w/n,e=n<3?0:n===3?1:1+floor(rand(0,n-2.01));
  const foot=.52,wall=stucco(c);
@@ -4379,7 +4381,8 @@ function courtyard(){
  patch(x-2.56,x+1.2,-13.18,10.01,.051,'98a39a',1);
  patch(x-13.66,x+13.66,5.1,7.11,.066,'9fa8a4',1);
  for(const j of [-1,1]){
-   apartment(x+j*5.45,-12.16,9.34,9.74,0,'f3cf63');
+   // Five storeys, as on Ivan Sydorov's photograph of the yard.
+   apartment(x+j*5.45,-12.16,9.34,8.7,0,'f3cf63',0,undefined,true);
    apartment(x+j*11,-1.59,10.74,8.89,-j*PI/2,j===1?'dd9871':'e6c3a7',j);
    for(let k=0;k<5;k++){
      let u=x+j*7.61,v=-7.37+k*2.86;
@@ -5681,8 +5684,8 @@ function districts(){
  }
  const blocks=[
    [-100.61,-24.46,7.96,9.1,.068,12],[107.1,-21.25,5.69,8.83,.02,-2],
-   [-117.75,-17.93,10.32,10.18,E,-3],
-   [-103.67,11.84,6.52,7.2,N+.195,-4],[-86.41,-36.22,5.86,8.21,.01,5],
+   [-117.75,-17.93,10.32,8.7,E,-3],
+   [-103.67,11.84,6.52,7.2,N+.195,-4],[-86.41,-36.22,5.86,15.66,.01,5],
    [-97.14,20.17,7.46,8.55,.15],[-72.76,18.94,6.46,8.8,W-.08,6],
    [-63.15,-25.42,5.98,7.1,-.13,7],
    [2.54,-38.48,7.11,8.1,.05,-13],
@@ -7312,7 +7315,7 @@ const paintings={
   a.pen('8a93b8',4,'M150 346C146 368 146 384 150 398',1)
  }},
  // «Поміж літер», after the 2021 wall by Yan Ptushko on Levanevskoho, 117.
- 5:{v:960,bare:true,lift:.6,draw(a,g){
+ 5:{v:960,bare:true,lift:.9,draw(a,g){
   const plum='5d2850',slate='333d49',steel='7f93a6',ash='56636f',lime='86c440',yolk='f2cf47',amber='ee9a2f',teal='43c4c1',pink='ef9cc0',rust='e2572f';
   a.fill(steel,'M20 250L128 236L132 520L20 540Z');a.fill(slate,'M36 300C80 292 108 268 120 226L176 240L150 900L36 884Z');
   a.fill(ash,'M286 60L402 88L420 700L300 690Z');a.fill(slate,'M356 74L402 88L412 420L352 380Z');a.fill(steel,'M280 190C350 170 392 220 388 300C384 380 330 420 286 400Z');
@@ -7429,7 +7432,7 @@ function profile(a,s,{eye='shut',child=false}={}){
 function leafCrown(a,g,points,colours,size){
  points.forEach(([x,y,t],i)=>{for(const s of [-1,1])g.leaf(colours[0],colours[1],x,y,t+s*(.62+.12*(i%2)),size*(1+.12*sin(i*3)),size*.3)})
 }
-paintings[19]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.6,draw(a,g){
+paintings[19]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.87,draw(a,g){
  const s=flesh,hair=['5c3427','7c4a33','a06a45','3f231f'];
  for(const [c,y,h] of [['63c2d2',120,260],['7fced6',330,240],['9fdadb',540,220],['bfe4df',740,220],['dbe7e2',930,240],['efe0dc',1140,370]])a.rect(c,0,y,446,h);
  for(let i=0;i<58;i++){const r=2+3.4*abs(sin(i*7.7));a.disk('f7fbf6',(i*167)%446,20+(i*i*31)%1060,r,r,0,8)}
@@ -7475,7 +7478,7 @@ paintings[19]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.6,draw(a,g){
  a.fill(s.base,'M318 746C352 742 372 724 378 690C384 640 372 590 364 548L412 540C424 600 436 660 430 716C424 772 382 806 322 808C346 792 342 764 318 746Z');a.fill(s.shade,'M412 540C424 600 436 660 430 716C424 772 382 806 322 808C330 802 334 796 336 790C380 786 408 756 412 712C416 660 404 600 396 543Z');a.pen(s.light,8,'M374 560C384 610 392 660 386 700',1);
  a.fill(s.base,'M360 556C346 536 334 516 336 498C350 494 360 506 368 514C358 492 352 470 364 462C376 464 382 484 388 500C386 480 388 462 400 460C410 468 410 488 410 504C416 490 424 482 432 488C434 510 424 536 414 552C398 566 374 568 360 556Z');for(const d of ['M368 514C372 522 376 530 378 538','M388 500C390 512 392 522 392 532','M410 504C408 516 406 524 404 532'])a.pen(s.shade,3.2,d,1)
 }};
-paintings[20]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.6,draw(a,g){
+paintings[20]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.87,draw(a,g){
  const s={...flesh,base:'eaa27a',light:'f9c7a0',shade:'c97a58',deep:'8d4a3b'},kid={...flesh,base:'f7c19c',light:'ffdcbd',shade:'dc9573'};
  for(const [c,y,h] of [['63c2d2',120,260],['7fced6',330,240],['9fdadb',540,220],['bfe4df',740,220],['dbe7e2',930,240],['efe0dc',1140,370]])a.rect(c,0,y,446,h);
  for(let i=0;i<54;i++){const r=2+3.4*abs(sin(i*5.9));a.disk('f7fbf6',(i*191)%446,30+(i*i*37)%1040,r,r,0,8)}
@@ -7671,12 +7674,12 @@ function friendshipSquare(){
  },PI/2);
  solid(x,z,.115,.115,2.66);
  streetBoards.push({x,z,rx,rz,yaw,id:2,label:'ЧАЙКОВСЬКОГО',w:2.86,mesh:finish()});
- // Twin residential slabs. Keep the boulevard open between their end walls.
+ // Twin residential slabs of nine storeys, Chaikovskoho 105 and 107. Keep the boulevard open between their end walls.
  for(let s of [-1,1]){
   const a=s*PI/2,u=s>0?3.1:-3.387,[x,z]=pos(u,10.66),t=heading(u,10.66,a);
-  apartment(x,z,8.316,11.46,t,s>0?'cec4ab':'dfd2bb',s,s>0?105:107);
+  apartment(x,z,8.316,15.66,t,s>0?'cec4ab':'dfd2bb',s,s>0?105:107);
   place(x,z,()=>{
-   paintedEnd(8.316,11.46,s,s>0?19:20);
+   paintedEnd(8.316,15.66,s,s>0?19:20);
   },t);
   finish()
  }

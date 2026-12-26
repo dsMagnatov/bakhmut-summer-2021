@@ -143,7 +143,8 @@ function courtyard(){
  patch(x-2.56,x+1.2,-13.18,10.01,.051,'98a39a',1);
  patch(x-13.66,x+13.66,5.1,7.11,.066,'9fa8a4',1);
  for(const j of [-1,1]){
-   apartment(x+j*5.45,-12.16,9.34,9.74,0,'f3cf63');
+   // Five storeys, as on Ivan Sydorov's photograph of the yard.
+   apartment(x+j*5.45,-12.16,9.34,8.7,0,'f3cf63',0,undefined,true);
    apartment(x+j*11,-1.59,10.74,8.89,-j*PI/2,j===1?'dd9871':'e6c3a7',j);
    for(let k=0;k<5;k++){
      let u=x+j*7.61,v=-7.37+k*2.86;

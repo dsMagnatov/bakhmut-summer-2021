@@ -149,7 +149,7 @@ const paintings={
   a.pen('8a93b8',4,'M150 346C146 368 146 384 150 398',1)
  }},
  // «Поміж літер», after the 2021 wall by Yan Ptushko on Levanevskoho, 117.
- 5:{v:960,bare:true,lift:.6,draw(a,g){
+ 5:{v:960,bare:true,lift:.9,draw(a,g){
   const plum='5d2850',slate='333d49',steel='7f93a6',ash='56636f',lime='86c440',yolk='f2cf47',amber='ee9a2f',teal='43c4c1',pink='ef9cc0',rust='e2572f';
   a.fill(steel,'M20 250L128 236L132 520L20 540Z');a.fill(slate,'M36 300C80 292 108 268 120 226L176 240L150 900L36 884Z');
   a.fill(ash,'M286 60L402 88L420 700L300 690Z');a.fill(slate,'M356 74L402 88L412 420L352 380Z');a.fill(steel,'M280 190C350 170 392 220 388 300C384 380 330 420 286 400Z');
@@ -266,7 +266,7 @@ function profile(a,s,{eye='shut',child=false}={}){
 function leafCrown(a,g,points,colours,size){
  points.forEach(([x,y,t],i)=>{for(const s of [-1,1])g.leaf(colours[0],colours[1],x,y,t+s*(.62+.12*(i%2)),size*(1+.12*sin(i*3)),size*.3)})
 }
-paintings[19]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.6,draw(a,g){
+paintings[19]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.87,draw(a,g){
  const s=flesh,hair=['5c3427','7c4a33','a06a45','3f231f'];
  for(const [c,y,h] of [['63c2d2',120,260],['7fced6',330,240],['9fdadb',540,220],['bfe4df',740,220],['dbe7e2',930,240],['efe0dc',1140,370]])a.rect(c,0,y,446,h);
  for(let i=0;i<58;i++){const r=2+3.4*abs(sin(i*7.7));a.disk('f7fbf6',(i*167)%446,20+(i*i*31)%1060,r,r,0,8)}
@@ -312,7 +312,7 @@ paintings[19]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.6,draw(a,g){
  a.fill(s.base,'M318 746C352 742 372 724 378 690C384 640 372 590 364 548L412 540C424 600 436 660 430 716C424 772 382 806 322 808C346 792 342 764 318 746Z');a.fill(s.shade,'M412 540C424 600 436 660 430 716C424 772 382 806 322 808C330 802 334 796 336 790C380 786 408 756 412 712C416 660 404 600 396 543Z');a.pen(s.light,8,'M374 560C384 610 392 660 386 700',1);
  a.fill(s.base,'M360 556C346 536 334 516 336 498C350 494 360 506 368 514C358 492 352 470 364 462C376 464 382 484 388 500C386 480 388 462 400 460C410 468 410 488 410 504C416 490 424 482 432 488C434 510 424 536 414 552C398 566 374 568 360 556Z');for(const d of ['M368 514C372 522 376 530 378 538','M388 500C390 512 392 522 392 532','M410 504C408 516 406 524 404 532'])a.pen(s.shade,3.2,d,1)
 }};
-paintings[20]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.6,draw(a,g){
+paintings[20]={v:1500,sky:'49b4cc',soil:'efe0dc',lift:.87,draw(a,g){
  const s={...flesh,base:'eaa27a',light:'f9c7a0',shade:'c97a58',deep:'8d4a3b'},kid={...flesh,base:'f7c19c',light:'ffdcbd',shade:'dc9573'};
  for(const [c,y,h] of [['63c2d2',120,260],['7fced6',330,240],['9fdadb',540,220],['bfe4df',740,220],['dbe7e2',930,240],['efe0dc',1140,370]])a.rect(c,0,y,446,h);
  for(let i=0;i<54;i++){const r=2+3.4*abs(sin(i*5.9));a.disk('f7fbf6',(i*191)%446,30+(i*i*37)%1040,r,r,0,8)}

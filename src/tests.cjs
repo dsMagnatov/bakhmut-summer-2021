@@ -732,6 +732,10 @@ go(true);blend=1;
    assert.ok(h>1.52&&h<1.94,actor.role+' height '+h)
  }
  assert.ok(flatHeight(7.14)/4>height*1.48&&floorPitch===2.76);
+ // Storeys of the houses that are known from photographs and the press.
+ const storeys=(x,z)=>{const n=normal(x,z);return Math.round((max(...blockers.filter(b=>len(sub(b.n,n))*R<.3).map(b=>b.h))-.4)/floorPitch)};
+ for(const [x,z,n] of [[yardX-5.45,-12.16,5],[yardX+5.45,-12.16,5],[yardX-11,-1.59,5],[yardX+11,-1.59,5],[-117.75,-17.93,5],[-86.41,-36.22,9]])assert.equal(storeys(x,z),n,'Storeys at '+x+','+z);
+ assert.equal(blockers.filter(b=>abs(b.h-9*floorPitch-.4)<.01).length,3,'Three houses of nine storeys');
  assert.ok(abs(upperRoof(4.43)-3.79-2*floorPitch)<.001);
  const facing=player.forward;
  camera(0);const sun=cam.sun;

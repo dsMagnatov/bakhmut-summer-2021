@@ -428,22 +428,24 @@ function plinth(w,d,y,c){
  })
 }
 // Municipal housing: brick or panel flats with cut openings on every side.
+// Five storeys are 8.7 here, nine are 15.66: the plan is drawn in small units.
 function levelsFor(h){return Math.round(h/1.74)}
 function flatHeight(h){return levelsFor(h)*pitch}
 const floorPitch=pitch;
 // Real numbers of the houses with known walls. The rest are made up.
 const addressBook=new Set();
 const knownHouses={'-86.41,-36.22':117};
-function apartment(x,z,w,h,turn=0,paint=null,artSide=0,number=knownHouses[x+','+z]||1+abs(Math.round(x*3+z))%89){
+function apartment(x,z,w,h,turn=0,paint=null,artSide=0,number=knownHouses[x+','+z]||1+abs(Math.round(x*3+z))%89,slab=false){
  const d=4.6,F=levelsFor(h),H=flatHeight(h),street=streetNear(...offsetPoint(x,z,turn,0,d/2));
  // No two houses of a street share a number.
  while(street&&addressBook.has(street+number))number+=2;
  addressBook.add(street+number);
- keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number,street}),turn));
+ keyed(x,z,()=>place(x,z,()=>flats(w,d,F,{paint,artSide,number,street,slab}),turn));
  solid(x,z,w,d+.1,H+.4,turn);reserve(x,z,w,d+2.5,H,turn)
 }
-function flats(w,d,F,{paint,artSide=0,number=7,street=''}){
- const H=F*pitch,panelled=F>=6||chance(.45),pitched=F<=5&&!artSide&&chance(.5);
+// A slab is a panel house with a flat roof, whatever its height.
+function flats(w,d,F,{paint,artSide=0,number=7,street='',slab=false}){
+ const H=F*pitch,panelled=slab||F>=6||chance(.45),pitched=!slab&&F<=5&&!artSide&&chance(.5);
  const c=paint||pick(plasters),alt=pick(enamel),trim=chance(.5)?'f0e9d6':tint(c,1.12);
  const n=max(2,Math.round(w/2.25)),bw=w/n,e=n<3?0:n===3?1:1+floor(rand(0,n-2.01));
  const foot=.52,wall=stucco(c);
