@@ -322,20 +322,36 @@ void main(){
  if(blur>0.&&sky<.01)col=mix(col,(L.rgb+R.rgb+T.rgb+B.rgb)*.25,blur*clamp(max(dark,pale)*5.,0.,1.));
  fc=vec4(mix(col,min(col,graphite+.05*col),ink),cover);
 }`;
-function program(a,b){
- const p=gl.createProgram();
- for(let [s,type] of [[a,gl.VERTEX_SHADER],[b,gl.FRAGMENT_SHADER]]){
-  const sh=gl.createShader(type);gl.shaderSource(sh,s);gl.compileShader(sh);
-  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)
- }
- gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+// Compiling is begun for all programs at once, the driver works on them in the
+// background. Asking for the result waits for it, so that comes later.
+function begun(a,b){
+ const p=gl.createProgram(),shaders=[[a,gl.VERTEX_SHADER],[b,gl.FRAGMENT_SHADER]].map(([s,type])=>{const sh=gl.createShader(type);gl.shaderSource(sh,s);gl.compileShader(sh);gl.attachShader(p,sh);return sh});
+ gl.linkProgram(p);return {p,shaders}
+}
+function finished({p,shaders}){
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(shaders.map(s=>gl.getShaderInfoLog(s)).join('')+gl.getProgramInfoLog(p));
  const loc={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
    const name=gl.getActiveUniform(p,i).name;loc[name]=gl.getUniformLocation(p,name)
  }
  return {p,...loc}
 }
+const program=(a,b)=>finished(begun(a,b)),drafts={};
+const draft=(key,a,b)=>drafts[key]||(drafts[key]=begun(a,b()));
 const painters={};
-function painter(cut,rich){const k=(cut?2:0)+(rich?1:0);return painters[k]||(painters[k]=program(vert,frag(cut,rich)))}
+const paintDraft=(cut,rich)=>draft('paint'+cut+rich,vert,()=>frag(cut,rich));
+function painter(cut,rich){const k=(cut?2:0)+(rich?1:0);return painters[k]||(painters[k]=finished(paintDraft(!!cut,!!rich)))}
+// No shader may be built in the middle of the first walk.
+function* prepareShaders(){
+ if(!gl)return;
+ const rich=!!quality.rich,first=[paintDraft(false,rich),paintDraft(true,rich),...figureDrafts(),badgeDraft()];glowDraft();paintDraft(false,!rich);paintDraft(true,!rich);yield;
+ const ext=gl.getExtension('KHR_parallel_shader_compile'),from=Date.now();
+ if(ext)while(Date.now()-from<9000&&!first.every(d=>gl.getProgramParameter(d.p,ext.COMPLETION_STATUS_KHR)))yield;
+ painter(false,rich);yield;painter(true,rich);yield;figurePrograms();badgeProgram=badgeProgram||finished(badgeDraft())
+}
+// The name of the graphics card, where the browser tells it.
+function cardName(){
+ try{const e=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch{return ''}
+}
 const shadow=gl&&program(castVS,'#version 300 es\nprecision mediump float;void main(){}'),post=gl&&program(screenVS,screenFS);
 const tex=gl?.TEXTURE_2D,fb=gl?.FRAMEBUFFER;
 function target(width,height,depth,compare=false,slot=0){
@@ -453,7 +469,10 @@ function adapt(dt){
  if(late){
   pace.calm=0;pace.bad++;
   if((pace.bad>1||awful)&&tier<levels.length-1){
-   if(tier===pace.raised)pace.floor=tier+1;
+   if(tier===pace.raised){
+    // Do not stumble over the same step on the next visit.
+    pace.floor=tier+1;try{localStorage.setItem('bakhmut-floor',pace.floor+':'+Math.round(Date.now()/864e5))}catch{}
+   }
    pace.before=mid;pace.bad=0;setTier(tier+(hopeless?3:awful?2:1))
   }
  }else{

@@ -44,3 +44,16 @@ report(read,[...new Set(bad)]);
  const fine=/^(КВАС|КІНОТЕАТР|ПЕРЕМОГА|о) /;assert.ok(read>200,'Too few inscriptions '+read);assert.deepEqual(bad.filter(t=>!fine.test(t)),[],'Lettering leaves its board');
  console.log('PASS:',read,'inscriptions stay on their boards')
 },sessionStorage:{getItem(){return 1},setItem(){}},document:{querySelector:s=>st[s]||(st[s]=el()),body:el()},window:{addEventListener(){}},innerWidth:1280,innerHeight:800,matchMedia:()=>({matches:false})});
+
+// The three modules that sew clothes in a worker need nothing from the others.
+{
+ const module=name=>script.split('//@'+name+'\n')[1].split('\n//@')[0],port={postMessage(m,moved){port.sent=m;port.moved=moved}};
+ vm.runInNewContext(['geometry','figure','sewing'].map(module).join('\n')+'\nsewingRoom(port);port.onmessage({data:{id:7,spec:{...plainHero,style:2,hat:4},grain:2.5}})',{port});
+ const {id,figure:{packed:q,joints,dye,p}}=port.sent;assert.equal(id,7);assert.equal(p,undefined);assert.equal(port.moved.length,2);
+ assert.ok(joints.head&&dye.length===48&&q.n>9000&&q.light>0&&q.mere>0&&q.mere<q.light&&q.index.length===q.n+q.light+q.mere&&q.data.byteLength%28===0);
+ assert.ok(q.index.every(i=>i<q.data.byteLength/28));
+ const weak=/Intel(?!.*Arc)|UHD|Iris|HD Graphics|SwiftShader|llvmpipe|Basic Render/i;assert.ok(script.includes(String(weak)));
+ for(const n of ['ANGLE (Intel Inc., Intel(R) Iris(TM) Plus Graphics 645, OpenGL 4.1)','ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 617)'])assert.ok(weak.test(n));
+ for(const n of ['Apple M1','ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)','ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics)','AMD Radeon Pro 5500M'])assert.ok(!weak.test(n),n);
+ console.log('PASS: clothes are sewn in a worker,',q.n/3|0,'triangles; graphics cards told apart')
+}

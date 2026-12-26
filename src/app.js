@@ -538,8 +538,17 @@ board.addEventListener('webglcontextrestored',()=>location.reload());
 // milliseconds, so the title and the progress appear at once.
 function* building(){
  for(const [i,part] of cityParts.entries()){part();yield .03+.62*(i+1)/cityParts.length}
+ const shaders=soft?[][Symbol.iterator]():prepareShaders();shaders.next();
  figure();visitors();yield .7;
- let n=0;for(const _ of sendToGPU())if(++n%24===0)yield .7+.29*min(1,n/950)
+ let n=0;for(const _ of sendToGPU())if(++n%24===0){if(unhurried&&residents.workshop())residents.clotheNext();yield .7+.27*min(1,n/950)}
+ while(!shaders.next().done)yield .98;
+ if(unhurried){rehearse();yield .99}
+}
+// Both views are drawn once behind the title. The driver prepares its buffers
+// and states now and not in the first second of the walk.
+function rehearse(){
+ const keep=arm;mode=true;blend=1;camera(0);render(time);
+ mode=false;blend=0;arm=keep;time+=.001;camera(0);render(time)
 }
 function ready(){
  document.body.classList.remove('building');$('#enter').disabled=$('#dressFirst').disabled=false;
@@ -549,6 +558,9 @@ function boot(){
  const saved=(()=>{try{return localStorage.getItem('bakhmut-quality')}catch{return null}})();
  if(saved!==null&&saved!==undefined&&levels[+saved]){tier=+saved;quality=levels[tier]}
  else if(phone){tier=navigator.deviceMemory<=3?3:navigator.hardwareConcurrency<=4?2:1;quality=levels[tier]}
+ // Graphics built into the processor start from a level they can carry.
+ else if(gl&&/Intel(?!.*Arc)|UHD|Iris|HD Graphics|SwiftShader|llvmpipe|Basic Render/i.test(cardName())){tier=2;quality=levels[tier]}
+ try{const [n,day]=(localStorage.getItem('bakhmut-floor')||'').split(':').map(Number);if(n>0&&n<levels.length&&Math.round(Date.now()/864e5)-day<14)pace.floor=max(pace.floor,n)}catch{}
  recallHero();const work=building();
  if(window.buildAtOnce){for(const _ of work);ready();return}
  unhurried=!soft;document.body.classList.add('building');$('#enter').disabled=$('#dressFirst').disabled=true;

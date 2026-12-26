@@ -103,10 +103,11 @@ void main(){
  c=vec4(col,cover*seen*on);if(c.a<.004)discard;
 }`;
 let badgeProgram=null;
+const badgeDraft=()=>draft('badge',badgeVS,()=>badgeFS);
 function drawBadges(cam,clip){
  gatherBadges();if(!badges.length)return;
  if(!gl){sketchBadges();return}
- const p=badgeProgram||(badgeProgram=program(badgeVS,badgeFS));
+ const p=badgeProgram||(badgeProgram=finished(badgeDraft()));
  gl.useProgram(p.p);gl.bindVertexArray(null);bindTexture(p,'zTex',1,zTex);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  for(const k of ['eye','ex','ey','ez'])gl.uniform3fv(p[k],cam[k]);gl.uniform4fv(p.lens,cam.lens);gl.uniform1f(p.clipping,clip);gl.uniform2f(p.screen,innerWidth,innerHeight);gl.uniform1f(p.t,calmMotion.matches?.5:time);
  const mid=mul(player.n,R+.86+player.floor+player.jump),hero=onScreen(mid),head=onScreen(add(mid,player.n,.92)),tall=abs(hero[1]-head[1])/innerHeight*2;

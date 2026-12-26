@@ -3,6 +3,7 @@
 // When the town is built in slices, people get dressed after it has opened, one
 // at a time, so that nobody waits for them.
 let unhurried=false;
+const pageScript=typeof document!=='undefined'&&document.currentScript?.textContent||'';
 const residents=(()=>{
  const waiting=[];let rested=0,needle=null;
  const {cut,support}=walker,all=[],sides=[-1,1];
@@ -50,19 +51,39 @@ const residents=(()=>{
    p.figure=ready;
    const body=person(p.figure,()=>p.joints,p);p.body=body;p.parts.push(body);dynamicBatches.push(body)
  }
+ // Clothes are cut in a worker, away from the frames. Where a page may not have
+ // one, the needle below sews a few stitches between two frames instead.
+ let hand=null,asked=0;const sewing=new Map(),ready=[];
+ function dismiss(){if(hand)hand.terminate();hand=false;waiting.push(...sewing.values());sewing.clear()}
+ function workshop(){
+   if(hand!==null)return hand;hand=false;
+   try{
+     const module=name=>pageScript.split('//@'+name+'\n')[1].split('\n//@')[0],code=['geometry','figure','sewing'].map(module).join('\n')+'\nsewingRoom(self)';
+     const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'})),worker=new Worker(url);
+     worker.onmessage=e=>{const p=sewing.get(e.data.id);sewing.delete(e.data.id);asked=0;if(p)ready.push([p,e.data.figure])};
+     worker.onerror=e=>{e.preventDefault?.();dismiss()};hand=worker
+   }catch(e){hand=false}
+   return hand
+ }
  // The closest one first, in case the walk has already begun.
  function clotheNext(){
+   if(ready.length){const [p,figure]=ready.shift();clothe(p,figure);uploadFigure(p.body);return}
+   // A worker that never answers is as good as none.
+   if(asked&&Date.now()-asked>9000)dismiss();
    if(needle){
      // A few milliseconds a frame, but at least one piece.
      const start=Date.now();
      do{const r=needle.work.next();if(r.done){clothe(needle.p,r.value);needle=null;return}}while(Date.now()-start<3);
      return
    }
-   if(!waiting.length)return;
+   if(!waiting.length||time<rested||sewing.size>1)return;
    waiting.sort((a,b)=>dot(b.n,player.n)-dot(a.n,player.n));
-   // Nobody is dressed before the hero can see them over the horizon.
-   if(time<rested||waiting[0].scene&&(!mode||dot(waiting[0].n,player.n)<.79))return;
-   rested=time+.05;const p=waiting.shift();needle={p,work:tailoring(p.spec,weave)}
+   // Nobody is dressed before the hero can see them over the horizon. The worker
+   // has time to dress the first ones while the title is still on.
+   const p=waiting[0],away=dot(p.n,player.n)<.79;if(p.scene&&(away||!mode&&!workshop())){rested=time+.2;return}
+   waiting.shift();
+   if(workshop()){const id=all.indexOf(p);sewing.set(id,p);asked=asked||Date.now();hand.postMessage({id,spec:p.spec,grain:weave});return}
+   rested=time+.05;needle={p,work:tailoring(p.spec,weave)}
  }
  function makeModel(p){
    const bind=name=>{
@@ -451,5 +472,5 @@ const residents=(()=>{
    gl.deleteVertexArray(p.body.vao);for(const b of p.body.store)gl.deleteBuffer(b);
    dynamicBatches.splice(dynamicBatches.indexOf(p.body),1);p.parts.splice(p.parts.indexOf(p.body),1);p.figure=p.body=null;waiting.push(p)
  }
- return {build,all,advance,prepare,pass,route,clotheNext,waiting,add:addPerson,bell,span}
+ return {build,all,advance,prepare,pass,route,clotheNext,workshop,waiting,add:addPerson,bell,span}
 })();

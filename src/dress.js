@@ -322,42 +322,21 @@ void main(){
  if(outside(floor(mat+.5),rest.x,rest.y,rest.z,q.x,q.y,q.z,look[0],look[14],look[7],look[12],look[13],look[1],look[10],look[15])>0.)discard;
 }`;
 let figureKit=null;
-function figurePrograms(){return figureKit||(figureKit={plain:program(figureVS,figureFS(false)),cut:program(figureVS,figureFS(true)),cast:program(figureCast,figureHole)})}
-function shares(w,i){const b=[0,1,2,3].map(k=>Math.round(w[i+k]*255));b[0]=255-b[1]-b[2]-b[3];return b}
-// The same points joined into fewer and larger triangles. Points of one colour
-// inside a small cube become one; the outline stays, the count falls four times.
-function thinned({p,m,i},cube=.05,plain=false){
- const lead=new Map(),as=new Uint32Array(m.length),out=[];
- for(let v=0;v<m.length;v++){
-  // Glasses and the middle of the face keep their shape from afar.
-  const c=plain?cube:m[v]===9?.019:m[v]===10||m[v]===0&&p[v*3+1]>1.55?.024:cube,k=(((floor(p[v*3]/c)+128)*512+floor(p[v*3+1]/c)+128)*512+floor(p[v*3+2]/c)+128)*16+m[v],a=lead.get(k);
-  if(a===undefined){lead.set(k,v);as[v]=v}else as[v]=a
- }
- for(let t=0;t<i.length;t+=3){const a=as[i[t]],b=as[i[t+1]],c=as[i[t+2]];if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}
- return out
-}
+function figureDrafts(){return [draft('figure',figureVS,()=>figureFS(false)),draft('figureCut',figureVS,()=>figureFS(true)),draft('figureCast',figureCast,()=>figureHole)]}
+function figurePrograms(){return figureKit||(figureKit=(([plain,cut,cast])=>({plain,cut,cast}))(figureDrafts().map(finished)))}
 function uploadFigure(b){
- const {p,n,m,b:bones,w,i}=b.figure,count=p.length/3,data=new ArrayBuffer(count*28),F=new Float32Array(data),I8=new Int8Array(data),U8=new Uint8Array(data);
- for(let v=0;v<count;v++){
-  for(let k=0;k<3;k++){F[v*7+k]=p[v*3+k];I8[v*28+12+k]=Math.round(n[v*3+k]*127)}
-  // The shares must add up exactly: the town is forty metres from its origin,
-  // so one lost step in 255 would sink a point by a hand's breadth.
-  U8.set(bones.slice(v*4,v*4+4),v*28+16);U8.set(shares(w,v*4),v*28+20);
-  U8[v*28+24]=m[v]
- }
+ const q=b.figure.packed||packed(b.figure,!!b.owner);
  if(!b.vao){b.vao=gl.createVertexArray();b.store=[gl.createBuffer(),gl.createBuffer()]}
  gl.bindVertexArray(b.vao);
- gl.bindBuffer(gl.ARRAY_BUFFER,b.store[0]);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,b.store[0]);gl.bufferData(gl.ARRAY_BUFFER,q.data,gl.STATIC_DRAW);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.store[1]);
- // A third version for shadows and for the far end of the street.
- const light=b.owner?thinned(b.figure):[],mere=b.owner?thinned(b.figure,.062,true):[],all=i.length+light.length+mere.length,both=count>65535?new Uint32Array(all):new Uint16Array(all);both.set(i);both.set(light,i.length);both.set(mere,i.length+light.length);
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,both,gl.STATIC_DRAW);b.type=count>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=i.length;b.light=light.length;b.mere=mere.length;
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,q.index,gl.STATIC_DRAW);b.type=q.wide?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;b.n=q.n;b.light=q.light;b.mere=q.mere;
  for(const k of [0,1,2,3,4])gl.enableVertexAttribArray(k);
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,28,12);
  gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,28,16);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,28,20);
  gl.vertexAttribPointer(4,1,gl.UNSIGNED_BYTE,false,28,24);gl.bindVertexArray(null);b.stale=false;
  // Neighbours never change clothes: the pattern can go once the card has it.
- if(b.owner)for(const k of ['p','n','m','b','w','i'])b.figure[k]=null
+ if(b.owner)for(const k of ['p','n','m','b','w','i','packed'])b.figure[k]=null
 }
 // Three rows of a matrix for every bone, from the pattern to the street.
 function bonesInto(b){

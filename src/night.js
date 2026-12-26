@@ -43,7 +43,7 @@ function* bakeLamps(){
    if(p){p[0]=min(p[0],x);p[1]=max(p[1],x);p[2]=min(p[2],z);p[3]=max(p[3],z)}else parts.set(k,[x,x,z,z])
   }
   const pad=.012,cell=(v,size)=>clamp(floor((v*.5+.5)*size),0,size-1);
-  for(const [part,[x0,x1,z0,z1]] of parts)for(let j=cell(z0-pad,lampH);j<=cell(z1+pad,lampH);j++)for(let i=cell(x0-pad,lampW);i<=cell(x1+pad,lampW);i++){
+  for(const [part,[x0,x1,z0,z1]] of parts)for(let j=cell(z0-pad,lampH);j<=cell(z1+pad,lampH);j++){if(j%3===0)yield;for(let i=cell(x0-pad,lampW);i<=cell(x1+pad,lampW);i++){
    const g=refold((i+.5)/lampW*2-1,(j+.5)/lampH*2-1);if(flap(g)!==part)continue;
    const u=dot(g,e)*R,v=dot(g,s)*R,d2=(u*u+v*v)/(L.r*L.r);
    if(d2>=1||dot(g,n)<.5)continue;let k=(1-d2)*(1-d2)*L.k,dark=false;
@@ -54,7 +54,7 @@ function* bakeLamps(){
     t0=max(t0,min(tx1,tx2),min(tz1,tz2));t1=min(t1,max(tx1,tx2),max(tz1,tz2));if(t0<t1){dark=true;break}
    }
    if(dark)continue;const q=(j*lampW+i)*3;F[q]+=L.c[0]*k;F[q+1]+=L.c[1]*k;F[q+2]+=L.c[2]*k
-  }
+  }}
   yield
  }
  const out=new Uint8Array(lampW*lampH*4);
@@ -90,13 +90,13 @@ void main(){
  float r=length(q);if(r>1.)discard;
  c=vec4(hue*night*(.44*pow(1.-r,2.4)+.13*smoothstep(.45,.41,r)+.10*smoothstep(.74,.70,r)),0.);facet=vec4(0);
 }`;
-const mostSparks=260;
+const mostSparks=260,glowDraft=()=>draft('glow',glowVS,()=>glowFS);
 function drawGlows(cam,clip){
  if(!dusk.ready)return;
  if(!dusk.glow){
   const make=(rows,usage)=>{const vao=gl.createVertexArray(),store=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,store);gl.bufferData(gl.ARRAY_BUFFER,rows,usage);
    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,28,0);gl.vertexAttribDivisor(0,1);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,28,16);gl.vertexAttribDivisor(1,1);return {vao,store}};
-  const posts=dusk.lamps.filter(l=>l.post);dusk.glow={p:program(glowVS,glowFS),n:posts.length,still:make(new Float32Array(posts.flatMap(l=>[...l.p,1.55,...l.c])),gl.STATIC_DRAW),live:make(mostSparks*28,gl.DYNAMIC_DRAW),rows:new Float32Array(mostSparks*7)}
+  const posts=dusk.lamps.filter(l=>l.post);dusk.glow={p:finished(glowDraft()),n:posts.length,still:make(new Float32Array(posts.flatMap(l=>[...l.p,1.55,...l.c])),gl.STATIC_DRAW),live:make(mostSparks*28,gl.DYNAMIC_DRAW),rows:new Float32Array(mostSparks*7)}
  }
  const g=dusk.glow,p=g.p;gl.useProgram(p.p);
  for(const k of ['eye','ex','ey','ez'])gl.uniform3fv(p[k],cam[k]);gl.uniform4fv(p.lens,cam.lens);gl.uniform1f(p.clipping,clip);gl.uniform1f(p.night,min(1,dusk.level*1.7));gl.uniform1f(p.size,quality.rich?1:.72);
@@ -258,8 +258,8 @@ function advanceNight(dt){
  const want=advanceClock(dt);
  if(nightlife.watch)nightlife.watch.hidden=dusk.level<.45;
  // The map is painted in small portions as soon as the walk has begun.
- if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(want||dusk.rush||mode&&time-start>2.5)){
-  dusk.work=dusk.work||bakeLamps();const from=Date.now(),most=want||dusk.rush?9:2;
+ if(!dusk.ready&&typeof gl!=='undefined'&&gl&&(want||dusk.rush||mode&&time-start>7)){
+  dusk.work=dusk.work||bakeLamps();const from=Date.now(),most=want||dusk.rush?9:1.5;
   do{const r=dusk.work.next();if(r.done){lampTexture(lampW,lampH,r.value);dusk.ready=true;dusk.work=null;break}}while(Date.now()-from<most)
  }
  const goal=dusk.ready?want:0;dusk.level=goal>dusk.level?min(goal,dusk.level+dt/1.8):max(goal,dusk.level-dt/1.8);
