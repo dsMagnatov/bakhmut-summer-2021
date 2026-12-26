@@ -1060,16 +1060,31 @@ go(true);blend=1;
  }
  // The man in the river: up to the shoulders, three rounds, a rest after each,
  // and then the first one again.
- const d=scenes.diver;assert.equal(d.scene.scripts.length,3);d.state='wait';d.look=0;d.scene.turn=0;d.scene.ready=Infinity;player.n=normal(46.7,16);player.forward=onPlane(sub(normal(50,16),player.n),player.n);
+ const store2=()=>d.scene.turn%3+':'+d.scene.at,d=scenes.diver;assert.equal(d.scene.scripts.length,3);d.scene.at=0;d.state='wait';d.look=0;d.scene.turn=0;d.scene.ready=Infinity;player.n=normal(46.7,16);player.forward=onPlane(sub(normal(50,16),player.n),player.n);
  let high=-9;
  for(let round=0;round<4;round++){
-  const states=new Set(),lines=[];
-  for(let i=0;i<1400&&d.state!=='done';i++){time+=.05;scenes.advance(.05);states.add(d.state);if(d.state==='talk'){high=max(high,d.p.lift);const l=$('#talkText').textContent;if(scenes.talk.scene===d.scene&&l!==lines.at(-1))lines.push(l);assert.ok(waterAt(R*atan2(d.p.n[0],d.p.n[1]),R*Math.asin(d.p.n[2]),-.4))}}
-  assert.deepEqual([...states],['rise','talk','sink','done']);assert.deepEqual(lines,d.scene.scripts[round%3].map(l=>l[1]));
+  // He never goes on by himself. The arrow, or the key, brings the next line.
+  const states=new Set(),lines=[],shore=player.n,step=()=>{time+=.05;scenes.advance(.05);states.add(d.state);if(d.state==='talk'){high=max(high,d.p.lift);assert.ok(waterAt(R*atan2(d.p.n[0],d.p.n[1]),R*Math.asin(d.p.n[2]),-.9))}},open=()=>scenes.talk.scene===d.scene;
+  for(let i=0;i<200&&!open();i++)step();
+  for(let k=0;k<d.scene.scripts[round%3].length;k++){
+   assert.ok(open());lines.push($('#talkText').textContent);for(let i=0;i<(k===1?700:60);i++)step();assert.equal($('#talkText').textContent,lines.at(-1),'Does not wait');
+   if(k===2&&round<2){
+    // Whoever walks away finds him later at the same line.
+    player.n=normal(30,16);for(let i=0;i<60;i++)step();assert.ok(!open()&&d.p.hidden&&d.state==='done','Stays without a listener');
+    player.n=shore;for(let i=0;i<200&&!open();i++)step();assert.equal($('#talkText').textContent,lines.at(-1),'Lost the thread');assert.equal(store2(),round%3+':2')
+   }
+   scenes.address()
+  }
+  for(let i=0;i<60&&d.state!=='done';i++)step();
+  assert.deepEqual([...states].filter(q=>q!=='wait'),round<2?['rise','talk','sink','done']:['rise','talk','sink','done']);assert.deepEqual(lines,d.scene.scripts[round%3].map(l=>l[1]));assert.equal(d.scene.at,0);
   for(let i=0;i<200;i++)scenes.advance(.05);assert.ok(d.p.hidden&&d.state==='done','No rest');d.clock=d.rest;scenes.advance(.05);assert.equal(d.state,'wait')
  }
- assert.ok(high>-1.2&&high<-1);
- // Leave after the first words, and he starts the same round over.
+ // Clear water: far from both bridges, the railway and the ends of the river.
+ for(const [x,z] of [[52,-21],[52,-18],[52,0],[50,2.6],[52,30.6],[53,28],[52,47.5],[52,-49]])assert.ok(!scenes.clearWater(normal(x,z),x,z),'Comes up under a bridge '+x+','+z);
+ for(const [x,z] of [[52,-10],[51.5,12],[52,40]])assert.ok(scenes.clearWater(normal(x,z),x,z));
+ assert.equal(d.p.spec.hook,1);
+ assert.ok(high>-.86&&high<-.7,'Depth '+high);
+ // Leave after the first words, and he keeps the round.
  {const turn=d.scene.turn;for(let i=0;i<60;i++){time+=.05;scenes.advance(.05)}assert.equal(d.state,'talk');player.n=normal(20,16);for(let i=0;i<60;i++){time+=.05;scenes.advance(.05)}assert.equal(d.scene.turn,turn);assert.equal(d.state,'done')}
  d.clock=-1e9;
  for(const s of scenes.list)s.ready=0;d.scene.ready=Infinity;scenes.hush();scenes.talk.scene=null;moveHome();go(false);

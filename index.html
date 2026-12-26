@@ -211,6 +211,10 @@ body.night h1{color:#fff3cf}body.night h1:before{color:#0b1733;-webkit-text-stro
 #talk.under:after{top:-8px;border-bottom-color:var(--paper)}
 #talkName{display:block;font:850 10.5px/1.3 M,Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#a13e2b}
 #talkText{display:block;margin-top:2px;font:650 14.5px/1.4 M,Arial,sans-serif;letter-spacing:-.012em}
+#talkNext{display:none;position:absolute;right:-9px;bottom:-12px;width:34px;height:34px;place-items:center;background:var(--sun);border:1.6px solid var(--ink);border-radius:50%;box-shadow:0 2px 0 var(--ink)}
+#talkNext svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:nudge 1.5s ease-in-out infinite}
+#talk.waits{padding-right:26px;padding-bottom:15px}#talk.waits #talkNext{display:grid}
+@keyframes nudge{50%{transform:translateX(2.5px)}}@media(prefers-reduced-motion:reduce){#talkNext svg{animation:none}}
 /* A real photograph under the story, like a print glued to the page. */
 #memoryShot{grid-area:4/1/5/-1;display:block;margin-top:14px;min-width:0}
 #memoryShot[hidden]{display:none}
@@ -391,7 +395,7 @@ button.postage:nth-child(odd):hover{rotate:-2deg}button.postage:nth-child(even):
  <div id="guide"><span class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> Рух <em></em> Shift · Крок <em></em> Миша · Огляд <em></em> F · Розмова</span><span class="touch">Веди джойстик, щоб іти.<br>Торкнись трьох крапок, щоб поговорити.</span></div>
  <div id="pad"><i></i></div>
  <button id="jump" class="touch" aria-label="Стрибок"><svg viewBox="0 0 24 24"><path d="M4 20h16m-8-5V4m-6 6 6-6 6 6"/></svg></button>
- <div id="talk" hidden role="log" aria-live="polite"><b id="talkName"></b><span id="talkText"></span></div>
+ <div id="talk" hidden role="log" aria-live="polite"><b id="talkName"></b><span id="talkText"></span><i id="talkNext" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13m-6-6 6 6-6 6"/></svg></i></div>
  <aside id="recollection" hidden aria-label="Спогад про місце">
   <div id="memory">
    <svg class="book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-4-3-10-1v13q6-2 10 1 4-3 10-1V5q-6-2-10 1v13"/></svg>
@@ -7902,7 +7906,8 @@ function* tailoring(spec,grain=1.45){
   const from=long?[['fore'+s,[0,-.16,0]]]:[['upper'+s,[0,-.1,0]]];
   add(M.skin,.0125,span([...from,['fore'+s,[0,0,0]],['fore'+s,[0,-.25,0]],['hand'+s,[0,-.13,-.02]]].slice(long?0:0),.062),[
    ...(long?[]:[S.cone('upper'+s,[0,-.06,0],[0,-size.upper,0],.047,.037)]),S.cone('fore'+s,[0,0,0],[0,-size.fore,0],.037,.0255),
-   S.ball('hand'+s,[0,-.052,-.002],[.021,.05,.036],.03),S.cone('hand'+s,[0,-.08,-.006],[0,-.128,-.016],.018,.011,1,1.75),S.cone('hand'+s,[-s*.004,-.022,-.026],[-s*.008,-.068,-.05],.0135,.009,1,1,.012)])
+   // A pirate has a hook instead, which comes with his other things.
+   ...(spec.hook===s?[]:[S.ball('hand'+s,[0,-.052,-.002],[.021,.05,.036],.03),S.cone('hand'+s,[0,-.08,-.006],[0,-.128,-.016],.018,.011,1,1.75),S.cone('hand'+s,[-s*.004,-.022,-.026],[-s*.008,-.068,-.05],.0135,.009,1,1,.012)])]);
  }
  // Upper garment: the shoulders fall from the neck straight into the sleeves.
  const sleeve=long?.215:.2,torso=(grow,hem,arms=true)=>[
@@ -9324,23 +9329,37 @@ const scenes=(()=>{
   ['Хлопче! Меню вже не треба. Я знайшов!','Отакий самородок! Пішов із ним по Біг Мак сам.','Кажуть: «Здачі із золота нема». Уявляєш?','Я образився і кинув його назад у річку. На розплід.','Тепер знову голодний і знову шукаю. І де кинув, не пам’ятаю.','Давай так, хлопче: ти мене не бачив. Зараз пірну й почну спочатку.']
  ].map(r=>r.map(l=>[0,l]));
  function makeDiver(){
-  const p=someone('Чоловік із річки',47.4,30,0,.93,{build:2,style:1,hair:'5d4630',beard:3,glasses:0,top:0,upper:'e6a278',skin:2,carry:2,legs:2,lower:'3b7496'},{lift:-3,hidden:true,
+  const p=someone('Чоловік із річки',47.4,30,0,.93,{build:2,style:1,hair:'5d4630',beard:3,glasses:0,top:1,upper:'f4f0e4',accent:'2f6f96',skin:2,carry:2,legs:2,lower:'3b4a5c',hook:1},{lift:-3,hidden:true,
    props:bind=>{
     // Goggles pushed up on the forehead and a pan with something bright in it.
     for(const s of sides){turned(s*.052,.205,-.118,-1,[[.047,0],[.047,.02,'2f4a55'],[.036,.024,'6fc0cf'],[0,.02,'9fdbe2']],10);rod([s*.095,.205,-.11],[s*.125,.21,.03],.012,'2f4a55',4)}bind('head');
-    lathe(0,0,0,[[.09,0],[.2,.05],[.215,.052],[.2,.062],[.09,.014],[0,.014]],'8d979b',16);for(let i=0;i<9;i++)orb(.09*sin(i*2.4)*(i%3+1)/3,.026,.09*cos(i*2.4)*(i%3+1)/3,.018,.012,.016,i%3?'f7cf4a':'ffe68a',5,3);bind('pan')},
-   act:c=>{const h=1.01,a=c.p.saying,w=sin(6.2*c.t);c.part('pan',local(-.31,1.5+.02*w*a,-.36,.24+.08*sin(3*c.t),0,-.1));
-    return {hip:.975,feet:s=>[s*.15,.12,s*.09],pitch:-.04,look:.16,glance:.12*sin(1.3*c.t),grip:{[-1]:[-.2,1.5,-.34],[1]:[.4-.1*a,1.56+.13*a+.05*a*w,-.2-.12*a]}}}});
+    lathe(0,0,0,[[.09,0],[.2,.05],[.215,.052],[.2,.062],[.09,.014],[0,.014]],'8d979b',16);for(let i=0;i<9;i++)orb(.09*sin(i*2.4)*(i%3+1)/3,.026,.09*cos(i*2.4)*(i%3+1)/3,.018,.012,.016,i%3?'f7cf4a':'ffe68a',5,3);bind('pan');
+    // The hook: a leather cup on the forearm, a brass ring and polished steel.
+    rod([0,-.13,0],[0,-.262,0],.036,'7a4a30',9,.05);rod([0,-.135,0],[0,-.155,0],.043,'4f3022',9);rod([0,-.245,0],[0,-.272,0],.055,'d9b25a',10);orb(0,-.275,0,.045,.022,.045,'4f3022',9,4);
+    const bend=[[0,-.28],[0,-.34]];for(let k=0;k<=9;k++){const t=PI-k*PI*1.15/9;bend.push([.068+.068*cos(t),-.352-.078*sin(t)])}
+    for(let k=1;k<bend.length;k++){const r=k=>k<8?.019:.019*(12.2-k)/4.2;rod([-bend[k-1][0],bend[k-1][1],0],[-bend[k][0],bend[k][1],0],r(k-1),'c6d0d3',8,r(k),k===bend.length-1)}bind('wrist1')},
+   // Up to the waist out of the water, so that both arms are seen whole.
+   act:c=>{const a=c.p.saying,w=sin(5.4*c.t),dig=bell(c.t%7.5,2.4,4.6,.5)*(1-a),m=local(-.27,1.19+.012*sin(2*c.t),-.36,.2+.07*sin(3*c.t),0,-.08);c.part('pan',m);
+    return {hip:.975,feet:s=>[s*.15,.12,s*.09],pitch:-.05-.07*dig,look:.12-.42*dig,glance:.1*sin(1.3*c.t)+.3*dig,fold:s=>[s,-.75,.25],
+     grip:{[-1]:transform(m,[-.02,-.015,.16]),1:[.38-.3*dig-.03*a*w,1.24+.09*dig+(.3+.05*w)*a,-.24-.1*dig-.08*a]}}}});
   diver.p=p;diver.h=herd(()=>p.n,30);
   // Rings on the water around him.
   for(let k=0;k<3;k++){for(let i=0;i<20;i++){const q=(j,r)=>[r*cos(j*TAU/20),0,r*sin(j*TAU/20)];quad(q(i,1),q(i+1,1),q(i+1,.9),q(i,.9),'d9f4ee')}
    own(diver.h,()=>{if(diver.state==='wait'||diver.state==='done')return tiny;const f=(time*.42+k/3)%1,r=.34+f*1.15,m=basis(p.n,p.forward,p.floor+.03+.004*k);return combined(m,frame(mul(X,r),Y,mul(Z,r)))})}
-  diver.scene=scene({id:'diver',auto:true,cast:[p],r:8,rest:1e9,ready:Infinity,scripts:diverRounds,done:()=>{
-   // Whoever leaves before the point hears the same round next time.
-   if(talk.line<3)diver.scene.turn--;
-   diver.state='sink';diver.clock=0;try{sessionStorage.setItem('bakhmut-diver',String(diver.scene.turn%3))}catch(e){}
-  }});
-  try{diver.scene.turn=(+sessionStorage.getItem('bakhmut-diver')||0)%3}catch(e){}
+  // He says a line and waits for the arrow. Whoever walks away finds him later
+  // at the same line, even after a new start of the page.
+  const kept=()=>{try{sessionStorage.setItem('bakhmut-diver',diver.scene.turn%3+':'+diver.scene.at)}catch(e){}};
+  diver.scene=scene({id:'diver',auto:true,hold:true,at:0,cast:[p],r:8,rest:1e9,ready:Infinity,scripts:diverRounds,kept,done:dive});
+  try{const [turn,at]=(sessionStorage.getItem('bakhmut-diver')||'').split(':').map(Number);diver.scene.turn=turn%3||0;diver.scene.at=at>0&&at<diverRounds[diver.scene.turn].length?at:0}catch(e){}
+ }
+ function dive(whole=true){diver.state='sink';diver.clock=0;diver.rest=whole?55:4;diver.scene.ready=Infinity;diver.scene.kept()}
+ // Open water all around: no bridge over his head, no railing, pier or jetty.
+ function clearWater(n,x,z){
+  if(!waterAt(x,z,-.95))return false;
+  if(z>-52&&(z<-46||z>45.2||[...crossings,[railBridgeZ,1.7]].some(([c,h])=>abs(z-c)<h+1.5)))return false;
+  if(blockers.some(b=>dot(b.n,n)>.985&&abs(dot(sub(n,b.n),b.right))*R<b.w+1.2&&abs(dot(sub(n,b.n),b.back))*R<b.d+1.2))return false;
+  const e=onPlane(X,n),s=cross(e,n);for(let i=0;i<8;i++)for(const r of [.7,1.4])if(walker.support(unit(add(n,add(mul(e,cos(i*PI/4)),s,sin(i*PI/4)),r/R)))>.09)return false;
+  return true
  }
  function advanceDiver(dt){
   const d=diver,p=d.p;d.clock+=dt;
@@ -9349,17 +9368,17 @@ const scenes=(()=>{
    // Any water will do: the river or the pond, a few steps ahead of the hero.
    for(const a of [.45,-.45,.65,-.65,.9,-.9,1.15,-1.15])for(const far of [3.2,3.9,4.7,5.6,6.5]){
     const n=unit(add(player.n,rot(player.forward,player.n,a),far/R)),x=R*atan2(n[0],n[1]),z=R*Math.asin(n[2]);
-    if(!waterAt(x,z,-.55)||walker.support(n)>.2||blockers.some(b=>dot(b.n,n)>.985&&abs(dot(sub(n,b.n),b.right))*R<b.w+.5&&abs(dot(sub(n,b.n),b.back))*R<b.d+.5))continue;
+    if(!clearWater(n,x,z))continue;
     p.n=n;p.floor=walker.support(n);d.state='rise';d.clock=0;return
    }
    return
   }
   if(d.state==='done'){p.lift=-3;p.hidden=true;if(d.clock>d.rest){d.state='wait';d.look=0}return}
   p.hidden=false;p.forward=onPlane(sub(player.n,p.n),p.n);
-  const up=-1.1+.018*sin(2.3*time);
-  if(d.state==='rise'){const f=clamp(d.clock/.75);p.lift=-2.1+(up+2.1)*(smooth(f)+.16*sin(PI*f)*f);if(d.clock>1){d.state='talk';d.scene.ready=0}}
-  else if(d.state==='talk'){p.lift=up;if(away(p.n)>13){d.state='sink';d.clock=0;d.scene.ready=Infinity}}
-  else if(d.state==='sink'){p.lift=up-1.2*smooth(d.clock/.8);if(d.clock>1.1){d.state='done';d.clock=0}}
+  const up=-.8+.018*sin(2.3*time);
+  if(d.state==='rise'){const f=clamp(d.clock/.75);p.lift=-2.3+(up+2.3)*(smooth(f)+.16*sin(PI*f)*f);if(d.clock>1){d.state='talk';d.scene.ready=0}}
+  else if(d.state==='talk'){p.lift=up;if(away(p.n)>13)dive(false)}
+  else if(d.state==='sink'){p.lift=up-1.5*smooth(d.clock/.8);if(d.clock>1.1){d.state='done';d.clock=0}}
  }
  // ---- An old lady and her pigeons
  const flock=[];
@@ -9603,19 +9622,23 @@ const scenes=(()=>{
  function speak(){
   const s=talk.scene,[who,text]=talk.words[talk.line],p=s.cast[who];
   talk.who=p;talk.clock=1.35+text.length*.056;
-  $('#talkName').textContent=p.name;$('#talkText').textContent=text;$('#talk').hidden=false;talk.shown=true;talk.w=0
+  $('#talkName').textContent=p.name;$('#talkText').textContent=text;$('#talk').hidden=false;talk.shown=true;talk.w=0;
+  // Where the next line waits for a touch, the note shows an arrow.
+  $('#talk').classList.toggle('waits',!!s.hold);if(s.hold){s.at=talk.line;s.kept()}
  }
- function finishTalk(rest){const s=talk.scene;s.ready=time+rest;s.turn++;talk.scene=null;hush();if(s.done)s.done()}
+ function finishTalk(rest){const s=talk.scene;s.at=0;s.ready=time+rest;s.turn++;talk.scene=null;hush();if(s.done)s.done()}
+ // Broken off in the middle: most topics are over then, his is only put aside.
+ function breakOff(rest){const s=talk.scene;if(!s.hold)return finishTalk(rest);s.ready=time+rest;talk.scene=null;hush()}
  // Everybody else waits for a touch. Three dots over the head of the one who
  // would speak first show that there is something to hear.
  const asks=[0,1,2].map(i=>({i,scene:null})),opener=s=>{const all=words(s);return s.cast[all[s.turn%all.length][0][0]]};
  const awake=s=>s.ready<=time&&!(s.only==='night'&&dusk.level<.6);
  function begin(s){
   if(!mode||closet.open||!s)return;
-  if(talk.scene)finishTalk(1.2);
+  if(talk.scene)breakOff(1.2);
   // On a small screen there is room for one text at a time.
   if(smallScreen())closeReading();
-  const all=words(s);s.asked=!s.auto;talk.scene=s;talk.line=0;talk.words=all[s.turn%all.length];speak()
+  const all=words(s);s.asked=!s.auto;talk.scene=s;talk.line=s.at||0;talk.words=all[s.turn%all.length];speak()
  }
  function converse(dt){
   if(!mode||closet.open){if(talk.scene){talk.scene.ready=0;talk.scene=null}hush();for(const a of asks)a.scene=null;return}
@@ -9627,8 +9650,8 @@ const scenes=(()=>{
   }
   const s=talk.scene;
   // Walking away ends it politely; the next visit brings the next topic.
-  if(s&&s.d>s.r+2.6)finishTalk(s.asked?1:3);
-  else if(s){if((talk.clock-=dt)<=0)onward()}
+  if(s&&s.d>s.r+2.6){breakOff(s.asked?1:3);if(s.hold)s.done(false)}
+  else if(s){if((talk.clock-=dt)<=0&&!s.hold)onward()}
   else if(best&&!(readingOpen()&&smallScreen()))begin(best);
   // The dots stay where they are while their neighbour is still in reach.
   near.sort((a,b)=>a.d-b.d);near.length=min(3,near.length);
@@ -9638,7 +9661,7 @@ const scenes=(()=>{
   const lead=near.find(s=>asks.some(a=>a.scene===s&&a.shown!==false));for(const a of asks)a.first=!!lead&&a.scene===lead
  }
  function onward(){if(++talk.line<talk.words.length)speak();else finishTalk(talk.scene.asked?1.2:talk.scene.rest)}
- function quiet(){if(talk.scene)finishTalk(3)}
+ function quiet(){if(talk.scene)breakOff(1)}
  // The key: on with the conversation, or a word to the nearest neighbour.
  function address(){
   if(talk.scene&&talk.shown){onward();return true}
@@ -9703,7 +9726,7 @@ const scenes=(()=>{
   oldFriends();makePigeons();makeBikes();makeChalk();makeBabusi();makeAnglers();makeMiner();makeTravellers();makeKittens();makeGoose();makeDomino();makeGarage();makeWedding();makeDiver()
  }
  const kit={bell,chat,seated,move,swivel,settle,scene,herd,own,tiny,on,calm,roll,facing,someone,away};
- return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit,asks,begin,address,pressed,quiet,opener,headOf,covered}
+ return {build,advance,prepare,paint,list,talk,diver,flock,litter,hush,kit,asks,begin,address,pressed,quiet,opener,headOf,covered,clearWater}
 })();
 
 //@streetlife

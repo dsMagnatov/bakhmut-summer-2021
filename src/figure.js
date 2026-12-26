@@ -153,7 +153,8 @@ function* tailoring(spec,grain=1.45){
   const from=long?[['fore'+s,[0,-.16,0]]]:[['upper'+s,[0,-.1,0]]];
   add(M.skin,.0125,span([...from,['fore'+s,[0,0,0]],['fore'+s,[0,-.25,0]],['hand'+s,[0,-.13,-.02]]].slice(long?0:0),.062),[
    ...(long?[]:[S.cone('upper'+s,[0,-.06,0],[0,-size.upper,0],.047,.037)]),S.cone('fore'+s,[0,0,0],[0,-size.fore,0],.037,.0255),
-   S.ball('hand'+s,[0,-.052,-.002],[.021,.05,.036],.03),S.cone('hand'+s,[0,-.08,-.006],[0,-.128,-.016],.018,.011,1,1.75),S.cone('hand'+s,[-s*.004,-.022,-.026],[-s*.008,-.068,-.05],.0135,.009,1,1,.012)])
+   // A pirate has a hook instead, which comes with his other things.
+   ...(spec.hook===s?[]:[S.ball('hand'+s,[0,-.052,-.002],[.021,.05,.036],.03),S.cone('hand'+s,[0,-.08,-.006],[0,-.128,-.016],.018,.011,1,1.75),S.cone('hand'+s,[-s*.004,-.022,-.026],[-s*.008,-.068,-.05],.0135,.009,1,1,.012)])]);
  }
  // Upper garment: the shoulders fall from the neck straight into the sleeves.
  const sleeve=long?.215:.2,torso=(grow,hem,arms=true)=>[
