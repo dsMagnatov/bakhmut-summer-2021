@@ -874,7 +874,7 @@ go(true);blend=1;
 // Scenes on the way: everybody has room, moves without leaving it and speaks.
 {
  const cast=residents.all.filter(p=>p.scene),scene=id=>scenes.list.find(s=>s.id===id),told=new Set();
- assert.equal(cast.length,98);assert.equal(scenes.list.length,73);
+ assert.equal(cast.length,99);assert.equal(scenes.list.length,74);
  // The texts: short notes, 5 to 9 turns in a conversation, no phrase twice.
  for(const s of scenes.list){
   for(const script of s.scripts){
@@ -1011,7 +1011,7 @@ go(true);blend=1;
  // starts to speak, no jerk at the end of the pavement, hands on their things.
  {
   go(false);atClock(60);const all=scenes.list.flatMap(s=>s.cast.map(p=>[s,p])).filter(([s,p])=>residents.all.includes(p)&&!p.hidden&&s.id!=='diver'&&s.id!=='kittens'),inside=(p,q)=>{const m=basis(p.n,p.forward,p.floor+(p.lift||0)),v=sub(q,m.slice(12,15));return [dot(v,m.slice(0,3)),dot(v,m.slice(4,7)),dot(v,m.slice(8,11))]};
-  const was=new Map();let fastest=[0],turning=[0],stiff=0,knees=0;
+  const sunk=new Map();const was=new Map();let fastest=[0],turning=[0],stiff=0,knees=0;
   for(let i=0;i<1100;i++){
    time+=1/30;residents.advance(1/30);scenes.advance(1/30);
    for(const s of scenes.list){const k=floor(i/70)%(2*s.cast.length);for(const [j,p] of s.cast.entries()){p.told=(p.told||0)+((k===2*j?1:0)-(p.told||0))*(1-Math.exp(-.2));p.saying=p.told}}
@@ -1020,11 +1020,13 @@ go(true);blend=1;
     const j=p.joints,hands=[-1,1].map(k=>inside(p,transform(j['wrist'+k],[0,-.331,0]))),b=was.get(p);
     if(b&&i>5){hands.forEach((h,k)=>{const v=len(sub(h,b.hands[k]))*30;if(v>fastest[0])fastest=[v,p.name]});const t=abs(angle(p.yaw-b.yaw))*30;if(t>turning[0])turning=[t,p.name]}
     was.set(p,{hands,yaw:p.yaw});
-    if(p.weight>.99&&!p.quick&&streetlife.routes.some(w=>w.cast.includes(p)))for(const k of [-1,1]){const f=(p.phase/TAU+(k<0?.5:0))%1;if(f>.2&&f<.36){const a=j['thigh'+k].slice(12,15),c=j['calf'+k].slice(12,15),e=j['foot'+k].slice(12,15),bend=180-Math.acos(clamp(dot(unit(sub(a,c)),unit(sub(e,c))),-1,1))*57.3;stiff++;knees+=bend;assert.ok(bend<30,'Creeping '+p.name+' '+bend)}}
+    // An arm that sinks into the own chest looks like an arm that is missing.
+    if(j.body)for(const k of [-1,1]){const m=j.body,w=j['wrist'+k],deep=y=>{const v=sub(transform(w,[0,y,0]),m.slice(12,15)),q=[0,4,8].map(o=>dot(v,m.slice(o,o+3))/dot(m.slice(o,o+3),m.slice(o,o+3)));return q[1]>-.05&&q[1]<.46&&(q[0]/.15)**2+(q[2]/.115)**2<1};if(deep(0)||deep(-.17)||deep(-.331)){const key=p.name+' '+k;sunk.set(key,(sunk.get(key)||0)+1)}}
+    if(p.weight>.99&&!p.quick&&p.roll===undefined&&streetlife.routes.some(w=>w.cast.includes(p)))for(const k of [-1,1]){const f=(p.phase/TAU+(k<0?.5:0))%1;if(f>.2&&f<.36){const a=j['thigh'+k].slice(12,15),c=j['calf'+k].slice(12,15),e=j['foot'+k].slice(12,15),bend=180-Math.acos(clamp(dot(unit(sub(a,c)),unit(sub(e,c))),-1,1))*57.3;stiff++;knees+=bend;assert.ok(bend<30,'Creeping '+p.name+' '+bend)}}
    }
    for(const [,p] of all)p.saying=0
   }
-  assert.ok(fastest[0]<8,'Hand leaps '+fastest);assert.ok(turning[0]<6.6,'Jerks round '+turning);assert.ok(stiff>200);
+  assert.ok(fastest[0]<8,'Hand leaps '+fastest);assert.ok(turning[0]<6.6,'Jerks round '+turning);assert.deepEqual([...sunk].filter(([,n])=>n>165),[],'Arms inside the chest');assert.ok(stiff>200);
   // A shirt over a shirt: only the strip in the opening shows, no skin under sleeves.
   const tee=(x,y,z)=>outside(4,x,y,z,x,y-1.571,z,3,-.1,.158,0,0,0,0,.2)>0;assert.ok(!tee(0,1.2,-.12)&&tee(.14,1.25,-.05)&&tee(.1,1.2,.1));
   // Every garment fits into its box: nothing of a pattern ends in a flat cut.

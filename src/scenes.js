@@ -166,12 +166,12 @@ const scenes=(()=>{
  // Three rounds in a circle: he asks, he bargains, he finds and loses it all,
  // and so he has every reason to begin again.
  const diver={state:'wait',look:0,clock:0,rest:55},diverRounds=[
-  ['Чувак! Ей, чувак! Іди сюди.','Можеш, будь ласка, допомогти? Я тут шукаю золото.','Принеси мені Біг Мак меню. Не бургер, чуєш? Саме меню, з картоплею і колою.','І я покажу, де воно тут лежить.','Я його вимиваю. Тут реально є золото!','Усе. Мене тут не було.'],
-  ['Чувак! Це знову я. Ну що, приніс?','Ні? Спокійно. Може, черга. Може, в них переоблік.','А я, поки чекав, намив. Оце золото. А оце кришечка, вона за компанію.','Колу бери без льоду. Мені тут і так прохолодно.','І соус, кисло-солодкий! За соус покажу ще одне місце. Там срібло.','Тихо! Хтось іде. Я камінь.'],
-  ['Чувак! Меню вже не треба. Я знайшов!','Отакий самородок! Пішов із ним по Біг Мак сам.','Кажуть: «Здачі із золота нема». Уявляєш?','Я образився і кинув його назад у річку. На розплід.','Тепер знову голодний і знову шукаю. І де кинув, не пам’ятаю.','Давай так: ти мене не бачив. Зараз пірну й почну спочатку.']
+  ['Хлопче! Ей, хлопак! Іди сюди.','Можеш, будь ласка, допомогти? Я тут шукаю золото.','Принеси мені Біг Мак меню. Не бургер, чуєш? Саме меню, з картоплею і колою.','І я покажу, де воно тут лежить.','Я його вимиваю. Тут реально є золото!','Усе. Мене тут не було.'],
+  ['Хлопак! Це знову я. Ну що, приніс?','Ні? Спокійно. Може, черга. Може, в них переоблік.','А я, поки чекав, намив. Оце золото. А оце кришечка, вона за компанію.','Колу бери без льоду. Мені тут і так прохолодно.','І соус, кисло-солодкий! За соус покажу ще одне місце. Там срібло.','Тихо! Хтось іде. Я камінь.'],
+  ['Хлопче! Меню вже не треба. Я знайшов!','Отакий самородок! Пішов із ним по Біг Мак сам.','Кажуть: «Здачі із золота нема». Уявляєш?','Я образився і кинув його назад у річку. На розплід.','Тепер знову голодний і знову шукаю. І де кинув, не пам’ятаю.','Давай так, хлопче: ти мене не бачив. Зараз пірну й почну спочатку.']
  ].map(r=>r.map(l=>[0,l]));
  function makeDiver(){
-  const p=someone('Чувак із річки',47.4,30,0,.93,{build:2,style:1,hair:'5d4630',beard:3,glasses:0,top:0,upper:'e6a278',skin:2,carry:2,legs:2,lower:'3b7496'},{lift:-3,hidden:true,
+  const p=someone('Чоловік із річки',47.4,30,0,.93,{build:2,style:1,hair:'5d4630',beard:3,glasses:0,top:0,upper:'e6a278',skin:2,carry:2,legs:2,lower:'3b7496'},{lift:-3,hidden:true,
    props:bind=>{
     // Goggles pushed up on the forehead and a pan with something bright in it.
     for(const s of sides){turned(s*.052,.205,-.118,-1,[[.047,0],[.047,.02,'2f4a55'],[.036,.024,'6fc0cf'],[0,.02,'9fdbe2']],10);rod([s*.095,.205,-.11],[s*.125,.21,.03],.012,'2f4a55',4)}bind('head');
@@ -418,15 +418,27 @@ const scenes=(()=>{
   const bride=someone('Юля',x-.27,z-.55,facing(.05,1),.88,{build:0,style:5,hair:'8a5a34',top:0,upper:'fffaf0',legs:3,lower:'fffdf6',shoe:0,carry:2,face:2},{
    props:bind=>{for(let i=0;i<9;i++){const q=(i,y,r)=>{const a=PI*.32+i*PI*1.36/9;return [r*sin(a),y,.01-r*cos(a)]};quad(q(i,.29,.12),q(i+1,.29,.12),q(i+1,-.02,.2),q(i,-.02,.2),'fdfbf4');quad(q(i,-.02,.2),q(i+1,-.02,.2),q(i+1,-.52,.29),q(i,-.52,.29),i%2?'f6f4ec':'fdfbf4')}for(let i=0;i<6;i++)orb(.115*sin(i-2.5),.285,-.02-.09*cos(i-2.5),.02,.02,.02,i%2?'f2a9b4':'ffffff',5,3);bind('head');
     for(let i=0;i<9;i++)orb(.075*sin(i*2.4),.05+.03*cos(i*3),.075*cos(i*2.4),.042,.04,.042,['f7c6cf','ffffff','ef8fa0'][i%3],6,4);rod([0,0,0],[0,-.16,0],.022,'6a9a62',6);for(let i=0;i<5;i++)tri([0,.0,0],[.12*cos(i*1.26),.03,.12*sin(i*1.26)],[.1*cos(i*1.26+.4),.06,.1*sin(i*1.26+.4)],'78ad66');bind('bouquet')},
-   act:c=>{const h=1.01,a=c.p.saying,b=local(.02,h+.06+.05*a*sin(5*c.t),-.33);c.part('bouquet',b);return {pitch:0,look:.03,glance:-.32*bell(c.t%8,1,4)+.1*sin(c.t),grip:{1:transform(b,[.03,-.08,0]),[-1]:transform(b,[-.03,-.1,0])}}}});
+   act:c=>{const h=1.01,a=c.p.saying,b=local(.07,h+.09+.05*a*sin(5*c.t),-.33);c.part('bouquet',b);return {pitch:0,look:.03,glance:-.32*bell(c.t%8,1,4)+.1*sin(c.t),grip:{1:transform(b,[0,-.09,0]),[-1]:[-.42,h+.215,-.17]},fold:s=>s>0?[.6,-.9,.5]:[-.5,-1,.35]}}});
   const groom=someone('Женя',x+.3,z-.6,facing(-.05,1),.96,{build:1,style:0,hair:'3a2b28',top:3,upper:'fbf8ef',legs:0,lower:'2c3a4c',boots:1,shoe:3,carry:2},{
    props:bind=>{for(const s of sides)tri([0,.42,-.135],[s*.05,.445,-.13],[s*.05,.395,-.13],'b8433c');orb(0,.42,-.138,.012,.012,.01,'8f2f2a',5,3);bind('chest')},
-   act:c=>{const h=1.01;return {pitch:.02,look:.02+.03*sin(3*c.t)*c.p.saying,glance:.32*bell((c.t+2)%8,1,4),grip:{[-1]:[-.3,h+.13,.03],...chat(c,h,1)}}}});
-  const ph=someone('Фотограф Вадим',x+.05,z+1.35,facing(0,-1),.93,{build:1,style:5,hair:'4b382c',beard:3,hat:3,cap:'c9703f',top:0,upper:'4a5a62',legs:0,lower:'6b6455',shoe:1,carry:1,bag:'3a464c'},{low:0,shot:0,
+   act:c=>{const h=1.01;return {pitch:.02,look:.02+.03*sin(3*c.t)*c.p.saying,glance:.32*bell((c.t+2)%8,1,4),grip:{1:[.07,h+.14,-.27],...chat(c,h,-1)},fold:s=>s>0?[1,-.75,.1]:[-.53,-.98,.87]}}});
+  // Three spots in an arc. He stands up, takes three steps sideways with his eyes
+  // on the couple and squats again; a foot on the ground stays where it is.
+  const arc=[-.7,.05,.75,.05],still=5.4,going=2.1,east=cos((z+1.35)/R),toCouple=a=>facing(-a*east,-1.95);
+  const plant=(a,s)=>{const q=toCouple(a);return [a*east+s*.15*cos(q),-s*.15*sin(q)]};
+  const stalk=dt=>{
+   ph.beat+=dt;if(ph.beat>still+going){ph.beat-=still+going;ph.mark=(ph.mark+1)%4}
+   const from=arc[ph.mark],way=arc[(ph.mark+1)%4]-from,t=clamp((ph.beat-still)/going)*3,i=min(2,floor(t)),v=t-i,lead=way<0?-1:1,done={};
+   ph.low+=((ph.mark%2===0&&ph.beat>.9&&ph.beat<still-.9?1:0)-ph.low)*calm(dt*4);
+   for(const s of [-1,1]){const u=clamp(s===lead?v*2:v*2-1),k=smooth(u);done[s]=(i+k)/3;ph.soles[s]=[...lerp([...plant(from+way*i/3,s),0],[...plant(from+way*(i+1)/3,s),0],k).slice(0,2),.075*sin(PI*u)]}
+   const a=from+way*(done[1]+done[-1])/2;ph.xz=[x+a,z+1.35];ph.yaw=toCouple(a);settle(ph);
+   const c=cos(ph.yaw),q=sin(ph.yaw);for(const s of [-1,1]){const [u,w,up]=ph.soles[s],e=u-a*east;ph.soles[s]=[(e*c-w*q)/ph.scale,.092+up,(e*q+w*c)/ph.scale+s*.05]}
+  };
+  const ph=someone('Фотограф Вадим',x+.05,z+1.35,facing(0,-1),.93,{build:1,style:5,hair:'4b382c',beard:3,hat:3,cap:'c9703f',top:0,upper:'4a5a62',legs:0,lower:'6b6455',shoe:1,carry:1,bag:'3a464c'},{low:0,beat:0,mark:0,soles:{1:[.16,.092,.05],[-1]:[-.16,.092,-.05]},
    props:bind=>{box(0,0,0,.17,.11,.08,ink);box(0,.066,.0,.07,.035,.06,iron);rod([0,0,-.04],[0,0,-.13],.045,'2b3338',10,.05);turned(0,0,-.13,-1,[[.05,0],[.04,.004,'7fb8c9'],[0,.002,'3d6675']],10);bind('camera');for(let i=0;i<8;i++){const a=i*PI/4;tri([.05*cos(a-.3),.05*sin(a-.3),0],[.05*cos(a+.3),.05*sin(a+.3),0],[.26*cos(a),.26*sin(a),0],[2.95,.98,.9])}bind('flash')},
    act:c=>{const {p}=c,b=p.low,a=p.saying,aim=1-a,h=1.01-.38*b,cam0=local(.02,h+.52-.2*a,-.3-.06*a,.05*b);c.part('camera',cam0);const lit=aim>.6&&(c.t%4.3)<.12;c.part('flash',lit?combined(cam0,local(0,.08,-.05)):frame(mul(X,.001),mul(Y,.001),mul(Z,.001)));
-    return {hip:.975-.39*b,back:.1*b,pitch:-.1-.12*b,look:.06*b,glance:0,grip:{1:transform(cam0,[.085,-.03,.02]),[-1]:a>.1?chat(c,h,-1)[-1]:transform(cam0,[-.075,-.05,-.03])}}}});
-  scene({id:'wedding',cast:[bride,groom,ph],n:()=>normal(x,z+.2),r:5,step:dt=>{ph.low+=((sin(.55*ph.t)>.15?1:0)-ph.low)*calm(dt*3);const side=.75*sin(.23*ph.t);move(ph,x+side,z+1.35,.6,dt,.08);if(ph.weight<.3){ph.swing=ph.turning||0;swivel(ph,facing(x-ph.xz[0],z-.6-ph.xz[1]),dt,3.6);ph.turning=ph.swing}else ph.turning=0},scripts:[
+    return {hip:.95-.365*b,feet:s=>p.soles[s],pole:s=>[s*(.13+.35*b),0,-1],back:.1*b,pitch:-.1-.12*b,look:.06*b,glance:0,grip:{1:transform(cam0,[.085,-.03,.02]),[-1]:a>.1?chat(c,h,-1)[-1]:transform(cam0,[-.075,-.05,-.03])}}}});
+  scene({id:'wedding',cast:[bride,groom,ph],n:()=>normal(x,z+.2),r:5,step:dt=>stalk(dt),scripts:[
    [[2,'Ще один кадр! Женю, дихай.'],[1,'Я дихаю з восьмої ранку.'],[2,'Юлю, глянь на нього так, ніби він помив посуд.'],[0,'Я так не вмію, я такого не бачила.'],[2,'О! Справжня усмішка! Тримайте!'],[1,'Сорок хвилин тримаємо. У мене щоки на лікарняному.'],[0,'Терпи. Онукам покажемо.']],
    [[0,'А дощ буде?'],[2,'На щастя буде!'],[1,'А без щастя, просто сухо, можна?'],[2,'Сонце стоїть ідеально. Нікуди не йдіть.'],[0,'Сонце чи ми?'],[2,'Усі!']]]})
  }
