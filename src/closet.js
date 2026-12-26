@@ -57,7 +57,7 @@ function bindCloset(){
   while(next.accent===next.upper)next.accent=any('accent');
   wear(next)
  };
- $('#closetPlain').onclick=()=>wear({...plainHero});
+ $('#closetPlain').onclick=()=>wear({...mainHero});
 }
 // The camera of the wardrobe: in front of the hero, closer for the face.
 function closetView(dt,to,eye){

@@ -112,7 +112,11 @@ const wardrobe={
  boots:['sneakers','boots'],
  carry:['satchel','backpack','none']
 };
+// The neighbours are dressed over this plain figure.
 const plainHero={build:1,style:0,beard:0,face:0,glasses:0,hat:0,top:3,legs:0,boots:0,carry:0,skin:1,hair:1,eyes:0,upper:0,accent:2,lower:0,shoe:0,bag:0,cap:4};
+// The hero at the first visit: fair curls, dark glasses, purple headphones, a
+// sunflower on a blue T-shirt, wide terracotta trousers and the mail bag.
+const mainHero={build:1,style:2,beard:0,face:0,glasses:3,hat:4,top:2,legs:1,boots:0,carry:0,skin:0,hair:5,eyes:0,upper:5,accent:0,lower:8,shoe:4,bag:5,cap:9};
 const shouldersOf=spec=>.158*(.35+.65*[.93,1,1.12][spec.build]);
 // The head is drawn as a profile. For every height above the chin: half the
 // width, the front line (forehead, eyes, lips, chin) and the back of the skull.

@@ -686,7 +686,8 @@ console.log('PASS: reduced motion and reset');assert.equal(mode,false);
  for(closet.tab=0;closet.tab<closetTabs.length;closet.tab++){paintCloset();for(const [k,,names] of closetTabs[closet.tab][1])if(names)assert.equal(names.length,choices(k),k)}
  closet.tab=0;for(let i=0;i<12;i++){$('#closetLuck').onclick();for(const k in plainHero)assert.ok(walker.spec[k]>=0&&walker.spec[k]<choices(k))}
  hooks.keydown({code:'Escape'});assert.ok(!closet.open&&mode);$('#closetPlain').onclick();
- for(const bad of ['{','null','{"top":99,"skin":"x","legs":-1,"hair":2.5}']){store['bakhmut-hero']=bad;recallHero();for(const k in plainHero)assert.equal(walker.spec[k],plainHero[k])}
+ for(const bad of ['{','null','{"top":99,"skin":"x","legs":-1,"hair":2.5}']){store['bakhmut-hero']=bad;recallHero();for(const k in plainHero)assert.equal(walker.spec[k],mainHero[k])}
+ assert.deepEqual(Object.keys(mainHero),Object.keys(plainHero));for(const k in mainHero)assert.ok(mainHero[k]<choices(k),k);
  store['bakhmut-hero']=JSON.stringify({...plainHero,style:4});recallHero();assert.equal(walker.spec.style,4);walker.dress({...plainHero});
  go(false);tick();blend=0;tick();
  console.log('PASS:',cuts,'cuts of clothes and hair, sound bones, no torn cloth in five motions, wardrobe choices kept')

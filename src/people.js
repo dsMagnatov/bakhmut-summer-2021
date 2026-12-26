@@ -7,7 +7,7 @@ const heroSize=frame(mul(X,heroScale),mul(Y,heroScale),mul(Z,heroScale));
 // The scene and shadow passes sample the same joint transforms.
 const walker=(()=>{
  const joints={},sides=[-1,1],{thigh,shin,ankle}=tailor.size;
- const parts=[],spec={...plainHero};
+ const parts=[],spec={...mainHero};
  // Tailored sections, bottom to top. A ring contains height, half-width,
  // depth and optional fore/aft and lateral offsets.
  function cut(rows,c,n=10){
