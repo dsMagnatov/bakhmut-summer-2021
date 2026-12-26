@@ -35,9 +35,9 @@ function shelter({x,z,yaw,label}){
    panel(-1.424,2.71,.971,.329,.326,blue);
    panel(-1.424,2.734,.985,.224,.211,milk);panel(-1.424,2.76,.996,.175,.093,slate);
    for(let s of [-1,1])panel(-1.424+s*.077,2.624,.991,.032,.079,ink);
-   sign(label,.195,2.714,.984,min(.289,3.51/label.length),white,.709);
+   sign(label,.195,2.694,.984,min(.262,3.51/label.length),white,.76,2.72);
    box(0,2.68,-.905,3.283,.45,.08,'36667f');
-   object(local(0,2.681,-.961,0,PI),()=>sign(label,0,0,0,min(.277,3.78/label.length),white,.73));
+   object(local(0,2.681,-.961,0,PI),()=>sign(label,0,0,0,min(.277,3.78/label.length),white,.73,3.04));
  },yaw);
  function stopWall(u,v,w,d,h){solid(...offsetPoint(x,z,yaw,u,v),w,d,h,yaw)}
  stopWall(0,-.81,3.06,.08,2.67);stopWall(0,-.416,2.58,.484,.88);
@@ -73,21 +73,21 @@ function notice(q,id){
      // Birthday of the city: 450 years in 2021.
      a.rect('f4c64a',-128,-84,256,168);a.rect('2f6fb3',-128,-84,256,84);
      for(let i=0;i<9;i++)a.put(-58,6,-PI+(i+.5)*PI/9,1,()=>a.fill(i%2?'ffd968':'fff0b8','M20 -5L62 -9L62 9L20 5Z'));
-     a.disk('fff6dc',-58,6,44);a.disk('c9302f',-58,6,38);a.text('fff6dc','grot','450',-58,17,31,{sx:1.02});a.text('fff6dc','grot','РОКІВ',-58,31,9.5,{gap:16});
-     a.text('ffffff','grot','ДЕНЬ',62,-24,33,{gap:10});a.text('1f3a63','grot','МІСТА',62,26,33,{sx:.94,gap:6});a.rect('c9302f',-128,56,256,28);a.text('ffffff','grot','БАХМУТ · 11 ВЕРЕСНЯ',0,76,13,{gap:18})
+     a.disk('fff6dc',-58,6,44);a.disk('c9302f',-58,6,38);a.text('fff6dc','grot','450',-58,16,31,{sx:1.02,room:59});a.text('fff6dc','grot','РОКІВ',-58,30,9.5,{gap:14,room:44});
+     a.text('ffffff','grot','ДЕНЬ',56,-24,33,{gap:10,room:122});a.text('1f3a63','grot','МІСТА',56,34,33,{sx:.94,gap:6,room:122});a.rect('c9302f',-128,56,256,28);a.text('ffffff','grot','БАХМУТ · 11 ВЕРЕСНЯ',0,76,13,{gap:18})
     }else if(id===1){
      // The bakery's own picture: wheat, sky and the round mark of Korovaievo.
      a.rect('63b4dd',-128,-84,256,168);clip('fbe9c0','M-128 -8C-60 -26 40 -24 128 -12L128 84L-128 84Z');clip('eab64a','M-128 10C-50 -4 60 -2 128 8L128 84L-128 84Z');clip('d69a35','M-128 34C-40 24 60 26 128 32L128 84L-128 84Z');
      for(const s of [-1,1])for(let i=0;i<4;i++)g.ear(s*(20+i*6),-14+i*2,s<0?PI+.32-i*.17:-.32+i*.17,66);
-     a.disk('f4cf5e',0,-40,37);a.disk('4a2a24',0,-40,34);a.text('f4cf5e','hand','Короваєво',0,-34,17,{gap:0});a.pen('f4cf5e',2.6,'M-20 -22C-8 -14 8 -14 20 -22',1);
-     a.text('3a2019','grot','БАХМУТ-ХЛІБ',0,30,22,{gap:8});
+     a.disk('f4cf5e',0,-40,59,36);a.disk('4a2a24',0,-40,56,33);a.text('f4cf5e','hand','Короваєво',0,-34,17,{gap:0,room:92});a.pen('f4cf5e',2.6,'M-20 -22C-8 -14 8 -14 20 -22',1);
+     a.text('3a2019','grot','БАХМУТ-ХЛІБ',0,32,22,{gap:8,room:222});
      for(const [x,y,k] of [[-84,64,.95],[-28,68,.85],[30,66,.95],[88,64,.9]])a.put(x,y,0,k,()=>marks.loaf(a))
     }else if(id===2){
      a.rect('1f2b4a',-128,-84,256,168);clip('f4d271','M-52 -14L128 -84L128 40L-40 6Z');clip('ffe9ab','M-52 -10L128 -46L128 8L-44 2Z');
      a.disk('d9dfe4',-78,-14,44);a.disk('39466b',-78,-14,40);for(let i=0;i<5;i++)a.disk('d9dfe4',-78+23*sin(i*TAU/5),-14-23*cos(i*TAU/5),10);a.disk('d9dfe4',-78,-14,5);
-     a.text('1f2b4a','grot','КІНО',62,2,38,{gap:14});a.text('ffffff','grot','ПЕРЕМОГА',0,62,28,{sx:1.02,gap:16});a.text('f4c64a','grot','ЮВІЛЕЙНА, 10',0,78,9,{gap:14})
+     a.text('1f2b4a','grot','КІНО',62,1,38,{gap:14,room:108});a.text('ffffff','grot','ПЕРЕМОГА',0,66,28,{sx:1.02,gap:16,room:228});a.text('f4c64a','grot','ЮВІЛЕЙНА, 10',0,78,9,{gap:14})
     }else{
-     a.rect('f3ead6',-128,-84,256,168);a.text('26241f','slab','ВПЕРЕД',0,-26,42,{sx:1.16,gap:8});a.rect('8b2f2a',-108,-18,216,4);a.text('26241f','grot','МІСЬКА ГАЗЕТА',0,-4,9,{gap:22});
+     a.rect('f3ead6',-128,-84,256,168);a.text('26241f','slab','ВПЕРЕД',0,-26,42,{sx:1.16,gap:8,room:216});a.rect('8b2f2a',-108,-18,216,4);a.text('26241f','grot','МІСЬКА ГАЗЕТА',0,-4,9,{gap:22});
      a.rect('8fb0b8',-108,6,88,60);a.disk('f4d27a',-46,24,11);clip('5f7f6b','M-108 50C-80 34 -50 42 -20 34L-20 66L-108 66Z');clip('d9c7a6','M-94 66L-94 40L-80 28L-66 40L-66 66Z');a.rect('6a4a3a',-85,50,10,16);
      for(let i=0;i<7;i++)a.rect('6a655a',-8,8+i*9,i===6?66:i%3?112:104,4)
     }

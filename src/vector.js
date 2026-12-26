@@ -141,7 +141,8 @@ function picture({x=0,y=0,z=0,scale=.01,step=.0005,flag=paintFlag}={}){
    }
    emit(c,all)
   },
-  text(c,face,str,u,v,h,{sx=1,gap=0,align=.5}={}){
+  text(c,face,str,u,v,h,{sx=1,gap=0,align=.5,room=0}={}){
+   const tall=h;[h,sx]=fitText(face,str,h,sx,gap,room);v-=(tall-h)/2;
    const s=h/200,w=textWidth(face,str,gap)*s*sx;let q=u-w*align;
    const t=[];
    for(const ch of str){const g=glyph(face,ch);for(const p of g.mesh)t.push([q+p[0]*s*sx,v-p[1]*s]);q+=(g.advance+gap)*s*sx}
@@ -166,5 +167,11 @@ function glyph(face,ch){
  if(!g)return glyphs[key]={advance:ch===' '?66:0,mesh:[],rings:[]};
  const rings=g[1].split(',').map(r=>{const n=r.split(' ').map(Number),p=[];for(let i=0;i<n.length;i+=2)p.push([n[i],n[i+1]]);return p});
  return glyphs[key]={advance:g[0],mesh:triangulate(rings),rings}
+}
+// Lettering that is wider than its board first gets a little narrower, then
+// smaller. Gives the height and the stretch that fit into the room.
+function fitText(face,str,h,sx,gap,room){
+ const w=textWidth(face,str,gap)*h/200*sx;if(!room||w<=room)return [h,sx];
+ const f=room/w,n=max(f,.9);return [h*f/n,sx*n]
 }
 function textWidth(face,str,gap=0){let w=-gap;for(const ch of str)w+=glyph(face,ch).advance+gap;return w}

@@ -40,7 +40,7 @@ function jet(){
  leg([1.05,2.5,.75],[.34,.72,-.18],4.35,0,steel);leg([1.3,.62,-1],[.4,.3,-.62],3.75,0,tint(steel,.9));
  // The plaque and the flowers people used to bring.
  object(local(-1.62,.62,0,0,-PI/2),()=>{
-  object(frame(X,unit([0,1,-.42]),unit([0,.42,1])),()=>{box(0,0,0,1.66,.62,.07,'3f4a50');panel(0,0,.037,1.58,.54,'2e383d');write('КУРСАНТАМ',0,.13,.042,.12,'e6c877',{gap:12});write('БАХМУТСЬКОГО АЕРОКЛУБУ',0,-.08,.042,.075,'e6c877',{gap:8})})
+  object(frame(X,unit([0,1,-.42]),unit([0,.42,1])),()=>{box(0,0,0,1.66,.62,.07,'3f4a50');panel(0,0,.037,1.58,.54,'2e383d');write('КУРСАНТАМ',0,.13,.042,.12,'e6c877',{gap:12});write('БАХМУТСЬКОГО АЕРОКЛУБУ',0,-.08,.042,.075,'e6c877',{gap:8,room:1.42})})
  });
  for(let i=0;i<7;i++){const z=-.9+i*.3;object(local(-1.66+.14*(i%2),.23,z+(z<0?-.32:.32),0,i),()=>{rod([0,0,0],[.02,.3,0],.012,'4e8a55',4);daisy(.02,.32,.02,.09,['f6d14a','4f86c6','f4efe0'][i%3])})}
  // Along the fuselage x runs to the nose, y to the canopy, z to the wing tip.

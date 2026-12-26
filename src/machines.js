@@ -136,7 +136,7 @@ function bus(){
     stub(0,.875,0,q,.026,.026,chrome);
     for(const [u,k] of i?[[.62,.62],[-.05,.62],[-.72,.5],[2.5,.6],[-2.5,.6]]:[[.84,.4],[-.84,.4]])cover(m*u,.58,k,.36,tint(low,1.07));
     for(const u of [-2.9,-1.06,1.06,2.9])stub(m*u,.38,0,.09,.045,.018,amberLamp);
-    unlisted(()=>write('021',m*(i?1.95:-1.05),i?1.86:.58,.016,.12,i?ink:roof,{gap:8}))
+    unlisted(()=>write('021',m*(i?.62:-.84),.58,.03,.12,roof,{gap:8}))
    })
   }else if(i===1){
    panel(0,1.32,.001,mouth.w,.72,carGlass);panel(0,1.77,.001,mouth.w,.18,ink);
@@ -193,7 +193,7 @@ function stationBus(){
    panel(0,1.56,.001,q,.96,carGlass);for(const [u,k] of [[-.6,.8],[.1,.6]])quad([u,1.98-k,.008],[u,1.92-k*.5,.008],[u+k*.55,2.02,.008],[u+k*.1,2.02,.008],tint(carGlass,1.36));
    stub(0,1.075,0,q,.03,.03,seal);stub(0,2.05,0,q,.03,.03,seal);wipers(0,1.1,.34);
    // The route card in the corner of the windscreen.
-   object(local(-.3,1.24,.012),()=>{panel(0,0,0,.68,.24,t);unlisted(()=>{write('БАХМУТ',0,.055,.004,.075,rust,{gap:8});write('СЛОВ’ЯНСЬК',0,-.055,.004,.07,ink,{gap:6})})});
+   object(local(-.3,1.24,.012),()=>{panel(0,0,0,.68,.24,t);unlisted(()=>{write('БАХМУТ',0,.055,.004,.075,rust,{gap:8,room:.58});write('СЛОВ’ЯНСЬК',0,-.055,.004,.07,ink,{gap:6,room:.6})})});
    louvres(0,.78,.66,.18,3,iron);circle(0,.92,.02,.05,chrome,10);
    for(const s of [-1,1]){lamp(s*.5,.76,.095,clearLamp);stub(s*.66,.77,0,.07,.13,.03,amberLamp);stub(s*.42,.42,.06,.16,.07,.02,clearLamp);object(local(s*.68,0,0),()=>mirrorArm(s,1.72,.36))}
    detail(()=>{stub(0,.41,.06,.44,.1,.012,'f7f7f2');stub(-.2,.41,.072,.04,.1,.004,'3f78b8')})
@@ -308,7 +308,7 @@ function shunter(){
   flanks(L,W,q,(Q,i,m)=>{
    ops(i,m).forEach((o,j)=>carPane(o,{rider:i===0&&j?[0,'4f6f8a']:null}));
    if(i%2)detail(()=>{for(const x of [-.8,.8]){stub(x,1.84,0,.4,1.2,.016,tint(c,1.05));stub(x+.14,1.9,.016,.03,.12,.03,chrome);rod([x*1.27,1.5,.05],[x*1.27,2.4,.05],.016,rail,5)}rod([-.8,2.54,.02],[-.7,2.9,.02],.01,ink,3)});
-   else{write('УЗ',m*-.3,1.86,.014,.26,rail,{gap:14});write('ЧМЕ3-2021',m*-.02,1.52,.014,.14,rail,{gap:8,always:true});detail(()=>stub(0,2.38,0,1.16,.04,.09,iron))}
+   else{write('УЗ',m*-.3,1.86,.014,.26,rail,{gap:14});write('ЧМЕ3-2021',m*-.02,1.52,.014,.14,rail,{gap:8,always:true,room:.98});detail(()=>stub(0,2.38,0,1.16,.04,.09,iron))}
   });
   // The roof overhangs and carries horns, a hatch and an aerial.
   const p=[[-1.2,3.34],[-1.02,3.5],[-.6,3.64],[0,3.7],[.6,3.64],[1.02,3.5],[1.2,3.34]];

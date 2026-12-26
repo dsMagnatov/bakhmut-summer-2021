@@ -169,7 +169,7 @@ const nightlife=(()=>{
    for(let i=0;i<=16;i++){const x=-w/2+w*i/16;bulb(x,1.0-.13*abs(sin(i*PI/4)),D+.06);if(i)rod([x-w/16,1.0-.13*abs(sin((i-1)*PI/4)),D+.055],[x,1.0-.13*abs(sin(i*PI/4)),D+.055],.006,'2f6f4e',3,.006,false)}
    for(const s of sides)for(let i=1;i<5;i++)bulb(s*(w/2+.03),1.0-.1*(i%2),D*i/5);
    for(let i=0;i<8;i++){const x=-w/2+w*(i+.5)/8;tri([x-w/16,.98,D+.045],[x+w/16,.98,D+.045],[x,.82,D+.05],i%2?'e2574c':'f7d774')}
-   box(0,.5,D+.06,min(w-.1,1.62),.36,.03,'c8372f');unlisted(()=>write('З НОВИМ РОКОМ!',0,.5,D+.078,.135,shining('fff3c4'),{gap:8,always:true}));
+   box(0,.5,D+.06,min(w-.1,1.62),.36,.03,'c8372f');unlisted(()=>write('З НОВИМ РОКОМ!',0,.5,D+.078,.135,shining('fff3c4'),{gap:8,always:true,room:min(w-.1,1.62)-.14}));
    for(const s of sides)object(local(s*(w/2-.02),0,.02,0,0,0),()=>{for(let i=0;i<7;i++)bulb(0,.2+i*.3,0)});
    object(local(-w/2+.32,0,.42),()=>{cyl(0,.09,0,.1,.18,'c9573f',8,.12);rod([0,.18,0],[0,.4,0],.03,'7a5236',5);for(const [y,r] of [[.32,.3],[.58,.24],[.82,.17]])rod([0,y,0],[0,y+.36,0],r,'2f7d55',9,.02);for(let i=0;i<14;i++){const y=.4+i*.05,r=.27-.017*i;bulb(r*cos(i*2.4),y,r*sin(i*2.4),.026)}const star=i=>[.09*(i%2?.42:1)*sin(i*PI/5),1.25+.09*(i%2?.42:1)*cos(i*PI/5),0];for(let i=0;i<10;i++)tri([0,1.25,.02],star(i),star(i+1),shining('ffe36b'))});
    object(local(w/2-.26,0,.5),()=>{orb(0,.17,0,.17,.17,.17,'fbfbf6',9,6);orb(0,.42,0,.12,.12,.12,'fbfbf6',9,6);for(const s of sides)orb(s*.04,.45,.1,.013,.013,.01,ink,4,3);rod([0,.42,.11],[0,.415,.2],.018,'ee8a34',5,.004);cyl(0,.55,0,.08,.05,'c8372f',8);cyl(0,.6,0,.05,.08,'c8372f',8)})

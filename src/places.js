@@ -344,7 +344,7 @@ function river(){
  for(let s of [-1,1])place(l-.79,s*1.66,()=>box(0,1.93,0,.147,4.02,.138,iron));
  place(l-.79,0,()=>{
     box(0,3.87,0,4.23,1.04,.23,milk);
-    for(let a of [0,PI])object(local(0,3.87,0,0,a),()=>{panel(0,0,.129,4.07,.9,'327ba2');sign('БАХМУТКА',0,0,.15,.49,white)})
+    for(let a of [0,PI])object(local(0,3.87,0,0,a),()=>{panel(0,0,.129,4.07,.9,'327ba2');sign('БАХМУТКА',0,0,.15,.49,white,.88,3.4)})
  },PI/2);
  finish();
  for(let i=0;i<7;i++){

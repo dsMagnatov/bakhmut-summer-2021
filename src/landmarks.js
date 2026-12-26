@@ -210,7 +210,7 @@ function collegeHouse(x,z,turn){
      stub(0,y[2]+.24,0,W+.3,.2,.24,t);stub(0,y[2]+.08,0,W+.1,.14,.12,t);
      courses(W,y[2]+.4,top,ops,.21,tint(c,.86));
      gablet(0,top,.03,[[1.95,.02],[1.95,.3],[1.15,.36],[.7,.62],[0,.8]],.34,c,t);
-     circle(0,top+.36,.05,.24,t,14);sign('1898',0,top+.36,.06,.15,c,.8);
+     circle(0,top+.36,.05,.24,t,14);sign('1898',0,top+.36,.06,.15,c,.8,.36);
      // Curved iron canopy over a wide flight of steps.
      for(let k=0;k<8;k++){const p=j=>[(j/4-1)*1.25,y[0]+2.05+.42*(1-(j/4-1)**2)];const [a,b]=p(k),[u,v]=p(k+1);quad([a,b,0],[u,v,0],[u,v,.95],[a,b,.95],'34494c');quad([a,b-.12,.95],[u,v-.12,.95],[u,v,.95],[a,b,.95],'50686a')}
      sign('КОЛЕДЖ',0,y[0]+2.12,.97,.2,'f4d88a');
@@ -281,7 +281,8 @@ function smolenskyHouse(x,z,turn){
      tri([-.55,2.34,.68],[.55,2.34,.68],[0,2.72,.68],t);for(const q of [-1,1])rod([q*.5,1.9,.02],[q*.5,2.34,.62],.025,iron,4);
      steps(0,.02,.95,2,'6b6660',.13,.25)
     });
-    plaque(-.75,2.85,.02,'ШКОЛА МИСТЕЦТВ','2f5c86',.11)
+    // On the railing of the balcony, in front of its consoles.
+    plaque(0,y[1]+.52,.76,'ШКОЛА МИСТЕЦТВ','2f5c86',.11)
    }});
   chimney(-1.5,H+.4,-.5,1);chimney(1.4,H+.4,-.5,1)
  }),turn);
@@ -552,7 +553,7 @@ function gateHouse(x,z,turn){
     const up=[.9,1.95,3].map(x=>({x:s*x,y:y[1]+.5,w:.56,h:1.6,arch:.7,kind:'tall'}));
     return [g,...low,...up,{x:s*-.75,y:y[1]+.45,w:1.5,h:1.55,arch:.18,kind:'three'}]
    },
-   after:(i,L)=>{if(i===0){plaque(.2,2.62,.01,'САДОВА 149-А','2f5c86',.12);yellowPipe(L,2.72,.12)}}
+   after:(i,L)=>{if(i===0){stub(.2,2.63,0,1.36,.2,.165,'39505c');plaque(.2,2.63,.165,'САДОВА 149-А','2f5c86',.12);yellowPipe(L,2.72,.12)}}
   });
   // Vaulted passage with cobbles, a lamp and electricity meters.
   for(const s of [-1,1]){const u=gx+s*gate/2;quad([u,0,-d/2],[u,0,d/2],[u,2.2,d/2],[u,2.2,-d/2],tint(c,.8))}

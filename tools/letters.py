@@ -15,7 +15,7 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 CAPS = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ'
 SETS = [
     ('grot', 800, CAPS + 'абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' + '0123456789.,-«»!№+/:’·'),
-    ('hand', None, 'ФДКЕрансуаДлівіяоєйвкцетпчиьбзяш.!’СХГмхНу'),
+    ('hand', None, 'ФДКЕрансуаДлівіяоєйвкцетпчиьбзяш.!’СХГмхНудП'),
     ('slab', 900, 'МІДАВПЕРЕД'),
 ]
 

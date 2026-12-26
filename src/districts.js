@@ -27,7 +27,7 @@ function topTalivka(){
     for(let k=2;k<4;k++)stub(0,k*F+.02,0,L,.08,.05,t);
     for(const [n,[u,y]] of slabs.entries())balcony(u,y,1.86,['iron','glazed','slab'][(n+i)%3],c);
     detail(()=>{for(let j=1;j<4;j++)for(let k=1;k<4;k++)stub(j*b-L/2,k*F+1.6,0,.5,.9,.05,tint(c,1.05))});
-    if(i!==2){conditioner(b*.52,2*F+.5);conditioner(-b*.5,3*F+.5)}
+    if(i!==2){conditioner(b*.52,(i%2?3:2)*F+.5);conditioner(-b*.5,3*F+.5)}
     downpipe(L/2-.18,H,.1,'b9b3a6');cornice(L,H,t,.36)
    });
    quad([-w/2,H,-d/2],[w/2,H,-d/2],[w/2,H,d/2],[-w/2,H,d/2],'8b8a84');
@@ -117,7 +117,7 @@ function cinema(){
   let q=-3.98;q+=write('КІНОТЕАТР',q,6.86,3.42,.3,neon('fdfbf2'),{...o,gap:22})+.34;write('ПЕРЕМОГА',q,7,3.42,.62,neon('fdfbf2'),{...o,gap:30});
   for(let k=-5;k<6;k++)rod([k*.96,6.45,3.42],[k*.96,6.75,3.42],.02,iron,4);
   // Neon on the fascia: the yellow script and the pizzeria.
-  box(3.72,5.98,3.6,2.1,.5,.09,'2a2328');icon(3.72,5.98,3.65,.01,a=>{a.pen(neon('49d27c'),3,'M-98 -20L98 -20L98 20L-98 20L-98 -20',0)});write('Піцерія',3.72,5.96,3.655,.27,neon('ff7f9c'),{face:'hand',gap:2});
+  box(3.72,5.98,3.6,2.1,.5,.09,'2a2328');icon(3.72,5.98,3.65,.01,a=>{a.pen(neon('49d27c'),3,'M-98 -20L98 -20L98 20L-98 20L-98 -20',0)});write('Піцерія',3.72,5.985,3.655,.21,neon('ff7f9c'),{face:'hand',gap:3});
 write('центр відпочинку!',-1.7,5.95,3.57,.36,neon('ffc93c'),{face:'hand',gap:3});
   for(let k=-9;k<=9;k++)circle(.534*k,2.991,4.813,.051,gold,6);
   for(let k=0;k<3;k++)box(0,.22-.096*k,3.53+.32*k,5.99+.33*k,.16,.42,walkway)

@@ -5,7 +5,8 @@ const lettering=[];let matt=false;
 function neon(c){const [r,g,b]=rgb(c);return [r+2,g,b]}
 const signInk=c=>rgb(c);
 // Real letterforms in one flat layer, or raised when `depth` is given.
-function write(str,x,y,z,h,c,{face='grot',sx=1,gap=8,align=.5,depth=0,side,back=false,turf=null,always=false}={}){
+function write(str,x,y,z,h,c,{face='grot',sx=1,gap=8,align=.5,depth=0,side,back=false,turf=null,always=false,room=0}={}){
+ [h,sx]=fitText(face,str,h,sx,gap,room);
  // Big letters over a shop are lamps after dark, small plates are not.
  const plain=c,glow=h>=.2&&!turf&&!matt&&rgb(c)[0]<1.9;if(glow)c=shining(c);
  const s=h/200,w=textWidth(face,str,gap)*s*sx,left=x-w*align,floorY=y-h/2;let q=left;
@@ -28,9 +29,9 @@ function write(str,x,y,z,h,c,{face='grot',sx=1,gap=8,align=.5,depth=0,side,back=
  return w
 }
 // The older call: a board of a given room for every letter.
-function sign(str,x,y,z,height,c,w=.88){
- const h=height*1.06,natural=textWidth('grot',str,10)*h/200,room=str.length*height*1.083*w;
- write(str,x,y,z,h,c,{sx:clamp(room/natural,.74,1.1),gap:10})
+function sign(str,x,y,z,height,c,w=.88,room=0){
+ const h=height*1.06,natural=textWidth('grot',str,10)*h/200,wide=str.length*height*1.083*w;
+ write(str,x,y,z,h,c,{sx:clamp(wide/natural,.74,1.1),gap:10,room})
 }
 function icon(x,y,z,k,fn){fn(picture({x,y,z,scale:k,step:.0025,flag:signInk}))}
 function signBoard(x,y,z,w,h,d,c,rim=tint(c,.82)){box(x,y,z,w,h,d,rim);panel(x,y,z+d/2+.004,w-.05,h-.05,c);return z+d/2+.008}
@@ -39,7 +40,7 @@ const marks={
  pin(a){a.fill('f2b51d','M0 50C-10 28 -34 14 -34 -14C-34 -36 -18 -50 0 -50C18 -50 34 -36 34 -14C34 14 10 28 0 50Z');a.disk('ffffff',0,-15,17);a.pen('f2b51d',8,'M-22 4C-6 14 14 4 12 -14C10 -24 -4 -24 -6 -14',0)},
  raif(a){a.rect('ffe500',-30,-30,60,60);a.pen('1b1b1b',9,'M-19 21L16 -14',0);a.pen('1b1b1b',9,'M19 21L-16 -14',0);a.fill('1b1b1b','M10 -22L24 -8L22 -20Z');a.fill('1b1b1b','M-10 -22L-24 -8L-22 -20Z')},
  atb(a){a.rect('ffffff',-52,-52,104,104);a.rect('1c55a8',-45,-45,90,90);a.ring('ffffff',0,0,36,6);a.pen('ffffff',8,'M-38 14C-8 40 34 24 42 -14',2);a.pen('ffffff',8,'M38 -14C8 -40 -34 -24 -42 14',2);a.fill('1c55a8','M-40 -13L40 -13L40 13L-40 13Z');a.text('ffffff','grot','АТБ',0,11,25,{sx:1.05,gap:4});a.text('d9302f','grot','АТБ',0,10,23,{sx:1.05,gap:6})},
- clock24(a){a.disk('d9dfe6',0,0,46);a.disk('ffffff',0,0,42);for(let i=0;i<24;i++){const t=i*TAU/24;a.pen('5a6b80',i%2?1.4:2.6,`M${37*cos(t)} ${37*sin(t)}L${41*cos(t)} ${41*sin(t)}`,0)}a.text('c9302f','grot','24',0,11,23,{sx:1.15});a.text('274c86','grot','ПРАЦЮЄМО',0,-19,7.4,{sx:.95});a.text('274c86','grot','ЦІЛОДОБОВО',0,26,6.6,{sx:.9})},
+ clock24(a){a.disk('d9dfe6',0,0,46);a.disk('ffffff',0,0,42);for(let i=0;i<24;i++){const t=i*TAU/24;a.pen('5a6b80',i%2?1.4:2.6,`M${37*cos(t)} ${37*sin(t)}L${41*cos(t)} ${41*sin(t)}`,0)}a.text('c9302f','grot','24',0,11,23,{sx:1.15});a.text('274c86','grot','ПРАЦЮЄМО',0,-17,7.4,{sx:.95,room:54});a.text('274c86','grot','ЦІЛОДОБОВО',0,23,6.6,{sx:.9,room:54})},
  fox(a){a.fill('d8322c','M-30 -30C-12 -34 6 -26 12 -10C26 -18 30 -4 24 8C18 26 2 34 -10 30C-28 24 -34 4 -26 -6C-34 -12 -36 -22 -30 -30Z');a.fill('ffffff','M-14 -6C-4 -14 10 -4 6 8C2 18 -12 16 -10 6C-10 2 -8 0 -4 2C-6 -4 -10 -4 -14 -6Z')},
  mill(a,c='ffffff'){a.fill(c,'M-9 30L-6 -6L6 -6L9 30Z');for(let i=0;i<4;i++)a.put(0,-8,i*PI/2+.5,1,()=>{a.pen(c,2.6,'M0 0L30 0',0);a.poly(c,8,1,29,1,29,10,8,8)});a.fill(c,'M-9 -6L0 -16L9 -6Z')},
  wheat(a,c='ffffff'){a.pen(c,2.6,'M-34 14C-14 10 10 2 34 -14',1);for(let i=0;i<7;i++){const t=i/7,x=-20+t*50,y=11-t*23;for(const s of [-1,1])a.put(x,y,-.45+s*.7,1,()=>a.fill(c,'M0 0C4 -5 12 -5 16 0C12 5 4 5 0 0Z'))}},
@@ -81,7 +82,7 @@ const brands={
  // The butcher's oval board from Nezalezhnosti, 69.
  'ТАВР':{awning:'5a1f1f',board(){
   box(0,2.97,2,5.51,.75,.21,'e4dcc6');icon(0,2.98,2.11,.01,a=>{const o=k=>`M${-118*k-6} ${-20}C${-112*k} ${-33} ${-60} ${-37} 0 ${-37}C60 -37 ${112*k} -33 ${118*k+6} -20L${118*k+6} 20C${112*k} 33 60 37 0 37C-60 37 ${-112*k} 33 ${-118*k-6} 20Z`;a.fill('4a1c1b',o(1));a.put(0,0,0,.95,()=>a.fill('f3ead6',o(1)),.88);a.put(0,0,0,.92,()=>a.fill('5e2220',o(1)),.8)});
-  write('ТАВР',.3,2.985,2.135,.36,'f3ead6',{sx:1.06,gap:16,depth:.03,side:'32110f'});icon(-.86,2.99,2.135,.0058,a=>marks.bull(a))
+  write('ТАВР',.23,2.985,2.135,.36,'f3ead6',{sx:1.06,gap:16,room:1.46,depth:.03,side:'32110f'});icon(-.86,2.99,2.135,.0058,a=>marks.bull(a))
  }},
  'М’ЯСО':{awning:'2f7d4a',board(){box(0,2.97,2,5.51,.75,.21,'237344');write('СВІЖЕ М’ЯСО ТА КОВБАСА',.3,2.97,2.115,.225,'f49bb0',{sx:.94,gap:8,depth:.04,side:'a8475f'})}},
  'ROZETKA':{awning:'00a046',board(){box(0,2.97,2,5.51,.78,.21,'10a14c');panel(0,2.97,2.11,5.36,.56,'25282a');write('ROZETKA',0,2.97,2.12,.35,'f7f7f2',{sx:1.42,gap:16});for(const s of [-1,1])box(s*2.62,1.29,2.09,.14,2.57,.14,'10a14c')}},
@@ -105,8 +106,8 @@ function blueEnamel(label,w){
  for(const a of [0,PI])object(local(0,0,0,0,a),()=>{
   panel(0,0,.0385,w-.05,.47,'1f5a96');panel(0,0,.041,w-.11,.41,'f3f1e6');panel(0,0,.0435,w-.13,.39,'1f5a96');
   if(name){
-   const text=num?name+', '+num:name,room=w-.3,fit=min(1,room/(textWidth('grot',text,5)*.2/200));
-   write('вулиця',0,.115,.048,.075,'ffffff',{gap:12,always:true});write(text,0,-.06,.048,.2,'ffffff',{sx:max(.74,fit),gap:5})
+   const text=num?name+', '+num:name,room=w-.3,fit=min(1,room/(textWidth('grot',text,5)*.178/200));
+   write('вулиця',0,.125,.048,.07,'ffffff',{gap:12,always:true});write(text,0,-.041,.048,.178,'ffffff',{sx:max(.74,fit),gap:5,room})
   }else write(label,0,0,.048,min(.27,(w-.2)/(textWidth('grot',label,8)/200)),'ffffff');
   for(const s of [-1,1])disc(s*(w/2-.085),0,.046,.014,'f3f1e6')
  })
@@ -115,10 +116,10 @@ function disc(x,y,z,r,c){circle(x,y,z,r,c,6)}
 // Address on a wall. White plates came with the newer numbering, blue ones are older.
 function addressPlate(x,y,z,street,num,blue=true,key=''){
  const first=lettering.length;
- const text=street?street+', '+num:String(num),h=.17,w=max(.62,textWidth('grot',text,5)*h/200*.9+.24),c=blue?'1f5a96':'f7f5ec',ink2=blue?'ffffff':'23262a';
+ const text=street?street+', '+num:String(num),h=.17,w=street?max(.62,textWidth('grot',text,5)*h/200*.9+.24):clamp(textWidth('grot',text,8)*.0012+.16,.62,.84),c=blue?'1f5a96':'f7f5ec',ink2=blue?'ffffff':'23262a';
  box(x,y,z+.02,w,street?.46:.4,.045,blue?'f3f1e6':'23262a');panel(x,y,z+.045,w-.05,street?.41:.35,c);
  if(street){write('вулиця',x,y+.1,z+.05,.066,ink2,{gap:12});write(text,x,y-.05,z+.05,h,ink2,{sx:.9,gap:5})}
- else write(text,x,y,z+.05,.24,ink2);
+ else write(text,x,y,z+.05,.24,ink2,{room:w-.15});
  if(key)for(const o of lettering.slice(first))if(o.h>.1)o.key=key
 }
 // The street a facade looks at, for its address.
@@ -155,9 +156,9 @@ function shoppingCentre(x,z,turn){
    // The shops hang their names over the square only.
    if(i)return;
    const c=j=>(j+.5)*b-L/2,y1=F+.36,y2=2*F+.38;
-   let v=signBoard(c(0),y1,.09,b-.1,.6,.18,'1f4fa0');icon(c(0)-.54,y1,v,.0056,marks.raif);write('Райффайзен',c(0)+.2,y1+.09,v+.004,.115,'ffffff',{gap:5});write('БАНК АВАЛЬ',c(0)+.2,y1-.11,v+.004,.115,'ffffff',{sx:.95,gap:5});
-   v=signBoard(c(1),y1,.09,b-.1,.6,.18,'f7f5ee','cfccc0');write('АПТЕКА',c(1)+.18,y1,v,.23,'d0312d',{gap:10,depth:.04,side:'98201f'});icon(c(1)-.6,y1,v,.0046,a=>marks.cross(a));
-   v=signBoard(c(3),y1,.09,b-.1,.6,.18,'2fb9dc');write('ЗЛАТА',c(3),y1,v,.26,'1c2126',{sx:1,gap:10,depth:.05,side:'0f1316'});
+   let v=signBoard(c(0),y1,.09,b-.1,.6,.18,'1f4fa0');icon(c(0)-.54,y1,v,.0056,marks.raif);write('Райффайзен',c(0)+.2,y1+.09,v+.004,.115,'ffffff',{gap:5,room:.98});write('БАНК АВАЛЬ',c(0)+.2,y1-.11,v+.004,.115,'ffffff',{sx:.95,gap:5,room:.98});
+   v=signBoard(c(1),y1,.09,b-.1,.6,.18,'f7f5ee','cfccc0');write('АПТЕКА',c(1)+.17,y1,v,.23,'d0312d',{gap:10,room:1.06,depth:.04,side:'98201f'});icon(c(1)-.6,y1,v,.0046,a=>marks.cross(a));
+   v=signBoard(c(3),y1,.09,b-.1,.6,.18,'2fb9dc');write('ЗЛАТА',c(3),y1,v,.26,'1c2126',{sx:1,gap:10,room:1.3,depth:.05,side:'0f1316'});
    v=signBoard(c(4),y1,.09,b-.1,.6,.18,'f28a2b');write('ДИСКОНТ',c(4),y1+.09,v,.16,'ffffff',{gap:8});write('ЦЕНТР',c(4),y1-.12,v,.16,'ffffff',{gap:12});
    v=signBoard(c(2)+.05,y2,.1,b*2.55,.74,.2,'f7f5ee','cfccc0');write('МІДА',c(2)+.05,y2+.08,v,.33,'c8262f',{face:'slab',sx:1.18,gap:10,depth:.05,side:'8a1a20'});write('ЗАПОРІЗЬКА ВЗУТТЄВА ФАБРИКА',c(2)+.05,y2-.25,v,.095,'2b3a5c',{gap:10});write('фірмова',c(2)-1.45,y2+.12,v,.075,'5a6478');write('крамниця',c(2)+1.55,y2+.12,v,.075,'5a6478');
    // Arched canopy over the common entrance and the shop's own plate.
@@ -166,7 +167,7 @@ function shoppingCentre(x,z,turn){
   });
   quad([-w/2,H,-d/2],[w/2,H,-d/2],[w/2,H,d/2],[-w/2,H,d/2],'9a8f80');box(0,H+.2,0,w-.2,.4,d-.2,'e8a862');box(1.6,H+.75,-.4,1.8,.8,1.5,'c9b08a');
   // The white pylon of the electronics shop stands at the kerb.
-  object(local(-w/2-.05,0,d/2+.75),()=>{box(0,1.45,0,.86,2.7,.16,'cfd2cf');for(const a of [0,PI])object(local(0,1.45,0,0,a),()=>{panel(0,0,.085,.8,2.62,'f8f7f2');icon(0,.62,.09,.0092,marks.fox);write('ФОКСТРОТ',0,.1,.092,.11,'d8322c',{sx:.98,gap:3});write('ТЕХНІКА',0,-.32,.092,.095,'2b2e31');write('ДЛЯ ДОМУ',0,-.5,.092,.095,'2b2e31')})})
+  object(local(-w/2-.05,0,d/2+.75),()=>{box(0,1.45,0,.86,2.7,.16,'cfd2cf');for(const a of [0,PI])object(local(0,1.45,0,0,a),()=>{panel(0,0,.085,.8,2.62,'f8f7f2');icon(0,.62,.09,.0092,marks.fox);write('ФОКСТРОТ',0,.1,.092,.11,'d8322c',{sx:.98,gap:3,room:.68});write('ТЕХНІКА',0,-.32,.092,.095,'2b2e31',{room:.62});write('ДЛЯ ДОМУ',0,-.5,.092,.095,'2b2e31',{room:.68})})})
  }),turn);
  solid(x,z,w,d,H,turn);solid(...offsetPoint(x,z,turn,-w/2-.05,d/2+.75),.9,.24,2.8,turn)
 }
