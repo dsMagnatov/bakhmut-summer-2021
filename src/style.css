@@ -16,7 +16,7 @@ nav button,#jump,#close{width:46px;height:46px;background:var(--paper);border-ra
 nav button:hover,#close:hover{background:var(--sun)}
 #sound[aria-pressed=true] #off,#sound[aria-pressed=false] #on{display:none}
 #intro{position:absolute;top:50%;left:7.3%;transform:translateY(-50%);pointer-events:none;transition:opacity .25s}
-h1{font:800 clamp(72px,10.3vw,205px)/1 M;letter-spacing:-.083em;margin:0 0 0 -.054em;-webkit-text-stroke:.024em var(--ink)}
+h1{font:800 clamp(72px,10.3vw,205px)/1 M;letter-spacing:-.083em;margin:0 0 0 -.054em}
 .script{width:max-content;position:relative;font:700 clamp(42px,5.5vw,118px)/1.11 C,cursive;transform:rotate(-7deg);margin:-.015em auto 0;color:#be492b}
 .script svg{position:absolute;top:95%;left:0;width:105%}
 .action{gap:26px;border-radius:80px;background:var(--sun);box-shadow:0 4px 0 var(--ink);border:2px solid var(--ink);pointer-events:auto;font-size:clamp(16px,1.32vw,24px);padding:1em 1.6em 1em 1.8em;margin:clamp(41px,8vh,90px) auto 0;display:flex;letter-spacing:-.02em}
@@ -79,7 +79,10 @@ dialog{max-height:88dvh;overflow:auto;width:min(425px,93vw)}
  #route .eyebrow{letter-spacing:0;font-size:7px}#location{font-size:clamp(12px,3.55vw,15px)}
 }
 @media(min-width:761px) and (max-width:920px){.keys em{margin:0 5px}#guide{font-size:12px;padding-inline:10px}}
-h1{text-shadow:.018em .027em 0 var(--paper)}
+/* The letters of this typeface are built of overlapping parts. An outline drawn
+   on them would show every seam, so it lies on a layer of its own beneath. */
+h1{position:relative;isolation:isolate;white-space:nowrap}
+h1:before{content:attr(data-name);content:attr(data-name)/"";position:absolute;left:0;top:0;z-index:-1;-webkit-text-stroke:.026em var(--ink);text-shadow:.018em .027em 0 var(--paper)}
 .script{color:#b43529;text-shadow:1px 1px var(--paper)}
 @media(min-width:761px) and (max-width:860px) and (pointer:fine){#guide{bottom:93px}}
 
@@ -194,7 +197,7 @@ dialog:has(.plan) #close{position:sticky;z-index:3;float:right;top:0;background:
  background:radial-gradient(circle at 35% 40%,#efdcae 11.5%,#0000 12%),radial-gradient(circle at 64% 65%,#efdcae 8.5%,#0000 9%),radial-gradient(circle at 60% 29%,#efdcae 5.5%,#0000 6%),radial-gradient(circle at 44% 72%,#efdcae 4.5%,#0000 5%),#fff3d2}
 #night .s,[data-act=night] .s,.sunnext #night .m,.sunnext [data-act=night] .m{display:none}.sunnext #night .s,.sunnext [data-act=night] .s{display:inline}
 /* The sky itself is painted on its canvas; only the lettering changes here. */
-body.night h1{color:#fff3cf;text-shadow:.018em .027em 0 #0b1733}body.night .script,body.night .stamp,body.night #note{color:#ffe3a0}
+body.night h1{color:#fff3cf}body.night h1:before{color:#0b1733;-webkit-text-stroke:.055em #0b1733;text-shadow:.018em .032em 0 #0b1733}body.night .script,body.night .stamp,body.night #note{color:#ffe3a0}
 /* What a passer-by says: a scrap of paper over the head, with a small tail. */
 #talk{position:absolute;left:0;top:0;width:max-content;max-width:min(292px,74vw);padding:9px 14px 11px;background:var(--paper);border:1.6px solid var(--ink);
  border-radius:13px 17px 12px 18px;box-shadow:1px 3px 0 var(--ink);pointer-events:none;will-change:transform;z-index:1;margin-top:-11px}
