@@ -179,5 +179,5 @@ const morningWords={
 };
 function teachHours(){
  const spread=w=>w&&(typeof w[0]==='string'?w.map(l=>[[0,l]]):w);
- for(const s of scenes.list){s.night=s.night||spread(nightWords[s.id]);s.evening=spread(eveningWords[s.id]);s.morning=spread(morningWords[s.id])}
+ for(const s of scenes.list){s.night=s.night||spread(nightWords[s.id]);s.evening=s.evening||spread(eveningWords[s.id]);s.morning=s.morning||spread(morningWords[s.id])}
 }

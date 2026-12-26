@@ -2,14 +2,16 @@
 // more little events. Their things are drawn near the hero only, so a quiet
 // street on the other side of the globe costs nothing.
 const streetSpots={
- kvass:[-.9,16.65],pit:[-59.9,-10.1],banner:[12.5,-15.5],cat:[82.1,-4.5],dance:[0,37],tour:[20,-16.8],ducks:[46.3,18.3],music:[-55,-33],
+ kvass:[-.9,16.65],pit:[-59.9,-10.1],banner:[12.5,-15.5],cat:[94.6,19.1],dance:[0,37],tour:[-21.3,-24.6],ducks:[46.3,18.3],music:[-55,-33],
  lemonade:[86.7,9.5],phone:[33.95,-17.94],lunch:[119.7,-24.1],yoga:[-110,42],stars:[-71.1,41],melons:[93.8,47],boat:[-5.9,-54.3],stop:[-105.6,-30],film:[-83.8,-23]
 };
 // Pavements, measured from the kerbs. A walker goes to the end and comes back.
+// From the gate to the house behind it.
+const catHouse=[-1,-.17];
 const strolls={
  sofa:[[-44,15.4],[-24,15.4]],
  north:[[-30.3,-44.35],[-22,-44.35],[-14.4,-44.15]],hills:[[-9,-44],[7.4,-44],[18,-43.3]],far:[[62,-43.2],[74.4,-44.5],[85.9,-43],[100,-43.2]],
- pokrovska:[[63.5,-18.4],[74,-17.7],[85.1,-17.7],[90,-18.2]],center:[[-14.5,10.6],[13,10.6]],south:[[-48.9,50.6],[-33.3,52],[-16.4,51.5],[-3,49.3]],
+ pokrovska:[[63.5,-18.4],[74,-17.7],[85.1,-17.7],[90,-18.2]],center:[[-66,15.7],[-58.1,15.7],[-51.1,15.7]],south:[[-48.9,50.6],[-33.3,52],[-16.4,51.5],[-3,49.3]],
  west:[[-124,-42.2],[-113.5,-42.2],[-103,-43.4]],gardens:[[62.5,39.7],[72.2,39.1],[82.8,37.8],[92,37.4]],nezalezhnosti:[[19.3,3.7],[19,16.3]],
  partyzanska:[[63.1,-8],[63.1,4.6]],kosmos:[[-48.4,37.9],[-42.5,40.4],[-29.3,40.1]],railway:[[-45.3,-15.5],[-45.5,-1]]
 };
@@ -162,11 +164,22 @@ const streetlife=(()=>{
  // ---- Talks with a cat at the highest level
  function cat(){
   const [x,z]=from(streetSpots.cat),h=herd(()=>normal(x,z));
-  thing(h,x,z,0,()=>{box(0,.9,0,.56,1.8,.56,'b5674a');detail(()=>{for(let k=0;k<11;k++)for(const s of sides){box(0,.12+k*.16,s*.281,.56,.012,.004,'d9b49a');box(s*.281,.12+k*.16,0,.004,.012,.56,'d9b49a')}});box(0,1.85,0,.72,.1,.72,'c9c2b2');box(-1.1,.5,0,1.7,1,.12,'8fae9a');for(let k=0;k<7;k++)box(-1.85+k*.25,.52,.07,.05,1,.02,'7a9a86')});block(x,z,.6,.6,1.9);block(x-1.1,z,1.7,.2,1);
-  const k={name:'Барсик',saying:0,n:normal(x,z),scale:.5};object(frame(mul(X,1.9),mul(Y,1.9),mul(Z,1.9)),()=>kittenBody('e2914a','fbeed4'));
-  own(h,()=>combined(on(x,z,PI+.35*sin(.4*time),1.9-walker.support(k.n)),local(0,0,0,-.14*k.saying,0,0)));k.anchor=()=>mul(k.n,R+2.75);
-  const p=folk('Пан Ігнат',x+.25,z+1.35,facing(-.2,-1),.92,{build:2,style:3,hair:'8a8279',beard:2,top:0,upper:'f1ede2',legs:2,lower:'5a6f8a',shoe:2},{props:bind=>{rod([-.12,0,0],[.12,0,0],.032,'c8604a',8);for(const s of sides)orb(s*.12,0,0,.03,.03,.03,'a94a38',6,4);bind('sausage')},act:idle((c,h,a)=>{const m=local(.16,h+.5+.06*sin(2*c.t),-.42,0,.3*sin(1.5*c.t));c.part('sausage',m);return {look:.36,glance:.06*sin(c.t),grip:{1:point(m),[-1]:[-.2,h+.02+.3*a,-.26]}}})});
-  scene({id:'cat',cast:[p,k],n:()=>normal(x,z+.7),r:4.4,rest:9,scripts:[
+  // A front garden from wall to wall: pickets, a gate with brick posts, phlox.
+  const face=facing(...catHouse);
+  thing(h,x,z,face,()=>{
+   const pale='8fae9a',picket=(u,v,turn,h=.92)=>object(local(u,0,v,0,turn),()=>{box(0,h/2,0,.085,h,.022,pale);tri([-.0425,h,-.011],[.0425,h,-.011],[0,h+.07,0],pale);tri([.0425,h,.011],[-.0425,h,.011],[0,h+.07,0],pale)});
+   for(const [a,b] of [[-1.75,-.42],[.42,1.75]]){for(const y of [.28,.72])box((a+b)/2,y,.025,b-a,.06,.03,tint(pale,.86));for(let u=a+.07;u<b-.03;u+=.133)picket(u,0,0)}
+   for(const s of sides){for(const y of [.28,.72])box(s*1.75,y,-.95,.03,.06,1.9,tint(pale,.86));for(let v=-.06;v>-1.9;v-=.133)picket(s*1.75,v,PI/2)}
+   for(const s of sides){box(s*.42,.6,0,.26,1.2,.26,'b5674a');detail(()=>{for(let k=0;k<7;k++)for(const q of sides)box(s*.42,.12+k*.16,q*.131,.26,.012,.004,'d9b49a')});box(s*.42,1.23,0,.34,.07,.34,'c9c2b2')}
+   object(local(-.28,0,0,0,-.5),()=>{for(let k=0;k<4;k++)picket(.08+k*.14,0,0,.82+.06*sin(k*PI/3));for(const y of [.26,.66])box(.28,y,.022,.52,.05,.025,tint(pale,.86))});
+   box(0,.02,-.95,.6,.04,1.9,'c9c2b2');for(const s of sides)for(let i=0;i<9;i++){const u=s*(.62+.36*(i%3)),v=-.35-.52*Math.floor(i/3);rod([u,0,v],[u+.03*sin(i),.42,v],.012,'5f9f5a',4);orb(u+.03*sin(i),.47,v,.09,.07,.09,['e98fa8','f7f5ee','c9607a'][i%3],6,4);orb(u,.16,v,.13,.12,.13,'5f9f5a',5,3)}
+  });
+  const side=(u,v)=>{const q=unit(transform(on(x,z,face),[u,0,v]));return [R*atan2(q[0],q[1]),R*Math.asin(q[2])]},[px,pz]=side(.42,0),wall=(u,v,w,d,h)=>solid(...side(u,v),w,d,h,face);
+  from(null);wall(-1.08,0,1.4,.14,1);wall(1.08,0,1.4,.14,1);wall(0,0,.7,.14,1.2);for(const s of sides)wall(s*1.75,-.95,.14,1.9,1);
+  const k={name:'Барсик',saying:0,n:normal(px,pz),scale:.5};object(frame(mul(X,1.9),mul(Y,1.9),mul(Z,1.9)),()=>kittenBody('e2914a','fbeed4'));
+  own(h,()=>combined(on(px,pz,face+PI+.35*sin(.4*time),1.265),local(0,0,0,-.14*k.saying,0,0)));k.anchor=()=>mul(k.n,R+2.1);
+  const p=folk('Пан Ігнат',...side(.3,1.2),face-.08,.92,{build:2,style:3,hair:'8a8279',beard:2,top:0,upper:'f1ede2',legs:2,lower:'5a6f8a',shoe:2},{props:bind=>{rod([-.12,0,0],[.12,0,0],.032,'c8604a',8);for(const s of sides)orb(s*.12,0,0,.03,.03,.03,'a94a38',6,4);bind('sausage')},act:idle((c,h,a)=>{const m=local(.16,h+.36+.06*sin(2*c.t),-.44,0,.3*sin(1.5*c.t));c.part('sausage',m);return {look:.2,glance:.06*sin(c.t),grip:{1:point(m),[-1]:[-.2,h+.02+.3*a,-.26]}}})});
+  scene({id:'cat',cast:[p,k],n:()=>p.n,r:4.4,rest:9,scripts:[
    [[0,'Барсику, давай по-дорослому.'],[1,'Мяу.'],[0,'Ковбаса, рибка, і ми забуваємо про штори.'],[1,'…'],[0,'Гаразд. І крісло теж твоє.'],[1,'Мяу.'],[0,'Оце вже розмова. А я де сидітиму?'],[1,'Мр-р.']],
    [[0,'Дружина питає, коли ти злізеш.'],[1,'Мяу.'],[0,'Я їй так і сказав.'],[1,'Мяу-у.'],[0,'Ні, цього я їй не казатиму.']]]})
  }
@@ -286,5 +299,5 @@ const streetlife=(()=>{
    [[0,'Колись тут показували три сеанси на день.'],[1,'І ви на всі ходили?'],[0,'На один. Але тричі.'],[1,'Такий гарний фільм?'],[0,'Гарна дівчина на касі.'],[1,'І чим закінчилося?'],[0,'Тридцять два роки. Досі йде.']]]})
  }
  function build(){walkers();film();sofa();kvass();pit();stop();banner();cat();dance();tour();ducks();music();lemonade();phone();lunch();yoga();stars();melons();boat()}
- return {build,routes,brood}
+ return {build,routes,brood,kit:{...scenes.kit,idle,folk,sides,from}}
 })();

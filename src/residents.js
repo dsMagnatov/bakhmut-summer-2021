@@ -255,7 +255,7 @@ const residents=(()=>{
  function pose(p){
    const {joints:j,t,role,scale:k,phase,weight:g}=p;
    const breath=sin(2.12*t),sway=.022*sin(phase)*g,step=cos(phase)*g;
-   const root=basis(p.n,p.forward,p.floor+(p.lift||0));
+   const root=p.slide?combined(basis(p.n,p.forward,p.floor+(p.lift||0)),local(p.slide(),0,0)):basis(p.n,p.forward,p.floor+(p.lift||0));
    const world=combined(p.tip?combined(root,p.tip):root,frame(mul(X,k),mul(Y,k),mul(Z,k)));
    const part=(key,m)=>j[key]=combined(world,m);
    const prop=local;

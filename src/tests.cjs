@@ -874,7 +874,7 @@ go(true);blend=1;
 // Scenes on the way: everybody has room, moves without leaving it and speaks.
 {
  const cast=residents.all.filter(p=>p.scene),scene=id=>scenes.list.find(s=>s.id===id),told=new Set();
- assert.equal(cast.length,72);assert.equal(scenes.list.length,52);
+ assert.equal(cast.length,98);assert.equal(scenes.list.length,73);
  // The texts: short notes, 5 to 9 turns in a conversation, no phrase twice.
  for(const s of scenes.list){
   for(const script of s.scripts){
@@ -899,7 +899,7 @@ go(true);blend=1;
  };
  go(true);moveHome();
  const lazy=p=>p.seat||p.still||p.sunk||p===scenes.diver.p;
- for(const p of cast)if(!lazy(p))free(p.n,p.name);
+ for(const p of cast)if(!lazy(p))free(p.n,p.name,p.name==='Жива статуя'?1:.02);
  const ownSeat=['Дядько Толя','Петрович','Паша','Михайлович','Маестро Юхим'];
  for(const p of cast.filter(p=>p.seat&&!ownSeat.includes(p.name)))assert.ok(audit.seats.some(b=>dot(b.back,p.forward)>.99&&len(sub(p.n,b.n))*R<.7),'Seat is missing for '+p.name);
  // A minute and a half of play. Limbs keep their length, nobody runs away.
@@ -923,6 +923,14 @@ go(true);blend=1;
  assert.ok(ridden['Тимко']>4&&ridden['Соня']>4&&ridden['Листоноша Оксана']>2.8,'Nobody rides');
  for(const w of streetlife.routes)assert.ok(ridden[w.cast[0].name]>4,'Stands still '+w.cast[0].name);
  assert.ok(streetlife.brood.every(d=>d.m.every(Number.isFinite)));
+ // Along every street the nearest neighbour is at most three seconds of running
+ // away, and nobody but a few at the square and the market stands in a crowd.
+ {
+  const souls=scenes.list.filter(s=>s.id!=='diver'&&s.id!=='watch').map(s=>s.n()),far=[];let dense=0;
+  for(const [name,,path] of roads)for(const q of roadSections(path)){const n=normal(q.x,q.z),d=min(...souls.map(p=>len(sub(p,n))*R));if(d>=17)far.push(name+' '+q.x.toFixed(0)+','+q.z.toFixed(0)+' '+d.toFixed(0))}
+  assert.deepEqual(far,[],'Empty streets');
+  for(const [i,a] of souls.entries())for(const b of souls.slice(i+1))if(len(sub(a,b))*R<7)dense++;assert.ok(dense<=9,'Crowded '+dense)
+ }
  // No corner of the town is left without a soul.
  for(const s of stops)assert.ok(residents.all.some(p=>!p.hidden&&len(sub(p.n,normal(s[1],s[2])))*R<21),'Lonely stop '+s[0]);
  // Children stop for the hero.

@@ -142,14 +142,16 @@ const nightlife=(()=>{
  const crosses=(a,b,q)=>{for(let i=1;i<8;i++){const v=sub(unit(lerp(a,b,i/8)),q.n);if(dot(unit(a),q.n)>.9&&abs(dot(v,q.right))*R<q.w+.2&&abs(dot(v,q.back))*R<q.d+.2)return true}return false};
  // A paraffin lamp on the ground for every company without a street light.
  function campLamps(){
-  const roaming=new Set(streetlife.routes.map(w=>w.cast));let n=0;
+  const roaming=new Set(streetlife.routes.map(w=>w.cast)),lanes=roads.flatMap(([,w,path])=>roadSections(path).map(q=>[normal(q.x,q.z),w]));let n=0;
   for(const s of scenes.list){
    if(['diver','newyear','watch'].includes(s.id)||roaming.has(s.cast))continue;const c=s.n();
    if(dusk.lamps.some(l=>len(sub(unit(l.p),c))*R<4&&l.k>.7&&!blockers.some(q=>q.h>2.2&&crosses(mul(c,R),l.p,q))))continue;
-   let best=null,far=0;
-   for(let i=0;i<16;i++)for(const d of [1.15,1.6]){
+   let best=null,far=0,kerb=false;
+   for(let i=0;i<16;i++)for(const d of [1.15,1.6,2.1]){
     const q=unit(add(c,add(mul(onPlane(X,c),cos(i*PI/8)),mul(cross(onPlane(X,c),c),sin(i*PI/8))),d/R)),x=R*atan2(q[0],q[1]),z=R*Math.asin(q[2]);
-    if(len(sub(q,resolve(q)))*R>.01||waterAt(x,z,.2))continue;const gap=min(...s.cast.map(p=>len(sub(p.n,q))*R));if(gap>far&&gap<2.6){far=gap;best=[x,z,q]}
+    if(len(sub(q,resolve(q)))*R>.01||waterAt(x,z,.2))continue;const gap=min(...s.cast.map(p=>len(sub(p.n,q))*R));if(gap<.45||gap>=2.6)continue;
+    // On the grass or the pavement; on the carriageway only if there is no other place.
+    const off=lanes.every(([p,w])=>dot(p,q)<.99||len(sub(p,q))*R>w+.2);if(off&&!kerb||off===kerb&&gap>far){far=gap;kerb=off;best=[x,z,q]}
    }
    if(!best||far<.45)continue;const [x,z,q]=best,h=herd(()=>q,26),m=on(x,z,n,0),up=walker.support(q);n++;
    cyl(0,.035,0,.085,.07,'3f5a52',9);cyl(0,.075,0,.06,.02,'2f4640',9);cyl(0,.17,0,.052,.17,shining('ffd98a'),9,.06);orb(0,.17,0,.02,.05,.02,shining('fffbe0'),5,3);cyl(0,.28,0,.066,.05,'3f5a52',9,.03);

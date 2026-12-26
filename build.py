@@ -4,7 +4,7 @@ from base64 import b64encode
 base = Path(__file__).resolve().parent
 src = base / 'src'
 css = (src/'style.css').read_text(encoding='utf-8')
-app = '\n'.join((src/(name+'.js')).read_text(encoding='utf-8') for name in ['geometry','visibility','raster','render','city','hill','kit','landmarks','places','details','summer','streetscape','streets','asphalt','districts','facades','letters','vector','signs','monuments','machines','murals','edges','figure','dress','people','residents','scenes','streetlife','night','hours','memories','discoveries','photos','badges','closet','app'])
+app = '\n'.join((src/(name+'.js')).read_text(encoding='utf-8') for name in ['geometry','visibility','raster','render','city','hill','kit','landmarks','places','details','summer','streetscape','streets','asphalt','districts','facades','letters','vector','signs','monuments','machines','murals','edges','figure','dress','people','residents','scenes','streetlife','neighbours','night','hours','memories','discoveries','photos','badges','closet','app'])
 photos = ','.join(p.stem+":'"+b64encode(p.read_bytes()).decode()+"'" for p in sorted((base/'assets'/'photos').glob('*.webp')))
 app = app.replace('/*PHOTOS*/',photos)
 licenses = ''
